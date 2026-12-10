@@ -234,6 +234,18 @@
       "zh-CN",
       "ja"
     ],
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": false,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PiRig",
+      "runAfterFinish": true,
+      "artifactName": "${productName}-${version}-win-${arch}.${ext}"
+    },
     "appx": {
       "applicationId": "PiRig",
       "identityName": "PiRig",
