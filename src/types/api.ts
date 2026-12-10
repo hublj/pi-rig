@@ -1,0 +1,225 @@
+import type { AgentRpcCommand } from './agent-command'
+// Domain contracts are re-exported here so existing bridge imports keep one entry point.
+import type { HarnessId, HarnessStatus } from './api/harness'
+import type { PrimeModelDescriptor, PrimeThinkingLevel, PrimeModelCatalog, ProviderAuthEvent } from './api/models'
+import type { CustomModelProbeRequest, CustomModelProbeResult, CustomProvidersSnapshot, CustomProviderSaveInput } from './api/custom-providers'
+import type { AppSettings, ThemeMode } from './api/settings'
+import type { ProjectRecord, ProjectFileListing, ProjectScripts } from './api/projects'
+import type { CheckoutCatalog, CheckoutAction, CheckoutChangeResult, GitStatus, GitDiff, GitCommitLog } from './api/git'
+import type { SessionRecord, TranscriptMessage, PromptDeliveryIntent, SessionChangeEvent } from './api/sessions'
+import type { RuntimeInfo, PrimeEventEnvelope } from './api/runtime'
+import type { PluginCatalog, ExtensionInstallInput, McpConnectionInput, McpStateInput, CapabilityMutationInput } from './api/plugins'
+import type { AgentBrowserState, AgentBrowserPointerEvent, AgentBrowserActivityEvent } from './api/browser'
+import type { AutomationScheduleRecord, ScheduleTiming, SchedulePreview, ScheduleInput, SchedulePatch, ScheduleRunRecord, ScheduleChangeEvent } from './api/schedules'
+import type { ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
+export type { ChildSession, ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
+export type {
+  CustomModelEntry,
+  CustomModelProbeRequest,
+  CustomModelProbeResult,
+  CustomProviderApi,
+  CustomProviderAuth,
+  CustomProvidersSnapshot,
+  CustomProviderSaveInput,
+  CustomProviderView,
+} from './api/custom-providers'
+export { CUSTOM_PROVIDER_APIS } from './api/custom-providers'
+
+export interface AppMeta {
+  version: string
+  platform: NodeJS.Platform
+  homeDir: string
+  harnesses: Record<HarnessId, HarnessStatus>
+}
+
+export const APPLICATION_MENU_NAMES = ['file', 'edit', 'view', 'window', 'help'] as const
+export type ApplicationMenuName = (typeof APPLICATION_MENU_NAMES)[number]
+
+export type AppUpdatePhase = 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'not-available' | 'error' | 'unsupported'
+
+export interface AppUpdateState {
+  phase: AppUpdatePhase
+  version?: string
+  percent?: number
+  message?: string
+}
+
+/**
+ * The one result shape for subprocess-backed operations (git commit, package
+ * install, MCP settings updates). `reason` classifies failures: the subprocess
+ * timed out, exceeded its output limit, exited non-zero, or the operation was
+ * blocked before or instead of running the subprocess.
+ */
+export type ProcessFailureReason = 'timeout' | 'overflow' | 'exit' | 'blocked'
+export interface ProcessOutcome { ok: boolean; output: string; reason?: ProcessFailureReason }
+
+export interface TerminalSpawnOptions { cwd: string; sessionPath?: string; shell?: string; command?: string; cols?: number; rows?: number }
+export interface TerminalDataEvent { terminalId: string; data: string }
+export interface TerminalExitEvent { terminalId: string; exitCode: number; signal?: number }
+export interface TerminalSelectionContext { tabId: string; label: string; text: string; truncated: boolean }
+export interface TerminalPromptContext extends TerminalSelectionContext { cwd?: string }
+export interface TerminalActiveContext { label: string; content: string; truncated: boolean }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export interface PrimeWorkApi {
+  app: { getMeta(): Promise<AppMeta>; refreshHarnesses(): Promise<{ meta: AppMeta; settings: AppSettings }>; openExternal(url: string): Promise<boolean>; revealPath(path: string): Promise<boolean>; openLogFolder(): Promise<boolean>; popupMenu(menu: ApplicationMenuName, x: number, y: number): Promise<boolean>; setTitleBarTheme(theme: Exclude<ThemeMode, 'system'>): Promise<boolean>; onOpenSettings(callback: () => void): () => void; onHarnessesChanged(callback: () => void): () => void }
+  updates: {
+    getState(): Promise<AppUpdateState>
+    check(): Promise<AppUpdateState>
+    downloadAndInstall(): Promise<boolean>
+    onChanged(callback: (state: AppUpdateState) => void): () => void
+  }
+  projects: {
+    list(harness?: HarnessId): Promise<ProjectRecord[]>
+    listFiles(root: string, harness?: HarnessId, mode?: 'children'): Promise<ProjectFileListing>
+    listCheckouts(projectId: string, harness?: HarnessId): Promise<CheckoutCatalog>
+    executeCheckout(projectId: string, action: CheckoutAction, harness?: HarnessId): Promise<CheckoutChangeResult>
+    add(harness?: HarnessId): Promise<ProjectRecord | null>
+    clone(url: string, harness?: HarnessId): Promise<{ outcome: ProcessOutcome; project?: ProjectRecord } | null>
+    grantInferred(path: string, harness?: HarnessId): Promise<ProjectRecord>
+    remove(id: string, harness?: HarnessId): Promise<boolean>
+    touch(id: string, harness?: HarnessId): Promise<boolean>
+    setPinned(id: string, pinned: boolean, harness?: HarnessId): Promise<boolean>
+    updateScripts(id: string, scripts: Pick<ProjectScripts, 'setup' | 'run'>, harness?: HarnessId): Promise<ProjectScripts>
+    markSetupStarted(id: string, setup: string, harness?: HarnessId): Promise<ProjectScripts>
+    finishSetup(id: string, setup: string, exitCode: number, harness?: HarnessId): Promise<ProjectScripts | undefined>
+  }
+  sessions: {
+    list(projectPath?: string, includeArchived?: boolean, harness?: HarnessId, force?: boolean): Promise<SessionRecord[]>
+    read(filePath: string): Promise<TranscriptMessage[]>
+    followUp(filePath: string, message: string, intent?: PromptDeliveryIntent): Promise<boolean>
+    rename(filePath: string, title: string): Promise<boolean>
+    archive(filePath: string, archived?: boolean): Promise<boolean>
+    onChanged(callback: (event: SessionChangeEvent) => void): () => void
+  }
+  subagents: {
+    list(parentSessionFile: string, harness: HarnessId): Promise<ChildRoster>
+    history(parentSessionFile: string, childId: string, options?: ChildHistoryOptions, harness?: HarnessId): Promise<ChildHistoryPage>
+  }
+  agent: {
+    start(options: { cwd: string; sessionPath?: string; model?: string; thinking?: string; fast?: boolean; harness?: HarnessId }): Promise<RuntimeInfo>
+    command(runtimeId: string, command: AgentRpcCommand): Promise<Record<string, unknown>>
+    stop(runtimeId: string): Promise<boolean>
+    list(): Promise<RuntimeInfo[]>
+    onEvent(callback: (envelope: PrimeEventEnvelope) => void): () => void
+  }
+  providers: {
+    catalog(force?: boolean, harness?: HarnessId): Promise<PrimeModelCatalog>
+    saveApiKey(providerId: string, apiKey: string, harness?: HarnessId): Promise<PrimeModelCatalog>
+    logout(providerId: string, harness?: HarnessId): Promise<PrimeModelCatalog>
+    setEnabled(providerId: string, enabled: boolean, harness?: HarnessId): Promise<PrimeModelCatalog>
+    setDisabled(providerIds: string[], harness?: HarnessId): Promise<PrimeModelCatalog>
+    setModelEnabled(modelKey: string, enabled: boolean, harness?: HarnessId): Promise<PrimeModelCatalog>
+    startOAuth(providerId: string, harness?: HarnessId): Promise<{ flowId: string }>
+    respondOAuth(flowId: string, promptId: string, value?: string): Promise<boolean>
+    cancelOAuth(flowId: string): Promise<boolean>
+    onAuthEvent(callback: (event: ProviderAuthEvent) => void): () => void
+    /** Providers defined in the harness's own models file, not the CLI's built-ins. */
+    customList(harness?: HarnessId): Promise<CustomProvidersSnapshot>
+    customSave(input: CustomProviderSaveInput, harness?: HarnessId): Promise<CustomProvidersSnapshot>
+    customDelete(providerId: string, harness?: HarnessId): Promise<CustomProvidersSnapshot>
+    customProbe(request: CustomModelProbeRequest): Promise<CustomModelProbeResult>
+  }
+  terminal: {
+    create(options: TerminalSpawnOptions): Promise<{ terminalId: string; shell: string }>
+    bindSession(terminalId: string, sessionPath: string): Promise<boolean>
+    input(terminalId: string, data: string): void
+    resize(terminalId: string, cols: number, rows: number): void
+    setActiveContext(terminalId: string, context: TerminalActiveContext): void
+    clearActiveContext(terminalId: string): void
+    kill(terminalId: string): Promise<boolean>
+    onData(callback: (event: TerminalDataEvent) => void): () => void
+    onExit(callback: (event: TerminalExitEvent) => void): () => void
+  }
+  git: { status(cwd: string): Promise<GitStatus>; diff(cwd: string, path?: string, staged?: boolean): Promise<GitDiff>; stage(cwd: string, paths: string[]): Promise<boolean>; unstage(cwd: string, paths: string[]): Promise<boolean>; restore(cwd: string, paths: string[]): Promise<boolean>; commit(cwd: string, message: string): Promise<ProcessOutcome>; fetch(cwd: string): Promise<ProcessOutcome>; pull(cwd: string): Promise<ProcessOutcome>; push(cwd: string): Promise<ProcessOutcome>; log(cwd: string): Promise<GitCommitLog>; showCommit(cwd: string, hash: string): Promise<GitDiff>; deleteBranch(cwd: string, branch: string): Promise<ProcessOutcome> }
+  plugins: {
+    list(projectPath?: string, harness?: HarnessId): Promise<PluginCatalog>
+    install(source: string, harness?: HarnessId): Promise<ProcessOutcome>
+    installExtension(input: ExtensionInstallInput, harness?: HarnessId): Promise<ProcessOutcome>
+    setMcpSupport(enabled: boolean, harness?: HarnessId): Promise<ProcessOutcome>
+    connectMcp(input: McpConnectionInput, harness?: HarnessId): Promise<ProcessOutcome>
+    setMcpEnabled(input: McpStateInput, harness?: HarnessId): Promise<ProcessOutcome>
+    mutateCapability(input: CapabilityMutationInput, harness?: HarnessId): Promise<ProcessOutcome>
+    setSkillEnabled(path: string, enabled: boolean, harness?: HarnessId): Promise<ProcessOutcome>
+    removeSkill(path: string, harness?: HarnessId): Promise<ProcessOutcome>
+  }
+  settings: { get(): Promise<AppSettings>; update(patch: Partial<AppSettings>): Promise<AppSettings>; resetBrowserData(): Promise<boolean> }
+  browser: {
+    state(): Promise<AgentBrowserState>
+    attachTab(tabId: string, webContentsId: number): Promise<boolean>
+    selectTab(tabId: string): Promise<boolean>
+    closeTab(tabId: string): Promise<boolean>
+    setPreviewContext(webContentsId: number | null, sessionFile: string | null): Promise<boolean>
+    navigateTab(tabId: string, action: 'back' | 'forward' | 'reload' | 'url', url?: string): Promise<boolean>
+    onChanged(callback: (state: AgentBrowserState) => void): () => void
+    onPointer(callback: (event: AgentBrowserPointerEvent) => void): () => void
+    onActivity(callback: (event: AgentBrowserActivityEvent) => void): () => void
+  }
+  schedules: {
+    list(harness?: HarnessId): Promise<AutomationScheduleRecord[]>
+    preview(timing: ScheduleTiming, count?: number): Promise<SchedulePreview>
+    create(input: ScheduleInput, harness?: HarnessId): Promise<AutomationScheduleRecord>
+    update(id: string, patch: SchedulePatch): Promise<AutomationScheduleRecord>
+    pause(id: string): Promise<AutomationScheduleRecord>
+    resume(id: string): Promise<AutomationScheduleRecord>
+    delete(id: string): Promise<boolean>
+    runNow(id: string): Promise<ScheduleRunRecord>
+    onChanged(callback: (event: ScheduleChangeEvent) => void): () => void
+  }
+}
+
+declare global { interface Window { prime?: PrimeWorkApi } }
+
+export * from './api/harness'
+
+export * from './api/models'
+
+export * from './api/browser'
+
+export * from './api/plugins'
+
+export * from './api/schedules'
+
+export * from './api/projects'
+
+export * from './api/git'
+
+export * from './api/sessions'
+
+export * from './api/runtime'
+
+export * from './api/settings'

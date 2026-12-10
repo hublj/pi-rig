@@ -1,0 +1,53 @@
+import type { AppMeta, AppSettings } from '@/types/api'
+
+export type SettingsSection = 'general' | 'appearance' | 'agent' | 'providers' | 'browser' | 'terminal' | 'archived' | 'privacy' | 'about'
+
+export type SettingsUpdate = (patch: Partial<AppSettings>) => Promise<boolean | void> | void
+
+export interface SettingsSectionProps {
+  settings: AppSettings
+  onUpdate: SettingsUpdate
+}
+
+export interface SettingsMetaSectionProps extends SettingsSectionProps {
+  meta?: AppMeta | null
+  onRefreshHarnesses(): Promise<void>
+}
+
+export const SETTINGS_FIELD_SECTIONS = {
+  theme: 'appearance',
+  locale: 'appearance',
+  interfaceFontScale: 'appearance',
+  projectSortMode: 'general',
+  sidebarOpen: 'general',
+  inspectorOpen: 'general',
+  showFileChangesPopup: 'general',
+  checkoutStrategy: 'general',
+  keepRunningInBackground: 'general',
+  launchAtLogin: 'general',
+  terminalOpen: 'terminal',
+  defaultInspectorTab: 'general',
+  browserHome: 'browser',
+  browserAskForDownloads: 'browser',
+  terminalShell: 'terminal',
+  reduceMotion: 'appearance',
+  showReasoningSummaries: 'agent',
+  showToolCalls: 'agent',
+  messageEnterAction: 'agent',
+  runtimePaths: 'agent',
+  askUserEnabled: 'agent',
+  askUserTimeoutMs: 'agent',
+  browserEnabled: 'agent',
+  computerUseEnabled: 'agent',
+  disabledProviders: 'providers',
+  disabledModels: 'providers',
+  ompDisabledProviders: 'providers',
+  ompDisabledModels: 'providers',
+  piDisabledProviders: 'providers',
+  piDisabledModels: 'providers',
+  lastSelectedModels: 'providers',
+  activeHarness: 'agent',
+  ompApprovalMode: 'agent',
+  residentSessions: 'general',
+  releaseInactiveHarness: 'general',
+} as const satisfies Record<keyof AppSettings, SettingsSection>
