@@ -1,0 +1,28 @@
+# Documentation
+
+## Setup and verification
+
+- [Run from source](../README.md#run-from-source)
+- [Contributing and isolated development](../CONTRIBUTING.md)
+- [Toolchain, local checks, CI, and release validation](validation.md)
+- [Coverage measurement and thresholds](coverage.md)
+- [Desktop verification driver](../.cursor/skills/verify-pirig/SKILL.md)
+
+## Harnesses and capabilities
+
+- [Executable discovery, TypeScript and Rust Prime, and Windows](harness-discovery.md)
+- [OMP runtime, sessions, models, and child history](omp-integration.md)
+- [Pi runtime, sessions, models, and capabilities](pi-integration.md)
+- [Capability integration contracts](capability-integrations.md)
+- [Session collaboration](session-collaboration.md)
+- [OpenAI-compatible provider setup](openai-compatible-providers.md)
+
+## Changes
+
+- [Changelog](../CHANGELOG.md)
+
+## Security and design
+
+- [Security model and MCP configuration ownership](security.md)
+- [Vulnerability reporting](../.github/SECURITY.md)
+- [Contributor credits](../CONTRIBUTORS.md)
