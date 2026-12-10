@@ -182,6 +182,8 @@ describe('settings field ownership', () => {
       ompApprovalMode: 'agent',
       residentSessions: 'general',
       releaseInactiveHarness: 'general',
+      compactThreshold: 'general',
+      compactKeepTurns: 'general',
     })
   })
 })

@@ -36,4 +36,6 @@ askUserTimeoutMs: 120_000,
   ompApprovalMode: 'inherit',
   residentSessions: 3,
   releaseInactiveHarness: false,
+  compactThreshold: 80,
+  compactKeepTurns: 2,
 }

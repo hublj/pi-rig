@@ -76,4 +76,8 @@ export interface AppSettings {
   residentSessions: number
   /** Release the other harness's idle children when the active harness changes, trading faster return for memory. */
   releaseInactiveHarness: boolean
+  /** Compact automatically once context usage reaches this percentage; 0 turns automatic compaction off. */
+  compactThreshold: number
+  /** Recent turns requested verbatim when compacting. The harness is instructed, not forced. */
+  compactKeepTurns: number
 }

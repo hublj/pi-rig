@@ -10,6 +10,11 @@ export function parseCompactCommand(prompt: string): { customInstructions?: stri
   return match[1] ? { customInstructions: match[1] } : {}
 }
 
+/** The compaction instruction PiRig sends for the manual button and the threshold trigger alike. */
+export function compactPromptFor(keepTurns: number): string {
+  return keepTurns > 0 ? `/compact Keep the most recent ${keepTurns} turns verbatim.` : '/compact'
+}
+
 export function parseMcpCommand(prompt: string, harness: HarnessId): McpCommand | undefined {
   const value = prompt.trim()
   const authentication = parseMcpAuthenticationCommand(value, harness)

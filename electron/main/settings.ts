@@ -96,6 +96,14 @@ export class SettingsService {
         if (typeof value !== 'boolean') throw new TypeError('releaseInactiveHarness must be a boolean')
         return value
       },
+      compactThreshold: (value) => {
+        if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 95) throw new TypeError('compactThreshold must be an integer between 0 and 95')
+        return value
+      },
+      compactKeepTurns: (value) => {
+        if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 10) throw new TypeError('compactKeepTurns must be an integer between 0 and 10')
+        return value
+      },
       disabledProviders: (value) => this.disabledProviders(value, 'disabledProviders'),
       disabledModels: (value) => this.disabledModels(value, 'disabledModels'),
       ompDisabledProviders: (value) => this.disabledProviders(value, 'ompDisabledProviders'),

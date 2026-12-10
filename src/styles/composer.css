@@ -234,3 +234,29 @@
   .composer--busy::after { animation: none; --composer-flow: 210deg; opacity: .6; }
 }
 .reduce-motion .composer--busy::after { animation: none; --composer-flow: 210deg; opacity: .6; }
+
+.composer-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding-inline: 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: transparent;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.composer-compact:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--prime) 40%, var(--border));
+}
+
+.composer-compact:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+

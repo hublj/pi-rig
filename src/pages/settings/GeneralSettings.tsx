@@ -17,6 +17,8 @@ const inspectorTabs: Array<{ value: AppSettings['defaultInspectorTab']; label: M
 ]
 
 const residentSessionOptions = [0, 1, 2, 3, 4, 6, 8] as const
+const compactThresholdOptions = [0, 70, 80, 90] as const
+const compactKeepTurnOptions = [0, 1, 2, 3] as const
 
 export function GeneralSettings({ settings, onUpdate, platform }: SettingsSectionProps & { platform: NodeJS.Platform }) {
   const { t } = useI18n()
@@ -42,6 +44,25 @@ export function GeneralSettings({ settings, onUpdate, platform }: SettingsSectio
           </select>
         </label>
         <SettingsToggle checked={settings.releaseInactiveHarness} onChange={(releaseInactiveHarness) => { void onUpdate({ releaseInactiveHarness }) }} label={t('settings.general.residency.release.label')} description={t('settings.general.residency.release.description')} />
+      </section>
+      <section className="settings-group">
+        <h2>{t('settings.general.compact.title')}</h2>
+        <label className="settings-row">
+          <span><strong>{t('settings.general.compact.threshold.label')}</strong><small>{t('settings.general.compact.threshold.description')}</small></span>
+          <select value={String(settings.compactThreshold)} onChange={(event) => { void onUpdate({ compactThreshold: Number(event.target.value) }) }}>
+            {compactThresholdOptions.map((value) => (
+              <option key={value} value={value}>{value === 0 ? t('settings.general.compact.threshold.off') : `${value}%`}</option>
+            ))}
+          </select>
+        </label>
+        <label className="settings-row">
+          <span><strong>{t('settings.general.compact.keep.label')}</strong><small>{t('settings.general.compact.keep.description')}</small></span>
+          <select value={String(settings.compactKeepTurns)} onChange={(event) => { void onUpdate({ compactKeepTurns: Number(event.target.value) }) }}>
+            {compactKeepTurnOptions.map((value) => (
+              <option key={value} value={value}>{value === 0 ? t('settings.general.compact.keep.none') : t('settings.general.compact.keep.turns', { count: value })}</option>
+            ))}
+          </select>
+        </label>
       </section>
       {platform === 'darwin' ? (
         <section className="settings-group">
