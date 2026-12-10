@@ -20,6 +20,7 @@
 ## Changes
 
 - [Changelog](../CHANGELOG.md)
+- [架构决策记录（ADR）](adr/README.md)
 
 ## Security and design
 
