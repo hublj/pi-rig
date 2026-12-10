@@ -77,6 +77,12 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
       ? value.residentSessions
       : defaults.residentSessions,
     releaseInactiveHarness: typeof value.releaseInactiveHarness === 'boolean' ? value.releaseInactiveHarness : defaults.releaseInactiveHarness,
+    compactThreshold: typeof value.compactThreshold === 'number' && Number.isInteger(value.compactThreshold) && value.compactThreshold >= 0 && value.compactThreshold <= 95
+      ? value.compactThreshold
+      : defaults.compactThreshold,
+    compactKeepTurns: typeof value.compactKeepTurns === 'number' && Number.isInteger(value.compactKeepTurns) && value.compactKeepTurns >= 0 && value.compactKeepTurns <= 10
+      ? value.compactKeepTurns
+      : defaults.compactKeepTurns,
   }
 }
 

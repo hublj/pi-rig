@@ -5,7 +5,7 @@ import { useComposerSuggestions } from '@/hooks/useComposerSuggestions'
 import { HARNESS_AGENT_NAMES, HARNESS_SHORT_NAMES } from '@/lib/harness'
 import { THINKING_LEVEL_KEYS } from '@/lib/thinking-levels'
 import { rpcRequestFrameBytes, RPC_WRITE_FRAME_LIMIT_BYTES } from '@/lib/rpc-frame'
-import { ArrowUp, Gauge, Paperclip, Plus, Square, Zap } from 'lucide-react'
+import { ArrowUp, Gauge, Minimize2, Paperclip, Plus, Square, Zap } from 'lucide-react'
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type {
   BrowserAnnotation,
@@ -89,6 +89,10 @@ interface ComposerProps {
   onExecuteCheckout?(action: CheckoutAction): Promise<void> | void
   onSend(prompt: string, images: PromptImage[], intent: PromptDeliveryIntent): Promise<void> | void
   onStop(): Promise<void> | void
+  /** Compacts the active session now; omitted when no runtime can accept it. */
+  onCompact?(): void
+  /** A compaction is running for this workspace. */
+  compacting?: boolean
   onRemoveAnnotation?(id: string): void
   /** Called after a send that included the annotations, and by the attachment's remove control. */
   onClearAnnotations?(): void
@@ -140,6 +144,8 @@ export const Composer = memo(function Composer({
   onExecuteCheckout,
   onSend,
   onStop,
+  onCompact,
+  compacting = false,
   onRemoveAnnotation = noop,
   onClearAnnotations = noop,
   onClearTerminalSelection = noop,
@@ -428,6 +434,18 @@ export const Composer = memo(function Composer({
           </div>
           <div className="composer__actions">
             <ContextBreakdownPanel contextUsage={contextUsage} sessionUsage={sessionUsage} messages={messages} contextWindow={selectedModelWindow} promptPrefix={promptPrefix} />
+            {onCompact ? (
+              <button
+                type="button"
+                className={`composer-compact ${compacting ? 'is-busy' : ''}`}
+                aria-label={t('composer.compact')}
+                title={t('composer.compact')}
+                disabled={loading || submitting || disabled || compacting}
+                onClick={() => onCompact()}
+              >
+                <Minimize2 size={13} aria-hidden="true" /> <span>{t('composer.compact')}</span>
+              </button>
+            ) : null}
             {busy ? (
               <button type="button" className="send-button send-button--stop" aria-label={t('composer.stop', { name: shortName })} onClick={() => void onStop()}>
                 <Square size={10} fill="currentColor" aria-hidden="true" />
