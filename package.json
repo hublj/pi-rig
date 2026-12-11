@@ -32,6 +32,7 @@
     "release:bundle-size": "node scripts/release/preflight.mjs --toolchain-only && node scripts/release/verify-bundle-size.mjs",
     "audit:production": "node scripts/release/audit-production.mjs",
     "preflight:harness": "node scripts/harness-preflight.mjs",
+    "record:frames": "node scripts/record-rpc-frames.mjs",
     "diagnose:sessions": "node scripts/diagnose-sessions.mjs",
     "vendor:verify-patches": "node scripts/release/verify-vendor-patches.mjs",
     "package:mac": "node scripts/release/package.mjs --public --platform mac",

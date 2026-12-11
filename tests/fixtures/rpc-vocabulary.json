@@ -1,0 +1,27 @@
+{
+  "omp": {
+    "types": [
+      "agent_start",
+      "available_commands_update",
+      "extension_ui_request",
+      "message_end",
+      "message_start",
+      "ready",
+      "response",
+      "turn_end",
+      "turn_start"
+    ],
+    "updatedAt": "2026-12-11"
+  },
+  "pi": {
+    "types": [
+      "agent_start",
+      "message_end",
+      "message_start",
+      "response",
+      "turn_end",
+      "turn_start"
+    ],
+    "updatedAt": "2026-12-11"
+  }
+}
