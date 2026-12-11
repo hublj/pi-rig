@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   browserHome: 'https://www.google.com/',
   browserAskForDownloads: true,
   terminalShell: '/bin/zsh',
+  agentShellPath: '',
   reduceMotion: false,
   showReasoningSummaries: true,
   showToolCalls: true,

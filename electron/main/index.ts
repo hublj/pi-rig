@@ -7,7 +7,7 @@ import { ApplicationRevealQueue, activeShutdownWork, confirmAppClose, routeAllWi
 import { boundedErrorMessage, firstAccepted } from './validation'
 import { isAllowedBrowserUrl } from '../../src/lib/browser-url'
 import { assertNoMcpAuthenticationCommand } from '../../src/lib/mcp-policy'
-import { BROWSER_PARTITION, type AppMeta, type AppUpdateState, type HarnessId, type PrimeEventEnvelope, type ProviderAuthEvent } from '../../src/types/api'
+import { BROWSER_PARTITION, type AppMeta, type AppSettings, type AppUpdateState, type HarnessId, type PrimeEventEnvelope, type ProviderAuthEvent } from '../../src/types/api'
 import { AgentRpcManager, OMP_RPC_ADAPTER, PI_RPC_ADAPTER } from './agent-rpc'
 import { installApplicationMenu } from './application-menu'
 import { MainWindowController, popupApplicationMenu, setTitleBarTheme } from './main-window'
@@ -29,6 +29,8 @@ import { PiModelCatalogService } from './providers-pi'
 import { PACKAGED_SMOKE_READY_EVENT, packagedSmokeMarker, packagedSmokeMarkerPath, serializePackagedSmokeMarker } from './packaged-smoke'
 import { ProjectService } from './projects'
 import { SettingsService } from './settings'
+import { resolveAgentShellPath, writeAgentShellSetting } from './agent-shell'
+import { HARNESSES } from './harness'
 import { ScheduledRunExecutor } from './schedules/executor'
 import { AutomationService } from './schedules/service'
 import { AgentScheduleBridge, createScheduleScopeResolver } from './schedules/agent-bridge'
@@ -296,6 +298,18 @@ async function bootstrap(): Promise<void> {
   })
   downloads = new BrowserDownloadGuard(isAllowedBrowserUrl, app.getPath('downloads'))
   let refreshApplicationMenu: () => void = () => undefined
+  // The Pi harness only knows the shells it searches itself; mirror the shell
+  // the user picked in Settings into its settings.json before any session starts.
+  const syncAgentShell = (value: AppSettings, allowReset: boolean): void => {
+    try {
+      const shellPath = resolveAgentShellPath(value.agentShellPath)
+      // Startup never erases a shellPath the user set outside PiRig.
+      if (shellPath === undefined && !allowReset) return
+      writeAgentShellSetting(HARNESSES.pi.agentDir(homedir()), shellPath)
+    } catch (error) {
+      logEvent('agent-shell', 'write-failed', { message: boundedErrorMessage(error) })
+    }
+  }
   const settings = new SettingsService(
     stateStore,
     (shell) => terminals!.validateShell(shell),
@@ -305,8 +319,12 @@ async function bootstrap(): Promise<void> {
       // The native menu is built in the main process, so a language change has
       // to rebuild it explicitly — the renderer catalog alone cannot reach it.
       if (previous.locale !== next.locale) refreshApplicationMenu()
+      if (previous.agentShellPath !== next.agentShellPath) {
+        syncAgentShell(next, true)
+      }
     },
   )
+  syncAgentShell(stateStore.getSettings(), false)
   const cuaDriver = new CuaDriverService()
   // The disabled-by-default integration probes PATH and may spawn a version
   // command. Defer that work until it is enabled or its settings UI is opened.

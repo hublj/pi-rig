@@ -1,6 +1,6 @@
 import { Bot, Keyboard, RefreshCw, ShieldCheck } from 'lucide-react'
-import { useState } from 'react'
-import { HARNESS_IDS, OMP_APPROVAL_MODES, type HarnessId, type HarnessStatus, type OmpApprovalMode } from '@/types/api'
+import { useEffect, useState } from 'react'
+import { HARNESS_IDS, OMP_APPROVAL_MODES, type AgentShellCandidate, type HarnessId, type HarnessStatus, type OmpApprovalMode } from '@/types/api'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import { errorMessage } from '@/lib/errors'
 import { HARNESS_AGENT_NAMES, HARNESS_PRODUCT_NAMES } from '@/lib/harness'
@@ -27,6 +27,16 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
   const detectedHarnesses = HARNESS_IDS.filter((harness) => Boolean(meta?.harnesses[harness].path))
   const [refreshing, setRefreshing] = useState(false)
   const [refreshError, setRefreshError] = useState('')
+  const [shells, setShells] = useState<AgentShellCandidate[]>([])
+  useEffect(() => {
+    let cancelled = false
+    void window.prime?.settings.agentShells()
+      .then((list) => { if (!cancelled) setShells(list) })
+      .catch(() => { if (!cancelled) setShells([]) })
+    return () => { cancelled = true }
+  }, [])
+  const knownShell = shells.some((shell) => shell.path === settings.agentShellPath)
+  const shellValue = settings.agentShellPath === '' || knownShell ? settings.agentShellPath : '__custom__'
   const platform = meta?.platform ?? detectRendererPlatform()
   const oppositeActionShortcut = shortcutLabel(platform, ['Primary', 'Enter'])
   const newLineShortcut = shortcutLabel(platform, ['Shift', 'Enter'])
@@ -60,6 +70,41 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
             {OMP_APPROVAL_MODES.map((mode) => <option key={mode} value={mode}>{t(APPROVAL_MODE_LABELS[mode])}</option>)}
           </select>
         </label>
+      </section>
+      <section className="settings-group">
+        <h2>{t('settings.agent.shell.title')}</h2>
+        <label className="settings-row">
+          <span><strong>{t('settings.agent.shell.label')}</strong><small>{t('settings.agent.shell.description')}</small></span>
+          <select
+            value={shellValue}
+            onChange={(event) => {
+              const value = event.target.value
+              // The custom row only reveals the path field; it is not a value of its own.
+              if (value === '__custom__') return
+              void onUpdate({ agentShellPath: value })
+            }}
+          >
+            <option value="">{t('settings.agent.shell.auto')}</option>
+            {shells.map((shell) => <option key={shell.path} value={shell.path}>{shell.label} — {shell.path}</option>)}
+            {shellValue === '__custom__' ? <option value="__custom__">{t('settings.agent.shell.custom')}</option> : null}
+          </select>
+        </label>
+        <DraftSettingField
+          id="agent-shell-path"
+          label={t('settings.agent.shell.pathLabel')}
+          description={t('settings.agent.shell.pathDescription')}
+          committedValue={settings.agentShellPath}
+          validate={(value) => {
+            const trimmed = value.trim()
+            if (!trimmed) return ''
+            const absolute = meta?.platform === 'win32' ? /^[A-Za-z]:[\\/]/.test(trimmed) || trimmed.startsWith('\\\\') : trimmed.startsWith('/')
+            return absolute ? '' : t('settings.agent.shell.pathError')
+          }}
+          normalize={(value) => value.trim()}
+          onCommit={(agentShellPath) => onUpdate({ agentShellPath })}
+          className="mono"
+        />
+        <p className="settings-group__description">{t('settings.agent.shell.applies')}</p>
       </section>
       <section className="settings-group">
         <div className="settings-group__heading">

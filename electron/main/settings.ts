@@ -80,6 +80,11 @@ export class SettingsService {
       },
       browserHome: (value) => requireWebUrl(value),
       terminalShell: (value) => this.validateShell(value),
+      agentShellPath: (value) => {
+        const path = requireString(value, 'agentShellPath', { max: 4_096, trim: true })
+        if (path && !isAbsolute(path)) throw new TypeError('agentShellPath must be absolute')
+        return path
+      },
       activeHarness: (value) => {
         if (!isOneOf(HARNESS_IDS, value)) throw new TypeError('Invalid harness')
         return value

@@ -134,6 +134,7 @@ const api: PrimeWorkApi = {
   settings: {
     get: () => invoke('settings:get'),
     update: (patch) => invoke('settings:update', patch),
+    agentShells: () => invoke('settings:agent-shells'),
     resetBrowserData: () => invoke('settings:reset-browser-data'),
   },
   browser: {

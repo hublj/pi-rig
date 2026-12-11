@@ -30,6 +30,7 @@ export const SETTINGS_FIELD_SECTIONS = {
   browserHome: 'browser',
   browserAskForDownloads: 'browser',
   terminalShell: 'terminal',
+  agentShellPath: 'agent',
   reduceMotion: 'appearance',
   showReasoningSummaries: 'agent',
   showToolCalls: 'agent',
