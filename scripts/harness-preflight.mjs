@@ -2,7 +2,7 @@
 // 内核升级体检：确认 OMP / Pi 两个内核升级后，PiRig 依赖的参数面与 RPC 握手仍然成立。
 // 只读，不发模型请求，不写项目会话（握手在临时目录里跑）。退出码非 0 表示有检查项失败。
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 
@@ -123,6 +123,73 @@ function record(harness, check, ok, detail) {
   results.push({ harness: harness.name, check, ok, detail })
 }
 
+// 探针扩展：被内核真实 import，成功则写 loaded，注册成功再写 registered。
+// 内核扩展 API 一改签名，这里就会停在 loaded 或直接没有文件——正是要抓的漂移。
+const PROBE_SOURCE = `import { writeFileSync } from 'node:fs'
+
+const marker = process.env.PIRIG_PREFLIGHT_MARKER ?? ''
+const note = (line) => {
+  try { if (marker) writeFileSync(marker, line + '\\n', { flag: 'a' }) } catch { /* 探针不吞内核错误 */ }
+}
+
+note('loaded')
+
+export default function (pi) {
+  try {
+    if (typeof pi?.registerCommand !== 'function') { note('no-registerCommand'); return }
+    pi.registerCommand('pirig-preflight', { description: 'PiRig preflight probe', handler() {} })
+    note('registered')
+  } catch (error) {
+    note('register-failed: ' + (error instanceof Error ? error.message : String(error)))
+  }
+}
+`
+
+/** 让内核真的加载一个扩展文件，用标记文件确认「import 成功 + registerCommand 可用」。 */
+function probeExtension(file, buildArgs, cwd) {
+  const marker = join(cwd, 'probe.log')
+  const probePath = join(cwd, 'pirig-preflight-probe.ts')
+  writeFileSync(probePath, PROBE_SOURCE)
+  return new Promise((resolve) => {
+    const child = spawn(file, [...buildArgs(cwd), '--extension', probePath], {
+      cwd,
+      env: { ...process.env, PIRIG_PREFLIGHT_MARKER: marker },
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true,
+    })
+    let stderr = ''
+    let settled = false
+    let poll
+    let deadline
+    const finish = (result) => {
+      if (settled) return
+      settled = true
+      clearInterval(poll)
+      clearTimeout(deadline)
+      child.kill()
+      resolve(result)
+    }
+    poll = setInterval(() => {
+      let text = ''
+      try { text = readFileSync(marker, 'utf8') } catch { return }
+      if (text.includes('registered')) finish({ ok: true, detail: '扩展被加载，registerCommand 可用' })
+      else if (text.includes('no-registerCommand')) finish({ ok: false, detail: '扩展能加载，但 api.registerCommand 不在了（扩展 API 已变）' })
+      else if (text.includes('register-failed')) finish({ ok: false, detail: text.trim().split('\n').pop() })
+    }, 250)
+    deadline = setTimeout(() => {
+      let text = ''
+      try { text = readFileSync(marker, 'utf8') } catch { /* 完全没加载 */ }
+      finish({ ok: false, detail: text.includes('loaded') ? '扩展能 import，但内核没有调用它的默认导出' : `20s 内扩展没有被加载${stderr ? `：${stderr.trim().slice(-160)}` : ''}` })
+    }, 20_000)
+    child.stderr.setEncoding('utf8')
+    child.stderr.on('data', (chunk) => { stderr += chunk })
+    child.on('error', (error) => finish({ ok: false, detail: error.message }))
+    child.on('close', (code) => finish({ ok: false, detail: `内核提前退出（code ${code}）${stderr ? `：${stderr.trim().slice(-160)}` : ''}` }))
+    // 有的内核要等第一次请求才初始化扩展。
+    setTimeout(() => { try { child.stdin.write(`${JSON.stringify({ id: 'probe', type: 'get_state' })}\n`) } catch { /* 已退出 */ } }, 1_500)
+  })
+}
+
 for (const harness of HARNESSES) {
   const executable = resolveExecutable(harness)
   if (!executable) {
@@ -144,6 +211,8 @@ for (const harness of HARNESSES) {
   try {
     const handshake = await rpcHandshake(executable, harness.handshakeArgs(scratch), harness.handshake, scratch)
     record(harness, harness.handshakeLabel, handshake.ok, handshake.detail)
+    const extension = await probeExtension(executable, harness.handshakeArgs, scratch)
+    record(harness, '扩展加载（真内核）', extension.ok, extension.detail)
   } finally {
     // 内核刚被 kill 时可能还占着工作目录；清不掉就留给系统临时目录回收，不影响结论。
     try { rmSync(scratch, { recursive: true, force: true }) } catch { /* EBUSY on Windows */ }
