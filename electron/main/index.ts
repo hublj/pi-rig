@@ -417,6 +417,10 @@ async function bootstrap(): Promise<void> {
     catalogs: { omp: ompCatalog, pi: piCatalog },
     disabledProviders: { omp: ompDisabledProviders, pi: piDisabledProviders },
     disabledModels: { omp: ompDisabledModels, pi: piDisabledModels },
+    lastSelectedModel: {
+      omp: () => stateStore.getSettings().lastSelectedModels.omp,
+      pi: () => stateStore.getSettings().lastSelectedModels.pi,
+    },
   })
   await Promise.all([
     ompScheduleBridge.start(),
