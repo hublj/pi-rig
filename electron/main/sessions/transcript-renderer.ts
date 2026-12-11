@@ -191,7 +191,7 @@ function partsFromMessage(message: JsonRecord): MessagePart[] {
 /** The system row naming the provider error an assistant message ended with; undefined for any other message. */
 function providerErrorRow(message: JsonRecord, id: string, timestamp: TranscriptMessage['timestamp']): TranscriptMessage | undefined {
   const error = providerErrorDetail(message)
-  return error === undefined ? undefined : { id: `${id}:error`, role: 'system', timestamp, parts: [{ type: 'text', text: error }] }
+  return error === undefined ? undefined : { id: `${id}:error`, role: 'system', kind: 'error', timestamp, parts: [{ type: 'text', text: error }] }
 }
 
 function boundedTranscript(transcript: TranscriptMessage[]): TranscriptMessage[] {

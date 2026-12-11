@@ -71,6 +71,8 @@ export interface AgentCollaborationBridgeOptions {
   catalogs: Record<HarnessId, ModelCatalogProvider>
   disabledProviders: Record<HarnessId, () => ReadonlySet<string>>
   disabledModels: Record<HarnessId, () => ReadonlySet<string>>
+  /** Model the GUI last used for each harness; the fallback when a created session inherits none. */
+  lastSelectedModel?: Record<HarnessId, () => string>
   waitClock?: CollaborationWaitClock
 }
 
@@ -92,6 +94,15 @@ interface CollaborationSnapshot {
 }
 
 function messageText(message: TranscriptMessage): string {
+  // A failed turn persists an assistant message with no parts plus an error row
+  // carrying the provider error. Dropping that row made a dead model call look
+  // like a delivered message with no reply. Only display-level error rows cross
+  // the bridge; other system content stays inside the harness.
+  if (message.role === 'system') {
+    if (message.kind !== 'error') return ''
+    const text = message.parts.map((part) => (part.type === 'text' ? part.text : '')).filter(Boolean).join('\n')
+    return text ? `[harness error] ${text}` : ''
+  }
   if (message.role !== 'user' && message.role !== 'assistant' && message.role !== 'agent') return ''
   return message.parts.map((part) => {
     if (part.type === 'text' || part.type === 'agentMessage') return part.text
@@ -147,6 +158,12 @@ function cursorFor(session: SessionRecord, messages: CollaborationMessage[], liv
     session.id, session.harness, session.status, session.updatedAt, session.eventRevision,
     live, tail?.id, tail?.text.slice(-2_048),
   ])).digest('base64url').slice(0, 32)
+}
+
+/** A session records its model as separate provider/id fields; the catalog keys it as `provider/id`. */
+function sessionModelKey(session: SessionRecord): string | undefined {
+  if (!session.model) return undefined
+  return session.provider ? `${session.provider}/${session.model}` : session.model
 }
 
 /**
@@ -274,6 +291,22 @@ export class AgentCollaborationBridge extends CapabilityBridge {
     return availableModels(this.options.catalogs[harness], this.options.disabledProviders[harness](), this.options.disabledModels[harness]())
   }
 
+  /**
+   * Model for a created session when the caller omitted one: the parent's model
+   * first, then the harness's last GUI choice, then the first usable catalog
+   * model. Starting with no model at all would let the harness fall back to its
+   * own default provider, which PiRig never validated and which surfaces as a
+   * raw provider error (e.g. HTTP 403 "Request not allowed") instead of a session.
+   */
+  private inheritedModel(source: CollaborationTarget, models: readonly PrimeModelDescriptor[]): PrimeModelDescriptor | undefined {
+    const remembered = this.options.lastSelectedModel?.[source.session.harness]()
+    for (const key of [sessionModelKey(source.session), remembered]) {
+      const match = key ? models.find((model) => model.key === key) : undefined
+      if (match) return match
+    }
+    return models[0]
+  }
+
   private async listModels(source: CollaborationTarget, rawQuery: unknown): Promise<Record<string, unknown>> {
     const query = rawQuery === undefined ? '' : requireString(rawQuery, 'query', { max: 256, trim: true })
     const available = await this.modelsFor(source)
@@ -287,7 +320,8 @@ export class AgentCollaborationBridge extends CapabilityBridge {
     const modelQuery = params.model === undefined ? undefined : requireString(params.model, 'model', { min: 1, max: 512, trim: true })
     const reasoningQuery = params.reasoning === undefined ? undefined : requireString(params.reasoning, 'reasoning', { min: 1, max: 64, trim: true })
     const fast = params.fast === undefined ? undefined : requireBoolean(params.fast, 'fast')
-    const selectedModel = modelQuery ? resolveModel(modelQuery, await this.modelsFor(source)) : undefined
+    const models = await this.modelsFor(source)
+    const selectedModel = modelQuery ? resolveModel(modelQuery, models) : this.inheritedModel(source, models)
     const manager = source.manager
     const { runtime: current, reasoning: appliedReasoning } = await startPromptedRuntime(manager, {
       cwd: source.session.projectPath,

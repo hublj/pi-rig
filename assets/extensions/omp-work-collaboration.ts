@@ -109,7 +109,7 @@ function registerTools(pi: ExtensionApi, Type: HostTypebox): void {
   pi.registerTool<{ target_session_id: string }>({
     name: 'pirig_session_read',
     label: 'Read session',
-    description: 'Read bounded recent conversational context from another PiRig session in this working directory without modifying its transcript. Includes user, assistant, agent, and thinking text; omits tool calls, tool results, and internal compaction data. Results are capped at 30,000 estimated tokens and report whether truncation occurred.',
+    description: 'Read bounded recent conversational context from another PiRig session in this working directory without modifying its transcript. Includes user, assistant, agent, and thinking text; omits tool calls, tool results, and internal compaction data. A failed model call appears as a system message labelled [harness error], so check for it before reporting that a target produced no reply. Results are capped at 30,000 estimated tokens and report whether truncation occurred.',
     parameters: Type.Object({ target_session_id: target }),
     async execute(_id, params, signal) { return result(await call('read', params, signal)) },
   })

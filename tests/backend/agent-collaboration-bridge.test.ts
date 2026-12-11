@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AgentCollaborationBridge } from '../../electron/main/collaboration/agent-bridge'
 import { configurePiRigAgentMessageSigning, parsePiRigAgentMessage } from '../../electron/main/collaboration/message-envelope'
 import type { AgentRpcManager } from '../../electron/main/agent-rpc'
-import type { HarnessId, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
+import type { HarnessId, PrimeModelDescriptor, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
 
 const bridges: AgentCollaborationBridge[] = []
 configurePiRigAgentMessageSigning(Buffer.alloc(32, 7))
@@ -115,8 +115,20 @@ async function fixture(
   live = true,
   targetTranscript: TranscriptMessage[] = defaultTargetTranscript,
   waitClock?: FakeCollaborationWaitClock,
+  options: { models?: PrimeModelDescriptor[]; source?: SessionRecord; lastSelectedModel?: string } = {},
 ) {
-  const records = [source, target, foreign, child, archived]
+  const sourceRecord = options.source ?? source
+  const records = [sourceRecord, target, foreign, child, archived]
+  const catalogModels = options.models ?? []
+  const catalog = {
+    catalog: vi.fn(async () => ({
+      primeVersion: 'test',
+      refreshedAt: '',
+      providers: [...new Set(catalogModels.map((model) => model.provider))]
+        .map((id) => ({ id, name: id, authMethod: 'api-key', configured: true, modelCount: 0, availableModelCount: 0, enabled: true })),
+      models: catalogModels,
+    })),
+  }
   const primeSessions = service(records, {
     [target.filePath]: targetTranscript,
   })
@@ -131,16 +143,17 @@ async function fixture(
     sessions: { omp: primeSessions, pi: emptySessions },
     agents: { omp: primeManager as unknown as AgentRpcManager, pi: emptyManager as unknown as AgentRpcManager },
     catalogs: {
-      omp: { catalog: vi.fn(async () => ({ primeVersion: 'test', refreshedAt: '', providers: [], models: [] })) },
-      pi: { catalog: vi.fn(async () => ({ primeVersion: 'test', refreshedAt: '', providers: [], models: [] })) },
+      omp: catalog,
+      pi: catalog,
     } as unknown as ConstructorParameters<typeof AgentCollaborationBridge>[0]['catalogs'],
     disabledProviders: { omp: () => new Set(), pi: () => new Set() },
     disabledModels: { omp: () => new Set(), pi: () => new Set() },
+    lastSelectedModel: { omp: () => options.lastSelectedModel ?? '', pi: () => '' },
     ...(waitClock ? { waitClock } : {}),
   })
   await bridge.start()
   bridges.push(bridge)
-  const environment = bridge.environmentFor({ cwd: '/project', sessionPath: source.filePath, harness: 'omp' })
+  const environment = bridge.environmentFor({ cwd: '/project', sessionPath: sourceRecord.filePath, harness: 'omp' })
   const call = async (method: string, params: Record<string, unknown> = {}, token = environment.PIRIG_COLLABORATION_TOKEN, signal?: AbortSignal) => {
     const response = await fetch(environment.PIRIG_COLLABORATION_URL!, {
       method: 'POST', signal, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ method, params }),
@@ -336,6 +349,56 @@ describe('AgentCollaborationBridge', () => {
     expect(createdList.status).toBe(200)
     expect(createdList.body.result).toEqual(expect.arrayContaining([expect.objectContaining({ id: target.id })]))
     expect(createdList.body.result).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: created.id })]))
+  })
+
+  it('surfaces a failed model call as a labelled system message instead of silence', async () => {
+    const failedTurn: TranscriptMessage[] = [
+      { id: 'u9', role: 'user', parts: [{ type: 'text', text: 'Ping the model.' }] },
+      { id: 'a9', role: 'assistant', parts: [] },
+      { id: 'a9:error', role: 'system', kind: 'error', parts: [{ type: 'text', text: '403 {"error":{"type":"forbidden","message":"Request not allowed"}}' }] },
+    ]
+    const { call } = await fixture(true, failedTurn)
+
+    const response = await call('read', { target_session_id: target.id })
+
+    expect(response.status).toBe(200)
+    const messages = (response.body.result as { messages: Array<{ role: string; text: string }> }).messages
+    expect(messages).toEqual(expect.arrayContaining([
+      expect.objectContaining({ role: 'system', text: expect.stringContaining('[harness error] 403') }),
+    ]))
+  })
+
+  it('starts a created session on the parent model when the caller omits one', async () => {
+    const parentModel: PrimeModelDescriptor = {
+      key: '127/1/sensenova-6.8-flash-lite', provider: '127', id: '1/sensenova-6.8-flash-lite', name: 'SenseNova 6.8 Flash Lite',
+      reasoning: false, input: ['text'], contextWindow: 128_000, maxTokens: 8_192, availableThinkingLevels: ['off'], fastModeSupported: false, available: true,
+    }
+    const { call, primeManager } = await fixture(true, defaultTargetTranscript, undefined, {
+      models: [parentModel],
+      source: { ...source, model: parentModel.id, provider: parentModel.provider },
+    })
+
+    const response = await call('create', { prompt: 'Probe the runtime.' })
+
+    expect(response.status).toBe(200)
+    expect(response.body.result).toMatchObject({ created: true, model: { key: parentModel.key } })
+    expect(primeManager.start).toHaveBeenCalledWith({ cwd: '/project', model: parentModel.key })
+  })
+
+  it('falls back to the harness last selected model when the parent records none', async () => {
+    const remembered: PrimeModelDescriptor = {
+      key: '127/1/sensenova-6.8-flash-lite', provider: '127', id: '1/sensenova-6.8-flash-lite', name: 'SenseNova 6.8 Flash Lite',
+      reasoning: false, input: ['text'], contextWindow: 128_000, maxTokens: 8_192, availableThinkingLevels: ['off'], fastModeSupported: false, available: true,
+    }
+    const { call, primeManager } = await fixture(true, defaultTargetTranscript, undefined, {
+      models: [remembered],
+      lastSelectedModel: remembered.key,
+    })
+
+    const response = await call('create', { prompt: 'Probe the runtime.' })
+
+    expect(response.status).toBe(200)
+    expect(primeManager.start).toHaveBeenCalledWith({ cwd: '/project', model: remembered.key })
   })
 
   it('rejects an MCP auth creation prompt before starting a peer runtime', async () => {
