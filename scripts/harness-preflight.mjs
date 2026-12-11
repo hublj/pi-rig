@@ -57,6 +57,11 @@ function resolveExecutable(harness) {
   return undefined
 }
 
+/**
+ * @param {string} file
+ * @param {string[]} args
+ * @param {{ cwd?: string, timeoutMs: number }} options
+ */
 function run(file, args, { cwd, timeoutMs }) {
   return new Promise((resolve) => {
     const child = spawn(file, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })

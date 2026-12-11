@@ -136,6 +136,18 @@ This fork publishes Windows packages only; macOS and Linux packaging is not part
 
 An explicitly enabled unsigned Windows beta is not trust-ready and must be labelled as such. Ordinary PR smoke packages and manual local-QA artifacts do not replace any credentialed release check.
 
+## Local kernel checks
+
+These three commands validate the seam between the app and the installed kernels (`omp.exe`, `pi.exe`). They need the kernels on the machine, so they are not wired into CI gates; run them locally before and after a kernel upgrade.
+
+| Command | Checks | Cost |
+|---|---|---|
+| `npm run preflight:harness` | executable, version, the CLI flags each adapter builds, RPC handshake, and a real extension load through the kernel's extension API | no model calls |
+| `npm run record:frames` | the RPC frame vocabulary against `tests/fixtures/rpc-vocabulary.json`; add `--prompt "..." --model <provider/id>` to record a real turn, `--update` to refresh the baseline | no model calls without `--prompt` |
+| `npm run diagnose:sessions` | classifies recent failed turns from both kernels by seam (gateway, credentials, quota, model catalog, protocol, startup, transport) | read-only |
+
+`npm test` asserts that the recorded vocabulary still carries the frame types the shell renders a turn from, so a refreshed baseline that loses one of them fails before it reaches the UI.
+
 ## Recording evidence
 
 Keep point-in-time results in the PR, release notes, or another commit-addressed record rather than updating this guide with a new "current status". Record at least:
