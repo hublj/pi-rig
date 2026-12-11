@@ -14,6 +14,15 @@ export const OMP_APPROVAL_MODES = ['inherit', 'always-ask', 'write', 'yolo'] as 
 export type OmpApprovalMode = (typeof OMP_APPROVAL_MODES)[number]
 export const MESSAGE_ENTER_ACTIONS = ['queue', 'steer'] as const
 export type MessageEnterAction = (typeof MESSAGE_ENTER_ACTIONS)[number]
+export type AgentShellKind = 'git-bash' | 'powershell' | 'pwsh' | 'cmd' | 'sh'
+/** One shell found on this machine, offerable to the agent as its command shell. */
+export interface AgentShellCandidate {
+  kind: AgentShellKind
+  /** Product name shown in the picker, e.g. "Git Bash". */
+  label: string
+  /** Absolute executable path. */
+  path: string
+}
 export const INTERFACE_FONT_SCALES = [105, 110, 115] as const
 export type InterfaceFontScale = typeof INTERFACE_FONT_SCALES[number]
 export const LOCALE_PREFERENCES = ['system', 'en', 'zh-CN', 'ja'] as const
@@ -40,6 +49,8 @@ export interface AppSettings {
   browserHome: string
   browserAskForDownloads: boolean
   terminalShell: string
+  /** Absolute shell executable the agent's command tool runs; blank keeps the harness's own discovery. */
+  agentShellPath: string
   reduceMotion: boolean
   showReasoningSummaries: boolean
   showToolCalls: boolean

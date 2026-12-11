@@ -55,6 +55,9 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
     browserHome: typeof value.browserHome === 'string' ? value.browserHome : defaults.browserHome,
     browserAskForDownloads: typeof value.browserAskForDownloads === 'boolean' ? value.browserAskForDownloads : defaults.browserAskForDownloads,
     terminalShell: typeof value.terminalShell === 'string' ? value.terminalShell : defaults.terminalShell,
+    agentShellPath: typeof value.agentShellPath === 'string' && value.agentShellPath.length <= 4_096 && (!value.agentShellPath || isAbsolute(value.agentShellPath))
+      ? value.agentShellPath
+      : defaults.agentShellPath,
     reduceMotion: typeof value.reduceMotion === 'boolean' ? value.reduceMotion : defaults.reduceMotion,
     showReasoningSummaries: typeof value.showReasoningSummaries === 'boolean' ? value.showReasoningSummaries : defaults.showReasoningSummaries,
     showToolCalls: typeof value.showToolCalls === 'boolean' ? value.showToolCalls : defaults.showToolCalls,

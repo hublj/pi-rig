@@ -10,6 +10,7 @@ import type { PluginService } from './plugins'
 import type { ProjectService } from './projects'
 import type { CheckoutService } from './checkouts'
 import type { SettingsService } from './settings'
+import { DEFAULT_AGENT_SHELL_DEPS, detectAgentShells } from './agent-shell'
 import type { AutomationService } from './schedules/service'
 import type { SessionService } from './sessions'
 import type { TerminalService } from './terminal'
@@ -438,6 +439,7 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
   handle('plugins:remove-skill', (_event, path, harness) => pluginsFor(requireHarness(harness)).removeSkill(path))
 
   handle('settings:get', () => services.settings.get())
+  handle('settings:agent-shells', () => detectAgentShells(DEFAULT_AGENT_SHELL_DEPS))
   const settingsTransitions = createKeyedMutex<'settings'>()
   const reconcileSettings = async (previous: AppSettings, settings: AppSettings): Promise<void> => {
     if (settings.interfaceFontScale !== previous.interfaceFontScale) services.applyInterfaceZoom?.(settings.interfaceFontScale)
@@ -453,6 +455,10 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
       ])
     } else if (settings.ompApprovalMode !== previous.ompApprovalMode) {
       await services.omp.agents.requestRuntimeEnvironmentRefresh()
+    }
+    // A new command shell only reaches the harness through its next process.
+    if (settings.agentShellPath !== previous.agentShellPath) {
+      await services.pi.agents.requestRuntimeEnvironmentRefresh()
     }
   }
   handle('settings:update', (_event, patch) => settingsTransitions.run('settings', async () => {

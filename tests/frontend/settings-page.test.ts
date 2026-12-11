@@ -162,6 +162,7 @@ describe('settings field ownership', () => {
       checkoutStrategy: 'general',
       browserAskForDownloads: 'browser',
       terminalShell: 'terminal',
+      agentShellPath: 'agent',
       reduceMotion: 'appearance',
       showReasoningSummaries: 'agent',
       showToolCalls: 'agent',
