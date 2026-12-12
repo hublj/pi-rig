@@ -1,6 +1,6 @@
 import { BrowserWindow, dialog, Menu, nativeTheme, screen, type Rectangle, type BrowserWindowConstructorOptions, type Input, type WebContents } from 'electron'
 import { rendererRecovery } from './renderer-recovery'
-import { mainWindowBounds } from './window-bounds'
+import { restoreWindowGeometry, type WindowGeometry } from './window-state'
 import { bindRendererNavigation } from './renderer-navigation'
 import { hardenRenderer } from './renderer-security'
 import type { IpcRegistration } from './ipc'
@@ -117,6 +117,9 @@ interface MainWindowContext {
   log(message: string): void
   createWindow?(options: BrowserWindowConstructorOptions): BrowserWindow
   workArea?(): Rectangle
+  workAreas?(): Rectangle[]
+  /** Remembered size, position and maximized state of the last app window. */
+  windowState?: { read(): WindowGeometry | null; write(geometry: WindowGeometry): void }
 }
 
 /** Owns the one app window and its in-flight creation, independently of app bootstrap. */
@@ -130,11 +133,18 @@ export class MainWindowController {
 
   private async create(): Promise<BrowserWindow | null> {
     if (this.context.shuttingDown) return null
-    const bounds = mainWindowBounds(this.context.workArea?.() ?? screen.getPrimaryDisplay().workArea)
+    const workArea = this.context.workArea?.() ?? screen.getPrimaryDisplay().workArea
+    const workAreas = this.context.workAreas?.() ?? screen.getAllDisplays().map((display) => display.workArea)
+    const geometry = restoreWindowGeometry(this.context.windowState?.read() ?? null, workAreas, workArea)
     const createWindow = this.context.createWindow ?? ((options: BrowserWindowConstructorOptions) => new BrowserWindow(options))
     const theme = resolvedWindowTheme(this.context.theme)
     const window = createWindow({
-      ...bounds,
+      x: geometry.x,
+      y: geometry.y,
+      width: geometry.width,
+      height: geometry.height,
+      minWidth: Math.min(960, geometry.width),
+      minHeight: Math.min(640, geometry.height),
       show: false,
       backgroundColor: windowCanvasColor(theme),
       icon: this.context.iconPath(),
@@ -152,6 +162,29 @@ export class MainWindowController {
       },
     })
     this.window = window
+    if (geometry.maximized) window.maximize()
+    const windowState = this.context.windowState
+    if (windowState) {
+      // Resize and move fire continuously while dragging; one write per gesture
+      // is enough, and the close path flushes whatever the timer still holds.
+      let saveTimer: ReturnType<typeof setTimeout> | undefined
+      const persist = () => {
+        if (saveTimer) { clearTimeout(saveTimer); saveTimer = undefined }
+        if (window.isDestroyed() || window.isMinimized()) return
+        const { x, y, width, height } = window.getNormalBounds()
+        windowState.write({ x, y, width, height, maximized: window.isMaximized() })
+      }
+      const schedule = () => {
+        if (saveTimer) clearTimeout(saveTimer)
+        saveTimer = setTimeout(persist, 400)
+      }
+      window.on('resize', schedule)
+      window.on('move', schedule)
+      window.on('maximize', persist)
+      window.on('unmaximize', persist)
+      window.on('close', persist)
+      window.on('closed', () => { if (saveTimer) clearTimeout(saveTimer) })
+    }
     const renderer = window.webContents
     const rendererId = renderer.id
     hardenRenderer(window, () => this.context.rendererUrl, {

@@ -47,6 +47,7 @@ import { SessionService } from './sessions'
 import { ompSessionServiceOptions } from './sessions/omp'
 import { piSessionServiceOptions } from './sessions/pi'
 import { type JsonStateStore, openDesktopStateStore } from './store'
+import { WindowStateStore } from './window-state'
 import { TerminalService } from './terminal'
 import { RepositoryUseGate } from './repository-use-gate'
 import { createManualUpdateCheck, getAutoUpdater, UpdateService } from './updates'
@@ -72,6 +73,8 @@ let confirmingShutdown = false
 let trustedRendererUrl = ''
 let packagedSmokeMarkerFile: string | null = null
 let startInBackground = false
+let windowStateStore: WindowStateStore | null = null
+const mainWindowState = () => (windowStateStore ??= new WindowStateStore(app.getPath('userData')))
 const keepTestWindowsHidden = process.env.PIRIG_E2E_HIDE_WINDOWS === '1'
 
 const windows = new MainWindowController({
@@ -91,6 +94,7 @@ const windows = new MainWindowController({
   killTerminals: async (ownerId) => { await terminals?.killOwner(ownerId) },
   shutdownPrompt: pendingShutdownPrompt,
   requestShutdown,
+  windowState: { read: () => mainWindowState().read(), write: (geometry) => mainWindowState().write(geometry) },
   log: (message) => console.error(message),
 })
 

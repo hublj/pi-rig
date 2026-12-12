@@ -4,7 +4,14 @@ import { describe, expect, it, vi } from 'vitest'
 
 const dialogs = vi.hoisted(() => ({ showMessageBox: vi.fn(async () => ({ response: 0 })) }))
 
-vi.mock('electron', () => ({ dialog: dialogs, BrowserWindow: class {}, Menu: {}, nativeTheme: {}, screen: {}, protocol: {}, ipcMain: {}, shell: {} }))
+vi.mock('electron', () => ({
+  dialog: dialogs, BrowserWindow: class {}, Menu: {}, nativeTheme: {},
+  screen: {
+    getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1440, height: 900 } }),
+    getAllDisplays: () => [{ workArea: { x: 0, y: 0, width: 1440, height: 900 } }],
+  },
+  protocol: {}, ipcMain: {}, shell: {},
+}))
 
 import { MainWindowController } from '../../electron/main/main-window'
 
