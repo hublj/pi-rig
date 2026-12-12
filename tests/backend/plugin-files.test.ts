@@ -7,7 +7,7 @@ import { PluginService } from '../../electron/main/plugins'
 const roots: string[] = []
 
 function workspace(): { agentDir: string; skill: string } {
-  const root = mkdtempSync(join(tmpdir(), 'prime-work-skills-'))
+  const root = mkdtempSync(join(tmpdir(), 'pirig-skills-'))
   roots.push(root)
   const agentDir = join(root, '.pi', 'agent')
   const skill = join(agentDir, 'skills', 'demo-skill')

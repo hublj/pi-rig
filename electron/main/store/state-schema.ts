@@ -24,8 +24,8 @@ export interface DesktopState {
   schedules: AutomationScheduleRecord[]
 }
 
-export const CURRENT_DESKTOP_STATE_FILENAME = 'prime-work-state-v4.json'
-export const LEGACY_DESKTOP_STATE_FILENAME = 'prime-work-state.json'
+export const CURRENT_DESKTOP_STATE_FILENAME = 'pirig-state-v4.json'
+export const LEGACY_DESKTOP_STATE_FILENAME = 'pirig-state.json'
 export const CURRENT_DESKTOP_STATE_VERSION = 4 as const
 type SupportedDesktopStateVersion = 1 | 2 | 3 | typeof CURRENT_DESKTOP_STATE_VERSION
 

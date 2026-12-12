@@ -44,7 +44,7 @@ describe('requireWebUrl', () => {
       'ftp://example.com/',
       'data:text/html,<script>alert(1)</script>',
       'chrome://settings',
-      'prime-work://app/',
+      'pirig://app/',
       'vbscript:msgbox(1)',
     ]) expect(() => requireWebUrl(url), url).toThrow(/scheme is not allowed/)
   })
@@ -109,7 +109,7 @@ describe('requireGitPath', () => {
 
 describe('requireExistingPath', () => {
   it('resolves symlinks to their real path', async () => {
-    const dir = temp('prime-work-validation-')
+    const dir = temp('pirig-validation-')
     const target = join(dir, 'target.txt')
     writeFileSync(target, 'data')
     const link = join(dir, 'link.txt')
@@ -120,7 +120,7 @@ describe('requireExistingPath', () => {
   })
 
   it('collapses dot-dot traversal through realpath resolution', async () => {
-    const dir = temp('prime-work-validation-')
+    const dir = temp('pirig-validation-')
     mkdirSync(join(dir, 'nested'))
     writeFileSync(join(dir, 'file.txt'), 'data')
     const resolved = await requireExistingPath(join(dir, 'nested', '..', 'file.txt'))
@@ -128,7 +128,7 @@ describe('requireExistingPath', () => {
   })
 
   it('rejects relative, missing, and malformed paths', async () => {
-    const dir = temp('prime-work-validation-')
+    const dir = temp('pirig-validation-')
     await expect(requireExistingPath('relative/path')).rejects.toThrow(/absolute/)
     await expect(requireExistingPath(join(dir, 'missing.txt'))).rejects.toThrow()
     await expect(requireExistingPath(`${dir}\0`)).rejects.toThrow(/NUL/)
@@ -155,7 +155,7 @@ describe('requireAbsolutePath', () => {
 
 describe('requireExistingDirectory', () => {
   it('returns the real path of an existing directory', async () => {
-    const dir = temp('prime-work-validation-')
+    const dir = temp('pirig-validation-')
     mkdirSync(join(dir, 'nested'))
     const linked = join(dir, 'linked')
     symlinkSync(join(dir, 'nested'), linked)
@@ -163,7 +163,7 @@ describe('requireExistingDirectory', () => {
   })
 
   it('rejects files, relative paths and non-strings with the existing messages', async () => {
-    const dir = temp('prime-work-validation-')
+    const dir = temp('pirig-validation-')
     writeFileSync(join(dir, 'file.txt'), 'data')
     await expect(requireExistingDirectory(join(dir, 'file.txt'), 'cwd')).rejects.toThrow('cwd must be a directory')
     await expect(requireExistingDirectory('relative/dir', 'cwd')).rejects.toThrow('cwd must be absolute')
@@ -203,8 +203,8 @@ describe('isPathWithin', () => {
     // Pins current behavior: a symlink inside the root that points outside
     // still counts as "within"; callers needing physical containment must
     // realpath first (as requireExistingPath does).
-    const dir = temp('prime-work-validation-')
-    const outside = temp('prime-work-validation-outside-')
+    const dir = temp('pirig-validation-')
+    const outside = temp('pirig-validation-outside-')
     const link = join(dir, 'escape')
     symlinkSync(outside, link)
     expect(isPathWithin(dir, link)).toBe(true)

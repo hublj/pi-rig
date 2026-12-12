@@ -21,7 +21,7 @@ interface FakePiOptions {
 }
 
 function fakePiAgent(options: FakePiOptions = {}): { cwd: string; executable: string } {
-  const cwd = mkdtempSync(join(tmpdir(), 'prime-work-pi-rpc-'))
+  const cwd = mkdtempSync(join(tmpdir(), 'pirig-pi-rpc-'))
   dirs.push(cwd)
   const executable = join(cwd, 'fake-pi.cjs')
   // Like the real pi, the fake pushes no ready frame and knows no native
@@ -118,11 +118,11 @@ describe('pi RPC adapter argv', () => {
 
   it('injects only the enabled computer-use skill and forwards the scoped app extensions', () => {
     const environment = {
-      PRIME_WORK_SCHEDULE_SKILL_PATH: '/skills/schedule.md',
-      PRIME_WORK_BROWSER_SKILL_PATH: '/skills/browser.md',
-      PRIME_WORK_SCHEDULE_EXTENSION_PATH: '/extensions/schedules.ts',
-      PRIME_WORK_BROWSER_EXTENSION_PATH: '/extensions/browser.ts',
-      PRIME_WORK_ASK_USER_EXTENSION_PATH: '/extensions/ask-user.ts',
+      PIRIG_SCHEDULE_SKILL_PATH: '/skills/schedule.md',
+      PIRIG_BROWSER_SKILL_PATH: '/skills/browser.md',
+      PIRIG_SCHEDULE_EXTENSION_PATH: '/extensions/schedules.ts',
+      PIRIG_BROWSER_EXTENSION_PATH: '/extensions/browser.ts',
+      PIRIG_ASK_USER_EXTENSION_PATH: '/extensions/ask-user.ts',
       PIRIG_COLLABORATION_EXTENSION_PATH: '/extensions/collaboration.ts',
       PIRIG_PI_FAST_MODE_EXTENSION_PATH: '/extensions/pi-fast-mode.ts',
       PIRIG_COMPUTER_USE_SKILL_PATH: '/skills/computer-use.md',
@@ -139,7 +139,7 @@ describe('pi RPC adapter argv', () => {
   })
 
   it('drops unsafe extension paths instead of passing them through', () => {
-    const environment = { PRIME_WORK_BROWSER_EXTENSION_PATH: '--extension-injection' } as NodeJS.ProcessEnv
+    const environment = { PIRIG_BROWSER_EXTENSION_PATH: '--extension-injection' } as NodeJS.ProcessEnv
     expect(PI_RPC_ADAPTER.buildStartArgs({ ...baseInput, environment })).toEqual(['--mode', 'rpc'])
   })
 })
@@ -204,11 +204,11 @@ describe('pi RPC handshake', () => {
     const fake = fakePiAgent()
     const manager = piManager(fake.executable, { providers: piCatalog })
     manager.setRuntimeEnvironmentProvider(() => ({
-      PRIME_WORK_SCHEDULE_SKILL_PATH: '/skills/schedule.md',
-      PRIME_WORK_BROWSER_SKILL_PATH: '/skills/browser.md',
-      PRIME_WORK_SCHEDULE_EXTENSION_PATH: '/extensions/schedules.ts',
-      PRIME_WORK_BROWSER_EXTENSION_PATH: '/extensions/browser.ts',
-      PRIME_WORK_ASK_USER_EXTENSION_PATH: '/extensions/ask-user.ts',
+      PIRIG_SCHEDULE_SKILL_PATH: '/skills/schedule.md',
+      PIRIG_BROWSER_SKILL_PATH: '/skills/browser.md',
+      PIRIG_SCHEDULE_EXTENSION_PATH: '/extensions/schedules.ts',
+      PIRIG_BROWSER_EXTENSION_PATH: '/extensions/browser.ts',
+      PIRIG_ASK_USER_EXTENSION_PATH: '/extensions/ask-user.ts',
       PIRIG_COLLABORATION_EXTENSION_PATH: '/extensions/collaboration.ts',
       PIRIG_PI_FAST_MODE_EXTENSION_PATH: '/extensions/pi-fast-mode.ts',
     }))

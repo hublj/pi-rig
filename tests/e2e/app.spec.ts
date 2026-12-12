@@ -75,7 +75,7 @@ function processIsAlive(pid: number): boolean {
 }
 
 function createHermeticFixture(activeSession = false): { userData: string; home: string; project: string; executable: string; ompExecutable: string; piExecutable: string; cuaExecutable: string; sessionFile: string } {
-  fixtureRoot = mkdtempSync(join(tmpdir(), 'prime-work-e2e-'))
+  fixtureRoot = mkdtempSync(join(tmpdir(), 'pirig-e2e-'))
   const userData = join(fixtureRoot, 'user-data')
   const home = join(fixtureRoot, 'home')
   const project = join(fixtureRoot, 'project')
@@ -536,7 +536,7 @@ function hermeticEnvironment(home: string, executable: string, ompExecutable: st
     LANG: 'C',
     LC_ALL: 'C',
     NO_COLOR: '1',
-    PRIME_WORK_E2E_HIDE_WINDOWS: '1',
+    PIRIG_E2E_HIDE_WINDOWS: '1',
     PRIME_AGENT_BINARY: executable,
     OMP_BINARY: ompExecutable,
     PI_BINARY: piExecutable,
@@ -569,7 +569,7 @@ test.describe('PiRig desktop smoke', () => {
       }
       try {
         const environment = hermeticEnvironment(fixture.home, fixture.executable, fixture.ompExecutable, fixture.piExecutable, fixture.cuaExecutable, liveInstall || noHarnesses)
-        if (testInfo.title === 'Command-Q backgrounds the window and menu-bar Open restores it') environment.PRIME_WORK_E2E_HIDE_WINDOWS = '0'
+        if (testInfo.title === 'Command-Q backgrounds the window and menu-bar Open restores it') environment.PIRIG_E2E_HIDE_WINDOWS = '0'
         app = await electron.launch({
           args: ['.', `--user-data-dir=${fixture.userData}`],
           cwd: process.cwd(),
@@ -1176,7 +1176,7 @@ test.describe('PiRig desktop smoke', () => {
     await expect(primaryActivity).toHaveCount(0)
     await expect(fixtureActivity).toBeVisible()
     await expect.poll(() => page.evaluate(() => {
-      const cleared = JSON.parse(window.localStorage.getItem('prime-work.cleared-activity') ?? '{}') as Record<string, string>
+      const cleared = JSON.parse(window.localStorage.getItem('pirig.cleared-activity') ?? '{}') as Record<string, string>
       return cleared['primary-session']
     })).toBeTruthy()
 
@@ -1215,7 +1215,7 @@ test.describe('PiRig desktop smoke', () => {
     await archiveThread('Primary workspace fixture')
     await expect(activityCount).toHaveCount(0)
     await expect.poll(() => page.evaluate(() => {
-      const cleared = JSON.parse(window.localStorage.getItem('prime-work.cleared-session-attention') ?? '{}') as Record<string, string>
+      const cleared = JSON.parse(window.localStorage.getItem('pirig.cleared-session-attention') ?? '{}') as Record<string, string>
       return cleared['primary-session']
     })).toBeTruthy()
 
@@ -1240,7 +1240,7 @@ test.describe('PiRig desktop smoke', () => {
     const sessionRow = page.locator('.session-row-wrap').filter({ hasText: 'Hermetic desktop fixture' })
     await sessionRow.locator('.session-row').click()
     await page.getByRole('tab', { name: 'Browser' }).click()
-    const preview = page.locator('.browser-preview webview[partition="persist:prime-work-browser"]')
+    const preview = page.locator('.browser-preview webview[partition="persist:pirig-browser"]')
     await expect(preview).toHaveCount(1)
     await expect.poll(() => preview.evaluate(async (node) => {
       const webview = node as HTMLElement & {
@@ -2095,7 +2095,7 @@ test.describe('PiRig desktop smoke', () => {
       await page.getByRole('tab', { name: 'Browser' }).click()
       await page.getByRole('textbox', { name: 'Browser address', exact: true }).fill(url)
       await page.getByRole('textbox', { name: 'Browser address', exact: true }).press('Enter')
-      const guest = page.locator('webview[partition="persist:prime-work-browser"]')
+      const guest = page.locator('webview[partition="persist:pirig-browser"]')
       const guestUrl = () => guest.evaluate((node) => (node as HTMLElement & { getURL(): string }).getURL())
       await expect.poll(guestUrl).toBe(url)
       await page.getByRole('tab', { name: 'Files', exact: true }).click()
@@ -2110,7 +2110,7 @@ test.describe('PiRig desktop smoke', () => {
   test('attaches an isolated browser guest without navigation errors', async () => {
     await page.getByRole('button', { name: /^New session/ }).first().click()
     await page.getByRole('tab', { name: 'Browser' }).click()
-    const guest = page.locator('webview[partition="persist:prime-work-browser"]')
+    const guest = page.locator('webview[partition="persist:pirig-browser"]')
     await expect(guest).toHaveCount(1)
     await expect.poll(() => guest.evaluate(async (node) => {
       const webview = node as HTMLElement & { executeJavaScript(script: string): Promise<unknown> }
@@ -2245,13 +2245,13 @@ test.describe('PiRig desktop smoke', () => {
     await primaryInput.click()
     await page.keyboard.type('pwd')
     await page.keyboard.press('Enter')
-    await expect(primaryDrawer.locator('.xterm-rows')).toContainText(/prime-work-e2e-[^/]+\/project/, { timeout: 8_000 })
+    await expect(primaryDrawer.locator('.xterm-rows')).toContainText(/pirig-e2e-[^/]+\/project/, { timeout: 8_000 })
     await expect(primaryDrawer.locator('.xterm-rows')).not.toContainText('secondary-session-state')
 
     await page.locator('.session-row').filter({ hasText: 'Hermetic desktop fixture' }).click()
     await expect(page.locator('.terminal-drawer:not([hidden]) .xterm-rows')).toContainText('secondary-session-state')
     await page.locator('.session-row').filter({ hasText: 'Primary workspace fixture' }).click()
-    await expect(page.locator('.terminal-drawer:not([hidden]) .xterm-rows')).toContainText(/prime-work-e2e-[^/]+\/project/)
+    await expect(page.locator('.terminal-drawer:not([hidden]) .xterm-rows')).toContainText(/pirig-e2e-[^/]+\/project/)
     await page.locator('.terminal-drawer:not([hidden])').getByLabel('Close terminal', { exact: true }).click()
     await page.locator('.session-row').filter({ hasText: 'Hermetic desktop fixture' }).click()
     await page.locator('.terminal-drawer:not([hidden])').getByLabel('Close terminal', { exact: true }).click()
@@ -2277,7 +2277,7 @@ test.describe('PiRig desktop smoke', () => {
     await page.keyboard.press('Enter')
     await expect(drawer.locator('.xterm-rows')).toContainText('retained-pty-output')
     await drawer.locator('.xterm').evaluate((element) => { element.setAttribute('data-retained-pty', 'original') })
-    const sizes = await page.evaluate(() => ({ inspector: localStorage.getItem('prime-work.inspector-width'), terminal: localStorage.getItem('prime-work.terminal-height') }))
+    const sizes = await page.evaluate(() => ({ inspector: localStorage.getItem('pirig.inspector-width'), terminal: localStorage.getItem('pirig.terminal-height') }))
     await page.locator('.sidebar__footer button').filter({ hasText: 'Settings' }).click()
     await expect(page.locator('.session-workspace')).toHaveAttribute('hidden', '')
     await expect(page.locator('.terminal-drawer')).toHaveAttribute('hidden', '')
@@ -2285,7 +2285,7 @@ test.describe('PiRig desktop smoke', () => {
     await page.getByRole('button', { name: 'Back to session' }).click()
     await expect(drawer.locator('.xterm[data-retained-pty="original"]')).toBeVisible()
     await expect(drawer.locator('.xterm-rows')).toContainText('retained-pty-output')
-    expect(await page.evaluate(() => ({ inspector: localStorage.getItem('prime-work.inspector-width'), terminal: localStorage.getItem('prime-work.terminal-height') }))).toEqual(sizes)
+    expect(await page.evaluate(() => ({ inspector: localStorage.getItem('pirig.inspector-width'), terminal: localStorage.getItem('pirig.terminal-height') }))).toEqual(sizes)
   })
 
   test('opens independent terminal tabs inside the conversation column', async () => {

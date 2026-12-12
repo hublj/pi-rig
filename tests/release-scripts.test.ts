@@ -119,7 +119,7 @@ function fixtureAddonPath(architecture: string, runtime = 'libc-115-Release') {
 }
 
 function createUnpackedFixture(architectures = new Set(['arm64'])) {
-  const directory = mkdtempSync(join(tmpdir(), 'prime-work-unpacked-'))
+  const directory = mkdtempSync(join(tmpdir(), 'pirig-unpacked-'))
   const relativePaths = [...expectedUnpackedNativeLayout(architectures).files, ...[...architectures].map((architecture) => fixtureAddonPath(architecture))]
   for (const relativePath of relativePaths) {
     const path = join(directory, relativePath)
@@ -163,7 +163,7 @@ function writeMacReleaseFixture(directory: string, { omit }: { omit?: string } =
 }
 
 function createBundleSizeFixture() {
-  const directory = mkdtempSync(join(tmpdir(), 'prime-work-bundle-size-'))
+  const directory = mkdtempSync(join(tmpdir(), 'pirig-bundle-size-'))
   writeSizedFile(join(directory, 'main/index.js'), 101)
   writeSizedFile(join(directory, 'preload/index.js'), 102)
   writeSizedFile(join(directory, 'renderer/assets/entry.js'), 103)
@@ -1694,7 +1694,7 @@ describe('post-package verification helpers', () => {
       rmSync(fallbackDirectory, { recursive: true, force: true })
     }
 
-    const futureDirectory = mkdtempSync(join(tmpdir(), 'prime-work-unpacked-'))
+    const futureDirectory = mkdtempSync(join(tmpdir(), 'pirig-unpacked-'))
     for (const relativePath of [...expectedUnpackedNativeLayout(architectures).files, fixtureAddonPath('arm64', 'libc-999-Release')]) {
       const path = join(futureDirectory, relativePath)
       mkdirSync(dirname(path), { recursive: true })
@@ -1769,7 +1769,7 @@ describe('cross-platform packaging repair', () => {
   test('computes the hardened executable path per platform', () => {
     expect(executablePath(fixtureContext, 'darwin')).toBe(join('/tmp', 'app-out', 'PiRig.app', 'Contents', 'MacOS', 'PiRig'))
     expect(executablePath(fixtureContext, 'win32')).toBe(join('/tmp', 'app-out', 'PiRig.exe'))
-    expect(executablePath(fixtureContext, 'linux')).toBe(join('/tmp', 'app-out', 'prime-work'))
+    expect(executablePath(fixtureContext, 'linux')).toBe(join('/tmp', 'app-out', 'pirig'))
   })
 
   function globMatchExists(directory: string, segments: string[]): boolean {
@@ -1840,7 +1840,7 @@ describe('cross-platform packaging repair', () => {
   })
 
   test('accepts ZeroMQ ABI and libc fallbacks only within the target architecture', () => {
-    const directory = mkdtempSync(join(tmpdir(), 'prime-work-cross-platform-unpacked-'))
+    const directory = mkdtempSync(join(tmpdir(), 'pirig-cross-platform-unpacked-'))
     const nativeFiles = [
       ...expectedNativeFiles('linux', 'x64'),
       'node_modules/zeromq/build/linux/x64/node/glibc-127-Release/addon.node',
@@ -1996,7 +1996,7 @@ describe('release size budgets', () => {
   })
 
   test('measures deterministic package fixtures and enforces every artifact budget', () => {
-    const directory = mkdtempSync(join(tmpdir(), 'prime-work-package-size-'))
+    const directory = mkdtempSync(join(tmpdir(), 'pirig-package-size-'))
     const paths = {
       app: join(directory, 'PiRig.app'),
       asar: join(directory, 'PiRig.app/Contents/Resources/app.asar'),

@@ -16,8 +16,8 @@ export interface RuntimeCapabilityBridges {
 }
 
 const TOKEN_KEYS = {
-  scheduleBridge: 'PRIME_WORK_SCHEDULE_TOKEN',
-  browserBridge: 'PRIME_WORK_BROWSER_TOKEN',
+  scheduleBridge: 'PIRIG_SCHEDULE_TOKEN',
+  browserBridge: 'PIRIG_BROWSER_TOKEN',
   collaborationBridge: 'PIRIG_COLLABORATION_TOKEN',
 } as const
 
@@ -55,7 +55,7 @@ export interface CapabilityExtensionPaths {
  * Runtime environment for the extension-injected harnesses (OMP and pi, which
  * share pi's ancestral extension API): the capability-broker variables from
  * the schedule bridge and lazily enabled browser bridge minus the Prime-only
- * --skill paths, plus the three PRIME_WORK_*_EXTENSION_PATH variables the harness adapters turn
+ * --skill paths, plus the three PIRIG_*_EXTENSION_PATH variables the harness adapters turn
  * into --extension argv. Both harnesses must receive the identical surface.
  */
 export function extensionRuntimeEnvironment(
@@ -65,15 +65,15 @@ export function extensionRuntimeEnvironment(
   askUserEnabled = true,
   browserEnabled = true,
 ): NodeJS.ProcessEnv {
-  const { PRIME_WORK_SCHEDULE_SKILL_PATH: _scheduleSkill, ...scheduleEnvironment } = scheduleBridgeEnvironment
+  const { PIRIG_SCHEDULE_SKILL_PATH: _scheduleSkill, ...scheduleEnvironment } = scheduleBridgeEnvironment
   const browserEnvironment = browserEnabled ? browserBridgeEnvironment() : {}
-  const { PRIME_WORK_BROWSER_SKILL_PATH: _browserSkill, ...runtimeBrowserEnvironment } = browserEnvironment
+  const { PIRIG_BROWSER_SKILL_PATH: _browserSkill, ...runtimeBrowserEnvironment } = browserEnvironment
   return {
     ...scheduleEnvironment,
     ...runtimeBrowserEnvironment,
-    PRIME_WORK_SCHEDULE_EXTENSION_PATH: extensionPaths.schedule,
-    PRIME_WORK_BROWSER_EXTENSION_PATH: browserEnabled ? extensionPaths.browser : undefined,
-    PRIME_WORK_ASK_USER_EXTENSION_PATH: askUserEnabled ? extensionPaths.askUser : undefined,
+    PIRIG_SCHEDULE_EXTENSION_PATH: extensionPaths.schedule,
+    PIRIG_BROWSER_EXTENSION_PATH: browserEnabled ? extensionPaths.browser : undefined,
+    PIRIG_ASK_USER_EXTENSION_PATH: askUserEnabled ? extensionPaths.askUser : undefined,
     PIRIG_MANAGES_ASK_USER: '1',
   }
 }

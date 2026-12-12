@@ -14,7 +14,7 @@ afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: tru
 
 describe('session file record tolerance', () => {
   it('opens a record beyond the old 8 MiB transcript cap in both same-file readers', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-transcript-'))
+    const dir = mkdtempSync(join(tmpdir(), 'pirig-transcript-'))
     dirs.push(dir)
     const file = join(dir, 'session.jsonl')
     const oversized = 'x'.repeat(9 * 1024 * 1024)
@@ -35,7 +35,7 @@ describe('session file record tolerance', () => {
   })
 
   it('refuses oversized sparse files in both readers before opening them', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-transcript-limit-')); dirs.push(dir)
+    const dir = mkdtempSync(join(tmpdir(), 'pirig-transcript-limit-')); dirs.push(dir)
     const file = join(dir, 'oversized.jsonl')
     writeFileSync(file, '')
     truncateSync(file, SESSION_FILE_MAX_BYTES + 1)
@@ -44,7 +44,7 @@ describe('session file record tolerance', () => {
   })
 
   it('tolerates malformed and non-object records in both same-file readers', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-transcript-malformed-')); dirs.push(dir)
+    const dir = mkdtempSync(join(tmpdir(), 'pirig-transcript-malformed-')); dirs.push(dir)
     const file = join(dir, 'malformed.jsonl')
     writeFileSync(file, [
       JSON.stringify({ type: 'session', id: 'session' }),
@@ -57,7 +57,7 @@ describe('session file record tolerance', () => {
   })
 
   it('shares the exact record cap across full and incremental readers', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-transcript-record-limit-')); dirs.push(dir)
+    const dir = mkdtempSync(join(tmpdir(), 'pirig-transcript-record-limit-')); dirs.push(dir)
     const file = join(dir, 'records.jsonl')
     writeFileSync(file, '{"type":"x"}\n\n'.repeat(SESSION_FILE_MAX_RECORDS))
     const incremental = createSessionMetadataReader()
@@ -70,7 +70,7 @@ describe('session file record tolerance', () => {
   })
 
   it('refuses to stream a path that is not a regular file', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-transcript-'))
+    const dir = mkdtempSync(join(tmpdir(), 'pirig-transcript-'))
     dirs.push(dir)
     const directory = join(dir, 'x.jsonl')
     mkdirSync(directory)
@@ -98,7 +98,7 @@ describe('textFromContent', () => {
 
 describe('PiRig agent messages', () => {
   it('creates and reuses an owner-only signing key in a fresh user-data directory', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-message-key-'))
+    const dir = mkdtempSync(join(tmpdir(), 'pirig-message-key-'))
     dirs.push(dir)
     const path = join(dir, 'fresh-user-data', 'agent-message-signing.key')
     const created = loadOrCreatePiRigAgentMessageKey(path)
@@ -214,7 +214,7 @@ describe('PiRig agent messages', () => {
 
 describe('tool result placement in assembled turns', () => {
   it('splices results after their call by id, appends unmatched results, and pairs duplicate ids with the first call', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-transcript-tools-'))
+    const dir = mkdtempSync(join(tmpdir(), 'pirig-transcript-tools-'))
     dirs.push(dir)
     const file = join(dir, 'session.jsonl')
     const records = [
@@ -483,7 +483,7 @@ describe('prompt prefix', () => {
 })
 
 function makeSessionFile(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'prime-work-transcript-'))
+  const dir = mkdtempSync(join(tmpdir(), 'pirig-transcript-'))
   dirs.push(dir)
   return join(dir, 'session.jsonl')
 }
@@ -525,7 +525,7 @@ describe('transcript graph budgets', () => {
 })
 
 function sessionFile(lines: string[]): string {
-  const dir = mkdtempSync(join(tmpdir(), 'prime-work-transcript-'))
+  const dir = mkdtempSync(join(tmpdir(), 'pirig-transcript-'))
   dirs.push(dir)
   const file = join(dir, 'session.jsonl')
   writeFileSync(file, `${lines.join('\n')}\n`)
@@ -561,7 +561,7 @@ describe('persisted compaction transcript entries', () => {
   })
 
   it('keeps completed compaction summaries visible after a session reload', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-transcript-'))
+    const dir = mkdtempSync(join(tmpdir(), 'pirig-transcript-'))
     dirs.push(dir)
     const file = join(dir, 'session.jsonl')
     writeFileSync(file, [

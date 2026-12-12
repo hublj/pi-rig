@@ -32,7 +32,7 @@ afterEach(() => {
 })
 
 function setup(): { root: string; service: ProjectService; store: JsonStateStore } {
-  const dir = mkdtempSync(join(tmpdir(), 'prime-work-files-')); dirs.push(dir)
+  const dir = mkdtempSync(join(tmpdir(), 'pirig-files-')); dirs.push(dir)
   const root = join(dir, 'project'); mkdirSync(root)
   const store = new JsonStateStore(join(dir, 'state.json'))
   const service = new ProjectService(store, () => null)

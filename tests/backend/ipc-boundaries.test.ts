@@ -9,7 +9,7 @@ vi.mock('electron', () => electron)
 import { registerIpc, type IpcRegistration } from '../../electron/main/ipc'
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown
-const trustedUrl = 'prime-work://app/'
+const trustedUrl = 'pirig://app/'
 let registration: IpcRegistration
 let handlers: Map<string, Handler>
 let services: ReturnType<typeof ipcServiceStubs>

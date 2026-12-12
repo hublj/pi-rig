@@ -33,7 +33,7 @@ describe('settings IPC transition ownership', () => {
     const services = ipcServiceStubs()
     services.settings = settings
     services.agents = { ...services.agents as object, requestRuntimeEnvironmentRefresh: refresh }
-    const url = 'prime-work://app/'
+    const url = 'pirig://app/'
     const sender = { id: 1, getURL: () => url, mainFrame: { url }, isDestroyed: () => false }
     registration = registerIpc(services as never, url)
     registration.authorize(sender as never)
@@ -72,7 +72,7 @@ describe('settings IPC transition ownership', () => {
     services.settings = service
     services.agents = { ...services.agents as object, requestRuntimeEnvironmentRefresh: vi.fn(async () => {}) }
     services.omp = { ...services.omp as object, agents: { requestRuntimeEnvironmentRefresh: refresh } }
-    const url = 'prime-work://app/'
+    const url = 'pirig://app/'
     const sender = { id: 1, getURL: () => url, mainFrame: { url }, isDestroyed: () => false }
     registration = registerIpc(services as never, url)
     registration.authorize(sender as never)

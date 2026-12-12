@@ -20,10 +20,10 @@ export class AgentBrowserBridge extends CapabilityBridge {
 
   protected environmentEntries(url: string, token: string): NodeJS.ProcessEnv {
     return {
-      PRIME_WORK_BROWSER_URL: url,
-      PRIME_WORK_BROWSER_TOKEN: token,
-      PRIME_WORK_BROWSER_EXTENSION_PATH: this.options.extensionPath,
-      PRIME_WORK_BROWSER_SKILL_PATH: this.options.skillPath,
+      PIRIG_BROWSER_URL: url,
+      PIRIG_BROWSER_TOKEN: token,
+      PIRIG_BROWSER_EXTENSION_PATH: this.options.extensionPath,
+      PIRIG_BROWSER_SKILL_PATH: this.options.skillPath,
     }
   }
 

@@ -10,17 +10,17 @@ export interface ExtensionInjection {
 
 const injectionsByHarness = {
   omp: [
-    { capability: 'schedule', filename: 'omp-work-schedules.ts', environmentVariable: 'PRIME_WORK_SCHEDULE_EXTENSION_PATH' },
-    { capability: 'browser', filename: 'omp-work-browser.ts', environmentVariable: 'PRIME_WORK_BROWSER_EXTENSION_PATH' },
-    { capability: 'askUser', filename: 'omp-work-ask-user.ts', environmentVariable: 'PRIME_WORK_ASK_USER_EXTENSION_PATH' },
+    { capability: 'schedule', filename: 'omp-work-schedules.ts', environmentVariable: 'PIRIG_SCHEDULE_EXTENSION_PATH' },
+    { capability: 'browser', filename: 'omp-work-browser.ts', environmentVariable: 'PIRIG_BROWSER_EXTENSION_PATH' },
+    { capability: 'askUser', filename: 'omp-work-ask-user.ts', environmentVariable: 'PIRIG_ASK_USER_EXTENSION_PATH' },
     { capability: 'collaboration', filename: 'omp-work-collaboration.ts', environmentVariable: 'PIRIG_COLLABORATION_EXTENSION_PATH' },
     { capability: 'contextPrefix', filename: 'omp-work-context-prefix.ts', environmentVariable: 'PIRIG_CONTEXT_PREFIX_EXTENSION_PATH' },
   ],
   pi: [
     { capability: 'piFastMode', filename: 'pi-work-fast-mode.ts', environmentVariable: 'PIRIG_PI_FAST_MODE_EXTENSION_PATH' },
-    { capability: 'schedule', filename: 'omp-work-schedules.ts', environmentVariable: 'PRIME_WORK_SCHEDULE_EXTENSION_PATH' },
-    { capability: 'browser', filename: 'omp-work-browser.ts', environmentVariable: 'PRIME_WORK_BROWSER_EXTENSION_PATH' },
-    { capability: 'askUser', filename: 'omp-work-ask-user.ts', environmentVariable: 'PRIME_WORK_ASK_USER_EXTENSION_PATH' },
+    { capability: 'schedule', filename: 'omp-work-schedules.ts', environmentVariable: 'PIRIG_SCHEDULE_EXTENSION_PATH' },
+    { capability: 'browser', filename: 'omp-work-browser.ts', environmentVariable: 'PIRIG_BROWSER_EXTENSION_PATH' },
+    { capability: 'askUser', filename: 'omp-work-ask-user.ts', environmentVariable: 'PIRIG_ASK_USER_EXTENSION_PATH' },
     { capability: 'collaboration', filename: 'omp-work-collaboration.ts', environmentVariable: 'PIRIG_COLLABORATION_EXTENSION_PATH' },
     { capability: 'contextPrefix', filename: 'omp-work-context-prefix.ts', environmentVariable: 'PIRIG_CONTEXT_PREFIX_EXTENSION_PATH' },
   ],

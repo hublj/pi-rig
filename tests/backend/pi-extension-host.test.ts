@@ -46,15 +46,15 @@ afterEach(() => {
 
 async function loadBrowserExtension() {
   vi.resetModules()
-  vi.stubEnv('PRIME_WORK_BROWSER_URL', 'http://127.0.0.1:1/')
-  vi.stubEnv('PRIME_WORK_BROWSER_TOKEN', 'token')
+  vi.stubEnv('PIRIG_BROWSER_URL', 'http://127.0.0.1:1/')
+  vi.stubEnv('PIRIG_BROWSER_TOKEN', 'token')
   return (await import('../../assets/extensions/omp-work-browser')).default
 }
 
 async function loadScheduleExtension() {
   vi.resetModules()
-  vi.stubEnv('PRIME_WORK_SCHEDULE_URL', 'http://127.0.0.1:1/')
-  vi.stubEnv('PRIME_WORK_SCHEDULE_TOKEN', 'token')
+  vi.stubEnv('PIRIG_SCHEDULE_URL', 'http://127.0.0.1:1/')
+  vi.stubEnv('PIRIG_SCHEDULE_TOKEN', 'token')
   return (await import('../../assets/extensions/omp-work-schedules')).default
 }
 
@@ -93,8 +93,8 @@ describe('extensions on a base pi host (no injected pi.typebox)', () => {
 
   it('browser extension still registers nothing without the broker environment', async () => {
     vi.resetModules()
-    vi.stubEnv('PRIME_WORK_BROWSER_URL', undefined as unknown as string)
-    vi.stubEnv('PRIME_WORK_BROWSER_TOKEN', undefined as unknown as string)
+    vi.stubEnv('PIRIG_BROWSER_URL', undefined as unknown as string)
+    vi.stubEnv('PIRIG_BROWSER_TOKEN', undefined as unknown as string)
     const factory = (await import('../../assets/extensions/omp-work-browser')).default
     const { tools, pi } = piHost()
     await factory(pi as unknown as BrowserExtensionApi)

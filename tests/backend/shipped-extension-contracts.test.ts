@@ -119,8 +119,8 @@ const expectedRegistrations: Record<string, Registration[]> = {
 }
 
 const brokerVariables: Partial<Record<ExtensionInjection['capability'], readonly [string, string]>> = {
-  browser: ['PRIME_WORK_BROWSER_URL', 'PRIME_WORK_BROWSER_TOKEN'],
-  schedule: ['PRIME_WORK_SCHEDULE_URL', 'PRIME_WORK_SCHEDULE_TOKEN'],
+  browser: ['PIRIG_BROWSER_URL', 'PIRIG_BROWSER_TOKEN'],
+  schedule: ['PIRIG_SCHEDULE_URL', 'PIRIG_SCHEDULE_TOKEN'],
   collaboration: ['PIRIG_COLLABORATION_URL', 'PIRIG_COLLABORATION_TOKEN'],
 }
 

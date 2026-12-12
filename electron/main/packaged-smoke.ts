@@ -5,7 +5,7 @@ import { isAbsolute } from 'node:path'
  * the packaged-smoke readiness marker both read it from here so the launcher
  * can never be checked against a URL the main process no longer serves.
  */
-export const PACKAGED_RENDERER_URL = 'prime-work://app/index.html'
+export const PACKAGED_RENDERER_URL = 'pirig://app/index.html'
 
 /**
  * Diagnostic startup check: `PiRig --packaged-smoke=<absolute marker path>`

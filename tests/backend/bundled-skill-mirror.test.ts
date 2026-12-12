@@ -25,15 +25,15 @@ const temp = () => { const dir = mkdtempSync(join(tmpdir(), 'pirig-skill-mirror-
 const write = (path: string, content: string) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, content) }
 
 function bundledSkill(): string {
-  const source = join(temp(), 'Resources', 'skills', 'prime-work-schedules')
+  const source = join(temp(), 'Resources', 'skills', 'pirig-schedules')
   write(join(source, 'SKILL.md'), '# Scheduled tasks\n')
-  write(join(source, 'pyproject.toml'), '[project]\nname = "prime-work-schedules"\n')
-  write(join(source, 'src', 'prime_work_schedules', '__init__.py'), 'def create():\n    pass\n')
+  write(join(source, 'pyproject.toml'), '[project]\nname = "pirig-schedules"\n')
+  write(join(source, 'src', 'pirig_schedules', '__init__.py'), 'def create():\n    pass\n')
   return source
 }
 
 const mirrorRoot = () => join(temp(), 'userData', 'bundled-skills')
-const pycache = (skill: string) => join(skill, 'src', 'prime_work_schedules', '__pycache__', '__init__.cpython-311.pyc')
+const pycache = (skill: string) => join(skill, 'src', 'pirig_schedules', '__pycache__', '__init__.cpython-311.pyc')
 
 describe('mirrorBundledSkill', () => {
   it('copies the bundled skill into the writable mirror root on first run', async () => {
@@ -42,12 +42,12 @@ describe('mirrorBundledSkill', () => {
 
     const mirrored = await mirrorBundledSkill(source, root)
 
-    expect(mirrored).toBe(join(root, 'prime-work-schedules'))
+    expect(mirrored).toBe(join(root, 'pirig-schedules'))
     expect(readFileSync(join(mirrored, 'SKILL.md'), 'utf8')).toBe('# Scheduled tasks\n')
-    expect(readFileSync(join(mirrored, 'pyproject.toml'), 'utf8')).toContain('prime-work-schedules')
-    expect(readFileSync(join(mirrored, 'src', 'prime_work_schedules', '__init__.py'), 'utf8')).toContain('def create')
+    expect(readFileSync(join(mirrored, 'pyproject.toml'), 'utf8')).toContain('pirig-schedules')
+    expect(readFileSync(join(mirrored, 'src', 'pirig_schedules', '__init__.py'), 'utf8')).toContain('def create')
     // Only the finished mirror remains: no staging directory is left beside it.
-    expect(readdirSync(root)).toEqual(['prime-work-schedules'])
+    expect(readdirSync(root)).toEqual(['pirig-schedules'])
   })
 
   it('never copies bytecode caches out of the bundled skill', async () => {
@@ -59,7 +59,7 @@ describe('mirrorBundledSkill', () => {
 
     expect(existsSync(pycache(mirrored))).toBe(false)
     expect(existsSync(join(mirrored, '__pycache__'))).toBe(false)
-    expect(existsSync(join(mirrored, 'src', 'prime_work_schedules', '__init__.py'))).toBe(true)
+    expect(existsSync(join(mirrored, 'src', 'pirig_schedules', '__init__.py'))).toBe(true)
   })
 
   it('leaves an up-to-date mirror and its bytecode caches untouched', async () => {
@@ -82,14 +82,14 @@ describe('mirrorBundledSkill', () => {
     const root = mirrorRoot()
     const mirrored = await mirrorBundledSkill(source, root)
     write(pycache(mirrored), 'kernel bytecode')
-    write(join(source, 'src', 'prime_work_schedules', '__init__.py'), 'def create():\n    return 2\n')
-    write(join(source, 'src', 'prime_work_schedules', 'client.py'), 'URL = None\n')
+    write(join(source, 'src', 'pirig_schedules', '__init__.py'), 'def create():\n    return 2\n')
+    write(join(source, 'src', 'pirig_schedules', 'client.py'), 'URL = None\n')
 
     expect(await mirrorBundledSkill(source, root)).toBe(mirrored)
-    expect(readFileSync(join(mirrored, 'src', 'prime_work_schedules', '__init__.py'), 'utf8')).toContain('return 2')
-    expect(readFileSync(join(mirrored, 'src', 'prime_work_schedules', 'client.py'), 'utf8')).toBe('URL = None\n')
+    expect(readFileSync(join(mirrored, 'src', 'pirig_schedules', '__init__.py'), 'utf8')).toContain('return 2')
+    expect(readFileSync(join(mirrored, 'src', 'pirig_schedules', 'client.py'), 'utf8')).toBe('URL = None\n')
     expect(existsSync(pycache(mirrored))).toBe(false)
-    expect(readdirSync(root)).toEqual(['prime-work-schedules'])
+    expect(readdirSync(root)).toEqual(['pirig-schedules'])
   })
 
   it('repairs a mirror whose files were edited, removed, or added outside PiRig', async () => {
@@ -103,7 +103,7 @@ describe('mirrorBundledSkill', () => {
     await mirrorBundledSkill(source, root)
 
     expect(readFileSync(join(mirrored, 'SKILL.md'), 'utf8')).toBe('# Scheduled tasks\n')
-    expect(readFileSync(join(mirrored, 'pyproject.toml'), 'utf8')).toContain('prime-work-schedules')
+    expect(readFileSync(join(mirrored, 'pyproject.toml'), 'utf8')).toContain('pirig-schedules')
     expect(existsSync(join(mirrored, 'extra.txt'))).toBe(false)
   })
 
@@ -121,19 +121,19 @@ describe('mirrorBundledSkill', () => {
     expect(await mirrorBundledSkill(source, root, log)).toBe(source)
     expect(log).toHaveBeenCalledWith(expect.stringContaining('disk full'))
     expect(readFileSync(join(mirrored, 'SKILL.md'), 'utf8')).toBe('# Scheduled tasks\n')
-    expect(readdirSync(root)).toEqual(['prime-work-schedules'])
+    expect(readdirSync(root)).toEqual(['pirig-schedules'])
   })
 
   it('removes staging copies a launch killed mid-copy left behind, and only its own', async () => {
     const source = bundledSkill()
     const root = mirrorRoot()
-    write(join(root, 'prime-work-schedules.4242.interrupted.tmp', 'SKILL.md'), 'partial copy')
+    write(join(root, 'pirig-schedules.4242.interrupted.tmp', 'SKILL.md'), 'partial copy')
     write(join(root, 'other-skill.4242.interrupted.tmp', 'SKILL.md'), 'partial copy')
 
     const mirrored = await mirrorBundledSkill(source, root)
 
     expect(readFileSync(join(mirrored, 'SKILL.md'), 'utf8')).toBe('# Scheduled tasks\n')
-    expect(readdirSync(root).sort()).toEqual(['other-skill.4242.interrupted.tmp', 'prime-work-schedules'])
+    expect(readdirSync(root).sort()).toEqual(['other-skill.4242.interrupted.tmp', 'pirig-schedules'])
   })
 
   it('falls back to the bundled skill when the mirror root cannot be created', async () => {
@@ -143,6 +143,6 @@ describe('mirrorBundledSkill', () => {
     const log = vi.fn()
 
     expect(await mirrorBundledSkill(source, join(blocked, 'bundled-skills'), log)).toBe(source)
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('prime-work-schedules'))
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('pirig-schedules'))
   })
 })

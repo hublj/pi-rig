@@ -26,7 +26,7 @@ function channels(calls: unknown[][]): string[] {
 }
 
 it('registers exactly the invoke and send channels exposed by the actual preload', async () => {
-  const registration = registerIpc(ipcServiceStubs() as never, 'prime-work://app/')
+  const registration = registerIpc(ipcServiceStubs() as never, 'pirig://app/')
   try {
     for (const domain of Object.values(record(electron.api))) {
       for (const method of Object.values(record(domain))) {

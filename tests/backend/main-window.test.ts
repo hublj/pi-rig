@@ -27,7 +27,7 @@ function fixture() {
   const created: TestWindow[] = []
   const context = {
     shuttingDown: false, shutdownApproved: false, confirmingShutdown: false, keepHidden: false,
-    rendererUrl: 'prime-work://app/index.html', preloadPath: '/preload.js', theme: 'dark' as const, zoomFactor: 1.1,
+    rendererUrl: 'pirig://app/index.html', preloadPath: '/preload.js', theme: 'dark' as const, zoomFactor: 1.1,
     ipc: { authorize: vi.fn(), revoke: vi.fn() }, background: null,
     iconPath: () => '/icon.png', approveGuest: vi.fn(), cancelDownloads: vi.fn(), killTerminals: vi.fn(async () => {}), shutdownPrompt: () => null, requestShutdown: vi.fn(), log: vi.fn(),
     workArea: () => ({ x: 0, y: 0, width: 1440, height: 900 }),
