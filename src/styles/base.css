@@ -41,6 +41,16 @@
   --chat-assistant: var(--prime);
   --chat-assistant-surface: color-mix(in srgb, var(--prime) 4%, var(--surface-raised));
   --chat-assistant-border: color-mix(in srgb, var(--prime) 24%, var(--border));
+  /* Tool rows carry their own hue so a long activity log can be scanned by
+     category without turning every line into a badge. These derive from the
+     theme tokens, so custom skins move with them. */
+  --tool-terminal: color-mix(in srgb, var(--success) 62%, var(--annotation));
+  --tool-web: var(--annotation);
+  --tool-file: color-mix(in srgb, var(--warning) 82%, var(--danger));
+  --tool-git: color-mix(in srgb, var(--danger) 54%, var(--warning));
+  --tool-mcp: var(--prime);
+  --tool-question: var(--warning);
+  --tool-reasoning: color-mix(in srgb, var(--prime) 32%, var(--text-secondary));
   --success: #21754d;
   --success-soft: #eaf5ee;
   --warning: #7a520b;

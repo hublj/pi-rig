@@ -16,6 +16,8 @@ describe('transcript activity presentation', () => {
     expect(classifyTool('eval')).toBe('terminal')
     expect(classifyTool('web_search')).toBe('web')
     expect(classifyTool('git status')).toBe('git')
+    expect(classifyTool('git_status')).toBe('git')
+    expect(classifyTool('git_commit')).toBe('git')
     expect(classifyTool('read_file')).toBe('file')
     expect(classifyTool('custom_mcp_tool')).toBe('mcp')
     expect(classifyTool('retrieval')).toBe('mcp')

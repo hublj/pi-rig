@@ -221,6 +221,21 @@
 .work-steps__list { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
 .work-steps__plain { min-width: 0; }
 .work-step { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: start; border-radius: 9px; }
+.work-step[data-tone="terminal"] { --tool-color: var(--tool-terminal); }
+.work-step[data-tone="web"] { --tool-color: var(--tool-web); }
+.work-step[data-tone="file"] { --tool-color: var(--tool-file); }
+.work-step[data-tone="git"] { --tool-color: var(--tool-git); }
+.work-step[data-tone="mcp"] { --tool-color: var(--tool-mcp); }
+.work-step[data-tone="question"] { --tool-color: var(--tool-question); }
+.work-step[data-tone="reasoning"] { --tool-color: var(--tool-reasoning); }
+.work-step[data-tone="agent"] { --tool-color: var(--prime); }
+/* Category lives in the icon, tool name and a light wash on the preview; the
+   state of the step stays yellow/green/red so "what ran" and "how it ended"
+   remain two separate signals. */
+.work-step .activity-line__icon { color: var(--tool-color, var(--text-tertiary)); }
+.work-step .activity-line__kind { color: var(--tool-color, var(--text-secondary)); font-weight: 590; }
+.work-step .activity-tool__preview { color: color-mix(in srgb, var(--tool-color, var(--text-tertiary)) 18%, var(--text-tertiary)); }
+.work-step .activity-tool__details { border-left-color: color-mix(in srgb, var(--tool-color, var(--border-strong)) 42%, var(--border-strong)); }
 .work-step__rail { position: relative; grid-row: 1 / -1; align-self: stretch; width: 14px; }
 /* One status light per step and no connector line: the number carries the
    order, the dot carries the state — yellow while running, green when it
