@@ -96,8 +96,8 @@ function ChildAgentCard({ api, parentFile, child, index, harness }: { api: PiRig
   for (let position = steps.length - 1; position >= 0; position -= 1) {
     if (steps[position].state === 'now') { active = steps[position]; break }
   }
-  return <li className={`child-agent is-${child.status}${open ? ' is-open' : ''}`} data-steps={steps.length}>
-    <button type="button" className="child-agent__head" aria-expanded={open} onClick={() => setOverride({ status: child.status, open: !open })}>
+  return <li className={`child-agent is-${child.status}${open ? ' is-open' : ''}`} data-steps={steps.length} data-open={open ? (override ? 'manual' : 'auto') : undefined}>
+    <button type="button" className="child-agent__head" aria-expanded={open} title={child.task ?? brief} onClick={() => setOverride({ status: child.status, open: !open })}>
       <span className="child-agent__index">{String(index + 1).padStart(2, '0')}</span>
       <span className="child-agent__ring" aria-hidden="true" />
       <span className="child-agent__title">{child.title}</span>
