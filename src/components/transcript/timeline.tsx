@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Check,
   ChevronDown,
@@ -85,7 +85,23 @@ function toolPreview(part: Extract<MessagePart, { type: 'toolCall' }>): string {
     const questions = Array.isArray(args.questions) ? args.questions.slice(0, QUESTIONNAIRE_PREVIEW_LIMIT).flatMap((question: unknown) =>
       question && typeof question === 'object' && 'question' in question && typeof question.question === 'string' ? [question.question.slice(0, TOOL_PREVIEW_LIMIT + 1)] : [],
     ) : []
-    const preferred = args.question ?? (questions.length ? questions.join(' · ') : undefined) ?? args.command ?? args.code ?? args.query ?? args.url ?? args.path ?? args.cwd
+    // Fan-out tools carry their work in a tasks array, so their headline is the
+    // label or the first delegated task rather than a bare tool name.
+    const delegated = Array.isArray(args.tasks) ? (args.tasks as unknown[]).slice(0, 3).flatMap((task: unknown) =>
+      task && typeof task === 'object' && 'task' in task && typeof task.task === 'string' ? [task.task.slice(0, TOOL_PREVIEW_LIMIT + 1)] : [],
+    ).join(' · ') : ''
+    const preferred = args.question
+      ?? (questions.length ? questions.join(' · ') : undefined)
+      ?? args.label
+      ?? args.description
+      ?? args.task
+      ?? (delegated || undefined)
+      ?? args.command
+      ?? args.code
+      ?? args.query
+      ?? args.url
+      ?? args.path
+      ?? args.cwd
     if (typeof preferred === 'string') return boundText(preferred.replace(/\s+/g, ' ').trim(), TOOL_PREVIEW_LIMIT, '…')
   }
   return typeof raw === 'string' ? boundText(raw.replace(/\s+/g, ' ').trim(), TOOL_PREVIEW_LIMIT, '…') : ''
@@ -345,25 +361,16 @@ export function WorkSteps({ parts, showReasoning, showTools, streaming = false, 
     return view ? [view] : []
   }), [steps, streaming, noticeMode, t])
   const steppable = useMemo(() => views.filter((view) => view.expandable), [views])
-  // With nothing manually pinned, the newest readable step stays open and every
-  // earlier step folds to its one-line summary. The plain embedded variant keeps
-  // its compact form; the stepped viewer always shows where the work ended up.
-  const newestKey = chrome ? steppable.at(-1)?.key : undefined
+  // Only the step still running stays open. A step that hands over to the next
+  // one folds back to its single summary line, so a long turn reads as a log
+  // that advances step by step instead of one block that keeps growing. A
+  // manual open is remembered per step key and wins over the automatic rule.
   const runningKey = streaming ? [...steppable].reverse().find((view) => view.state === 'running')?.key : undefined
-  // The auto-open rule lives only while streaming. Without this latch, the step
-  // you were reading slams shut the moment the turn ends and the content is
-  // simply gone; keeping it open hands the choice back to the reader.
-  const latched = useRef<string | undefined>(undefined)
-  useEffect(() => {
-    const previous = latched.current
-    latched.current = runningKey
-    if (previous && previous !== runningKey) {
-      setManual((current) => (previous in current ? current : { ...current, [previous]: true }))
-    }
-  }, [runningKey])
-  const isOpen = (key: string) => manual[key] ?? (key === runningKey || key === newestKey)
+  const isOpen = (key: string) => manual[key] ?? key === runningKey
   const openIndexes = steppable.flatMap((view, index) => isOpen(view.key) ? [index] : [])
-  const current = openIndexes.length ? openIndexes[openIndexes.length - 1] : -1
+  // Folded lines have no open body, so the pager parks on the last step: the
+  // position reads "2 / 2" instead of an empty dash, and Previous opens it.
+  const current = openIndexes.length ? openIndexes[openIndexes.length - 1] : steppable.length - 1
   const focus = (index: number) => setManual(Object.fromEntries(steppable.map((view, position) => [view.key, position === index])))
 
   return <div className={`work-steps ${chrome ? 'has-chrome' : ''}`}>

@@ -207,13 +207,16 @@
 .work-step__body { grid-column: 2; min-width: 0; margin: 0 0 5px; padding: 4px 8px 2px; border-left: 1px solid var(--step-border-active); border-radius: 0 8px 8px 0; color: var(--text-secondary); background: color-mix(in srgb, var(--step-surface-active) 62%, transparent); backdrop-filter: blur(var(--app-glass-blur)); }
 .work-step-narrative { padding: 3px 0 4px 20px; }
 .work-step-narrative .prose { margin: 0; color: var(--text); font-size: 13px; line-height: 1.6; }
-.work-step__body .activity-line--reasoning { padding: 1px 0 7px; color: var(--text-secondary); font-size: 13px; line-height: 1.6; }
+.work-step__body .activity-line--reasoning { max-height: 200px; overflow: auto; padding: 1px 0 7px; color: var(--text-secondary); font-size: 13px; line-height: 1.6; scrollbar-width: thin; }
 .work-step__body .activity-tool__details { margin: 0 0 5px; }
-.work-steps__nav { display: flex; align-items: center; gap: 6px; padding-left: 14px; color: var(--text-tertiary); font-size: 10px; }
-.work-steps__nav-button { min-height: 20px; display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; border: 1px solid var(--step-border); border-radius: 5px; color: var(--text-tertiary); background: transparent; font-size: 10px; cursor: pointer; }
-.work-steps__nav-button:hover:not(:disabled) { color: var(--text); background: var(--surface-hover); }
-.work-steps__nav-button:disabled { opacity: .45; cursor: default; }
-.work-steps__position { flex: 1; color: var(--text-tertiary); font-variant-numeric: tabular-nums; text-align: center; }
+/* Step pager: a small capsule that stays out of the way until the pointer is
+   over the step log, so the fold lines read as one clean column. */
+.work-steps__nav { justify-self: start; display: inline-flex; align-items: center; gap: 1px; margin: 2px 0 0 14px; padding: 1px; border: 1px solid var(--step-border); border-radius: 999px; color: var(--text-tertiary); background: color-mix(in srgb, var(--surface-hover) 55%, transparent); font-size: 9.5px; opacity: .45; transition: opacity .16s ease; }
+.work-steps:hover .work-steps__nav, .work-steps__nav:hover, .work-steps__nav:focus-within { opacity: 1; }
+.work-steps__nav-button { min-height: 18px; display: inline-flex; align-items: center; gap: 2px; padding: 0 7px; border: 0; border-radius: 999px; color: var(--text-tertiary); background: transparent; font-size: 9.5px; cursor: pointer; }
+.work-steps__nav-button:hover:not(:disabled) { color: var(--text); background: var(--step-surface); }
+.work-steps__nav-button:disabled { opacity: .4; cursor: default; }
+.work-steps__position { flex: 0 0 auto; padding: 0 5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 @keyframes work-step-pulse {
   0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--prime) 15%, transparent); }
   50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--prime) 6%, transparent); }

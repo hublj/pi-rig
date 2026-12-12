@@ -184,8 +184,10 @@ describe('transcript rendering', () => {
     expect(html).toContain('Explaining the next step.')
     expect(html).toContain('read_file')
     expect(html).toContain('src/App.tsx')
-    expect(html).toContain('read complete')
-    expect(html).toContain('aria-expanded="true"')
+    // Finished steps fold to one line: the call stays readable in the summary,
+    // and its output is one click away instead of sitting open in the log.
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).not.toContain('read complete')
     expect(html).toContain('Agent work activity')
     expect(html).not.toContain('Worked for')
     expect(html).not.toContain('message-actions')
@@ -206,7 +208,8 @@ describe('transcript rendering', () => {
     }], true)
 
     expect(html).toContain('Worked for 1s')
-    expect(html).not.toContain('Prior completed reasoning.')
+    // The prior step stays folded after the turn ends instead of reopening.
+    expect(html).toContain('aria-expanded="false"')
     expect(html).toContain('transcript-active-placeholder')
     expect(html).toContain('OMP is working')
   })
@@ -243,7 +246,9 @@ describe('transcript rendering', () => {
     }])
 
     expect(html).toContain('Worked for 3s')
-    expect(html).not.toContain('aria-expanded="false"')
+    // A finished turn reads as folded lines: the newest step folds too, and its
+    // one-line preview keeps the decision visible without the whole block open.
+    expect(html).toContain('aria-expanded="false"')
     expect(html).toContain('This stays collapsed until requested.')
     expect(html).not.toContain('thinking-dots')
   })
