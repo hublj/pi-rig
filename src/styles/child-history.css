@@ -29,84 +29,76 @@
 .child-history-earlier, .child-history-latest { margin-bottom: 14px; }
 
 /* ---------- child agent fleet: parallel cards inside the conversation ---------- */
+/* A delegation is one quiet block: no strokes, no glow, no gradient edge.
+   Structure comes from three tonal layers — the block, the raised nodes, and
+   the connectors between them — the way the rest of the app separates regions. */
 .child-agents {
-  position: relative; margin: 10px 0 4px; padding: 7px 8px 8px;
-  border: 1px solid transparent; border-radius: 12px;
-  background:
-    linear-gradient(180deg, var(--surface-subtle), var(--surface-raised)) padding-box,
-    linear-gradient(120deg, color-mix(in srgb, var(--prime) 46%, transparent), color-mix(in srgb, var(--prime) 12%, transparent) 42%, var(--border) 78%) border-box;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 4%, transparent), 0 18px 44px -34px #000;
+  position: relative; margin: 10px 0 4px; padding: 8px 12px 12px;
+  border-radius: 12px; container-type: inline-size;
+  background: var(--surface-subtle);
   animation: child-agents-in 220ms ease-out both;
 }
-/* A single hairline that only moves while the fleet is alive. */
-.child-agents.is-live::after {
-  content: ""; position: absolute; left: 12px; right: 12px; top: -1px; height: 1px; border-radius: 1px;
-  background: linear-gradient(90deg, transparent, var(--prime), var(--cyan, #22d3ee), transparent);
-  background-size: 45% 100%; background-repeat: no-repeat;
-  animation: child-agents-scan 2.6s linear infinite;
-  pointer-events: none;
-}
-@keyframes child-agents-scan { from { background-position: -45% 0; } to { background-position: 145% 0; } }
-.child-agents::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px);
-  background-size: 16px 16px; opacity: .55;
-  mask-image: linear-gradient(180deg, #000, transparent 68%);
-  -webkit-mask-image: linear-gradient(180deg, #000, transparent 68%);
-}
 @keyframes child-agents-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.child-agents__head { position: relative; display: flex; align-items: center; gap: 7px; padding: 0 2px 6px; color: var(--text-tertiary); font-size: 10.5px; }
+.child-agents__head { position: relative; display: flex; align-items: center; gap: 7px; padding: 0 2px 8px; color: var(--text-tertiary); font-size: 10.5px; }
 .child-agents__label { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; }
-.child-agents__count { color: var(--text); font-size: 12px; font-weight: 550; letter-spacing: 0; }
-.child-agents__wave { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
-.child-agents__wave i { width: 2.5px; border-radius: 1px; background: var(--prime); animation: child-agents-wave 1.1s ease-in-out infinite; }
-.child-agents__wave i:nth-child(1) { height: 5px; animation-delay: 0s; }
-.child-agents__wave i:nth-child(2) { height: 11px; animation-delay: .12s; }
-.child-agents__wave i:nth-child(3) { height: 7px; animation-delay: .24s; }
-.child-agents__wave i:nth-child(4) { height: 12px; animation-delay: .36s; }
-.child-agents__wave i:nth-child(5) { height: 6px; animation-delay: .48s; }
-@keyframes child-agents-wave { 0%, 100% { transform: scaleY(.45); opacity: .5; } 50% { transform: scaleY(1); opacity: 1; } }
-.child-agents__stat { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-.child-agents__stat b { color: var(--prime); font-weight: 550; }
-.child-agents__stat s { color: var(--success); text-decoration: none; }
-/* Two tiles per row on a laptop-width conversation: four across fits but leaves
-   no room for the assignment line, and one per row was the full-width banner
-   stack this replaced. */
+.child-agents__stat { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.child-agents__stat b { color: var(--text-secondary); font-weight: 550; }
+.child-agents__stat s { color: var(--text-tertiary); text-decoration: none; }
+
+/* The canvas puts the delegating agent on the left and its fleet on the right,
+   joined by a bar rather than a hairline. */
+.child-agents__canvas { display: grid; grid-template-columns: minmax(78px, 112px) 12px minmax(0, 1fr); align-items: center; }
+.child-agents__root {
+  display: flex; min-width: 0; align-items: center; gap: 7px;
+  padding: 6px 9px; border-radius: 9px; font-size: 11px; color: var(--text-tertiary);
+  background: var(--surface-raised); box-shadow: 0 1px 2px rgba(0, 0, 0, .28);
+}
+.child-agents__root strong { overflow: hidden; flex: none; color: var(--text); font-size: 11.5px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.child-agents__root > span:last-child { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--text-secondary); }
+.child-agents__root-dot { position: relative; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); }
+.child-agents__root-dot[data-live="1"] { background: var(--prime); animation: child-agents-pulse 1.8s ease-in-out infinite; }
+@keyframes child-agents-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--prime) 34%, transparent); } 60% { box-shadow: 0 0 0 5px transparent; } }
+.child-agents__link { height: 2px; border-radius: 2px; background: var(--border-strong); }
+
 /* Tiles never stretch to a neighbour's height: a folded child is one line, and
    the grid must not pad it out to match an expanded sibling. */
-.child-agents__list { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(292px, 1fr)); gap: 6px; align-items: start; margin: 0; padding: 0; list-style: none; }
+.child-agents__list {
+  position: relative; display: grid; gap: 6px; align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
+  margin: 0; padding: 0 0 0 14px; list-style: none;
+}
+/* The stem runs between the first and last tile, and each tile reaches back to
+   it with a short bar. One tile has nothing to join, so the stem disappears. */
+.child-agents__list::before {
+  content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 2px; border-radius: 2px;
+  background: var(--border-strong);
+}
+.child-agents__list:not(:has(> :nth-child(2)))::before { content: none; }
 .child-agents__note { margin: 8px 0 0; color: var(--text-tertiary); font-size: 10.5px; }
 
+/* A tile is a raised node on the block, so it carries the lift and nothing
+   else: no stroke, no glow, no gradient. */
 .child-agent {
-  position: relative; overflow: hidden; min-width: 0; align-self: start; container-type: inline-size;
-  border: 1px solid var(--border); border-radius: 9px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-raised) 92%, #fff), var(--surface-raised));
-  transition: border-color .22s ease, transform .22s ease, box-shadow .22s ease;
-  animation: child-agent-in 260ms ease-out both;
+  position: relative; min-width: 0; align-self: start; container-type: inline-size;
+  border-radius: 9px;
+  background: var(--surface-raised);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .28);
+  transition: transform .22s ease, box-shadow .22s ease;
+  animation: child-agent-in 200ms ease-out both;
 }
-.child-agent:hover { transform: translateY(-1px); box-shadow: 0 14px 30px -26px #000; }
-/* A live tile carries a slow diagonal sheen, the only thing on screen that
-   moves when nothing else about the row changes. */
-.child-agent.is-running::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(104deg, transparent 34%, color-mix(in srgb, var(--prime) 15%, transparent) 48%, transparent 62%);
-  background-size: 220% 100%;
-  animation: child-agent-sheen 2.8s cubic-bezier(.4, 0, .2, 1) infinite;
-}
-@keyframes child-agent-sheen { from { background-position: 130% 0; } to { background-position: -70% 0; } }
+/* The bar back to the stem, drawn by the tile itself so it lands on its centre. */
+.child-agent::before { content: ""; position: absolute; left: -14px; top: calc(50% - 1px); width: 14px; height: 2px; background: var(--border-strong); }
 .child-agent:nth-child(2) { animation-delay: 40ms; }
 .child-agent:nth-child(3) { animation-delay: 80ms; }
 .child-agent:nth-child(4) { animation-delay: 120ms; }
-@keyframes child-agent-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
-.child-agent::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 2px; border-radius: 2px; background: var(--border-strong); }
-.child-agent.is-running { border-color: color-mix(in srgb, var(--prime) 28%, var(--border)); }
-.child-agent.is-running::before { background: linear-gradient(180deg, transparent, var(--prime), transparent); background-size: 100% 55%; background-repeat: no-repeat; animation: child-agent-rail 2.4s linear infinite; }
+@keyframes child-agent-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.child-agent:hover { transform: translateY(-1px); box-shadow: 0 6px 16px -12px rgba(0, 0, 0, .55); }
+.child-agent.is-running::before { background: var(--prime); }
+.child-agent.is-complete::before { background: color-mix(in srgb, var(--success) 62%, transparent); }
+.child-agent.is-failed::before { background: var(--danger); }
 /* Only a card somebody opened by hand takes the whole row; a running fleet stays
    side by side and each card scrolls its own history. */
 .child-agent[data-open="manual"] { grid-column: 1 / -1; order: 1; }
-.child-agent.is-complete::before { background: color-mix(in srgb, var(--success) 55%, transparent); }
-.child-agent.is-failed::before { background: var(--danger); }
-@keyframes child-agent-rail { from { background-position: 0 -120%; } to { background-position: 0 220%; } }
 
 .child-agent__head { display: flex; align-items: center; gap: 5px; width: 100%; padding: 5px 7px 5px 9px; background: transparent; border: 0; text-align: left; font-size: 11px; color: var(--text); cursor: pointer; }
 /* A folded child is a single line: it exists to say "this was delegated and it
@@ -114,14 +106,8 @@
 .child-agent:not(.is-open) .child-agent__head { padding-bottom: 5px; }
 .child-agent__head:hover, .child-agent__head:focus-visible { color: var(--text); }
 .child-agent__head:hover .child-agent__title { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
-.child-agent__index {
-  flex: none; padding: 0 3px; border-radius: 4px;
-  border: 1px solid color-mix(in srgb, var(--prime) 34%, transparent);
-  background: color-mix(in srgb, var(--prime) 9%, transparent);
-  color: color-mix(in srgb, var(--prime) 92%, #fff);
-  font: 9.5px/14px var(--font-mono, monospace);
-}
-.child-agent.is-complete .child-agent__index { border-color: color-mix(in srgb, var(--success) 34%, transparent); background: color-mix(in srgb, var(--success) 9%, transparent); color: var(--success); }
+.child-agent__index { flex: none; color: var(--text-tertiary); font: 9.5px/14px var(--font-mono, monospace); letter-spacing: .02em; }
+.child-agent.is-complete .child-agent__index { color: color-mix(in srgb, var(--success) 72%, var(--text-tertiary)); }
 .child-agent__ring { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--border-strong); }
 .child-agent.is-running .child-agent__ring { border-color: color-mix(in srgb, var(--prime) 24%, transparent); border-top-color: var(--prime); animation: child-agent-spin .9s linear infinite; }
 .child-agent.is-complete .child-agent__ring { border-color: transparent; background: color-mix(in srgb, var(--success) 85%, transparent); box-shadow: inset 0 0 0 3px var(--surface-raised); }
@@ -149,7 +135,7 @@
 }
 .child-agent__step { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
 .child-agent__node { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
-.child-agent__step.is-ok .child-agent__node { background: color-mix(in srgb, var(--prime) 82%, transparent); box-shadow: 0 0 6px color-mix(in srgb, var(--prime) 45%, transparent); }
+.child-agent__step.is-ok .child-agent__node { background: color-mix(in srgb, var(--prime) 82%, transparent); }
 .child-agent__step.is-bad .child-agent__node { background: var(--danger); }
 .child-agent__step.is-now .child-agent__node { width: 8px; height: 8px; margin-top: -1px; background: var(--prime); animation: child-agent-beat 1.4s ease-in-out infinite; }
 @keyframes child-agent-beat {
@@ -190,6 +176,15 @@
 .child-agent__task p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-secondary); }
 .child-agent__loading, .child-agent__empty, .child-agent__error { color: var(--text-tertiary); font-size: 11.5px; line-height: 1.6; }
 .child-agent__loading { display: flex; align-items: center; gap: 6px; }
+
+/* A narrow conversation cannot hold the two-column canvas: the delegating agent
+   drops above its fleet and the connectors, which would point nowhere, go. */
+@container (max-width: 500px) {
+  .child-agents__canvas { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+  .child-agents__link { display: none; }
+  .child-agents__list { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+  .child-agents__list::before, .child-agent::before { content: none; }
+}
 
 @media (max-width: 1100px) {
   .session-workspace:has(.child-history-pane) { flex-direction: column; }

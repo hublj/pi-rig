@@ -3,6 +3,7 @@ import { Bot, ChevronRight, LoaderCircle } from 'lucide-react'
 import { ChildHistoryMessage } from '@/components/ChildHistoryMessage'
 import { useChildHistory } from '@/hooks/useChildHistory'
 import { useI18n } from '@/lib/i18n'
+import { HARNESS_SHORT_NAMES } from '@/lib/harness'
 import type { HarnessId, MessagePart, PiRigApi, TranscriptMessage } from '@/types/api'
 import type { ChildSession } from '@/types/subagents'
 import type { ChildRosterView } from './ChildSessionRows'
@@ -135,17 +136,23 @@ export function ChildAgentList({ roster, api, harness }: { roster?: ChildRosterV
   return <section className={`child-agents${running ? ' is-live' : ''}`} aria-label={t('children.roster')}>
     <header className="child-agents__head">
       <span className="child-agents__label">{t('children.roster')}</span>
-      <span className="child-agents__count">{t('children.parallel', { count: roster.children.length })}</span>
-      {running ? <span className="child-agents__wave" aria-hidden="true"><i /><i /><i /><i /><i /></span> : null}
       <span className="child-agents__stat">
         {running ? <b>{t('children.runningCount', { count: running })}</b> : null}
         {running && done ? ' · ' : null}
         {done ? <s>{t('children.doneCount', { count: done })}</s> : null}
       </span>
     </header>
-    <ol className="child-agents__list">
-      {roster.children.map((child, index) => <ChildAgentCard key={child.id} api={api} parentFile={roster.parentFile} child={child} index={index} harness={harness} />)}
-    </ol>
+    <div className="child-agents__canvas">
+      <div className="child-agents__root">
+        <span className="child-agents__root-dot" data-live={running ? '1' : '0'} aria-hidden="true" />
+        <strong>{HARNESS_SHORT_NAMES[harness]}</strong>
+        <span>{t('children.parallel', { count: roster.children.length })}</span>
+      </div>
+      <div className="child-agents__link" aria-hidden="true" />
+      <ol className="child-agents__list">
+        {roster.children.map((child, index) => <ChildAgentCard key={child.id} api={api} parentFile={roster.parentFile} child={child} index={index} harness={harness} />)}
+      </ol>
+    </div>
     {roster.truncated ? <p className="child-agents__note">{t('children.rosterLimited')}</p> : null}
   </section>
 }

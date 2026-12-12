@@ -61,7 +61,7 @@
   .inspector { top: 52px; left: 0; width: 100vw; max-width: none; }
   .inspector__tabs { height: 45px; padding-left: 6px; overflow-x: auto; }
   .inspector__tabs > button:not(.icon-button) { min-width: 60px; min-height: 44px; padding-inline: 5px; }
-  .transcript { padding-top: 20px; padding-bottom: max(184px, calc(var(--dock-h, 0px) + 26px)); }
+  .transcript { padding-top: 20px; padding-bottom: max(226px, calc(var(--dock-h, 0px) + 26px)); }
   .transcript__inner { padding-inline: 15px; }
   .message--assistant { grid-template-columns: 24px minmax(0, 1fr); gap: 9px; }
   .message__content, .user-bubble { font-size: 13.5px; }
