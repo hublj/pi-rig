@@ -52,18 +52,24 @@
 .conversation-bottom-dock, .transcript__inner, .composer-wrap { max-width: var(--transcript-measure); margin: 0 auto; }
 /* Column grips: the whole conversation is adjustable, so the handles surface
    wherever the pointer sits in the pane, not only over the roster block. */
-.fleet-grip { position: absolute; z-index: 12; top: 0; bottom: 0; width: 16px; cursor: ew-resize; touch-action: none; opacity: 0; transition: opacity .16s ease, background .16s ease; }
+/* Column grips: invisible until the pointer enters the very edge of the
+   conversation, then a short violet dashed rule appears along that edge. */
+.fleet-grip { position: absolute; z-index: 14; top: 0; bottom: 0; width: 20px; cursor: ew-resize; touch-action: none; opacity: 0; transition: opacity .18s ease; }
 .fleet-grip--left { left: 0; }
 .fleet-grip--right { right: 0; }
-.conversation-pane:hover .fleet-grip, .fleet-grip:active { opacity: 1; }
-.fleet-grip:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-.fleet-grip:active { background: color-mix(in srgb, var(--text) 8%, transparent); }
+/* Revealed only while the pointer is inside the edge strip itself. */
+.fleet-grip:hover, .fleet-grip:active { opacity: 1; }
 .fleet-grip::after {
-  content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 44px; border-radius: 3px;
-  background: var(--border-strong); transform: translate(-50%, -50%);
-  transition: background .16s ease, height .16s ease;
+  content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 120px;
+  border-radius: 3px; transform: translate(-50%, -50%);
+  background-image: repeating-linear-gradient(to bottom, #8b5cf6 0 7px, transparent 7px 14px);
+  transition: height .18s ease, filter .18s ease, background-image .18s ease;
 }
-.fleet-grip:hover::after { height: 68px; background: var(--text-secondary); }
+.fleet-grip:hover::after {
+  height: 168px;
+  background-image: repeating-linear-gradient(to bottom, #a78bfa 0 7px, #22d3ee 7px 14px, #f472b6 14px 21px, transparent 21px 28px);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, #8b5cf6 55%, transparent));
+}
 .conversation-bottom-dock, .composer-wrap { position: absolute; inset: auto 24px 13px; z-index: 10; }
 .conversation-bottom-dock { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .conversation-bottom-dock > * { pointer-events: auto; }

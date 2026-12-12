@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react'
 
-const KEY = 'pirig.childFleet.inset'
+const KEY = 'pirig.columnGutter'
 const DEFAULT = 20
 // One gutter narrows the whole reading column, so the floor has to stay at
 // least as wide as the grab strip that rides on top of it.
 const MIN = 16
-const MAX = 240
+const MAX = 320
 
 const clamp = (value: number): number => Math.max(MIN, Math.min(MAX, Math.round(value)))
 
