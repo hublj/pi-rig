@@ -27,6 +27,11 @@ export function isApprovedCustomSkinPath(path: string): boolean {
   return approvedSkinPaths.has(approvalKey(path))
 }
 
+/** Prefer the renderer's just-picked path over the store write still in flight. */
+export function customSkinReadPath(requested: unknown, persisted: string): string {
+  return typeof requested === 'string' && requested ? requested : persisted
+}
+
 export function customSkinMime(path: string): string | null {
   return IMAGE_MIME[extname(path).toLowerCase()] ?? null
 }

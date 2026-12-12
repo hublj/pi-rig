@@ -31,9 +31,12 @@ skin.
 ## Replacing an image
 
 Choosing an image stores its absolute path in `settings.customSkinPath`, not its
-bytes. The main process watches the selected file's folder; replacing that same
-file refreshes the palette automatically. Keeping the bytes out of state also
-keeps the settings file small and avoids stale copies after an image is edited.
+bytes. The renderer reads the just-picked path directly, so the preview and
+palette appear before the asynchronous settings write reaches the store (and
+survive a restart from the persisted path). The main process watches the
+selected file's folder; replacing that same file refreshes the palette
+automatically. Keeping the bytes out of state also keeps the settings file
+small and avoids stale copies after an image is edited.
 
 A skin must be an absolute path to a PNG, JPEG, WebP, or AVIF file, no larger
 than 16 MB, and must decode through Electron's `nativeImage`. The renderer may

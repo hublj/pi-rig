@@ -107,7 +107,7 @@ export function useCustomSkin({ bridge, path, theme, reportError }: UseCustomSki
     }
     setLoading(true)
     try {
-      const next = await bridge.settings.readCustomSkin()
+      const next = await bridge.settings.readCustomSkin(path)
       if (!next) {
         setImage(null)
         setAnalysis(null)

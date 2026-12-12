@@ -209,7 +209,7 @@ export interface PiRigApi {
     setSkillEnabled(path: string, enabled: boolean, harness?: HarnessId): Promise<ProcessOutcome>
     removeSkill(path: string, harness?: HarnessId): Promise<ProcessOutcome>
   }
-  settings: { get(): Promise<AppSettings>; update(patch: Partial<AppSettings>): Promise<AppSettings>; agentShells(): Promise<AgentShellCandidate[]>; resetBrowserData(): Promise<boolean>; chooseCustomSkin(): Promise<CustomSkinImage | null>; readCustomSkin(): Promise<CustomSkinImage | null>; onCustomSkinChanged(callback: () => void): () => void }
+  settings: { get(): Promise<AppSettings>; update(patch: Partial<AppSettings>): Promise<AppSettings>; agentShells(): Promise<AgentShellCandidate[]>; resetBrowserData(): Promise<boolean>; chooseCustomSkin(): Promise<CustomSkinImage | null>; readCustomSkin(path?: string): Promise<CustomSkinImage | null>; onCustomSkinChanged(callback: () => void): () => void }
   browser: {
     state(): Promise<AgentBrowserState>
     attachTab(tabId: string, webContentsId: number): Promise<boolean>

@@ -20,7 +20,7 @@ import type { AgentBrowserService } from './browser/agent-service'
 import { createKeyedMutex } from './lib/async'
 import { appLogFile, logEvent } from './lib/app-log'
 import { deleteCustomProvider, probeCustomModels, readCustomProviders, saveCustomProvider } from './custom-providers'
-import { chooseCustomSkin, isApprovedCustomSkinPath, readCustomSkinFile } from './custom-skin'
+import { chooseCustomSkin, customSkinReadPath, isApprovedCustomSkinPath, readCustomSkinFile } from './custom-skin'
 import type { CustomModelProbeRequest, CustomProviderSaveInput } from '../../src/types/api/custom-providers'
 import { boundedErrorMessage, firstAccepted, isOneOf, requireBoolean, requireExistingPath, requireRecord, requireString, requireWebUrl } from './validation'
 
@@ -461,8 +461,11 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
 
   handle('settings:get', () => services.settings.get())
   handle('settings:choose-custom-skin', (event) => chooseCustomSkin(BrowserWindow.fromWebContents(event.sender)))
-  handle('settings:custom-skin', async () => {
-    const path = services.settings.get().customSkinPath
+  handle('settings:custom-skin', async (_event, requestedPath) => {
+    // The renderer passes the path it just selected so the preview can load
+    // before the settings write reaches the store; startup calls without an
+    // argument and falls back to the persisted path.
+    const path = customSkinReadPath(requestedPath, services.settings.get().customSkinPath)
     if (!path) return null
     if (!isApprovedCustomSkinPath(path)) {
       logEvent('settings', 'custom skin path rejected', { path })

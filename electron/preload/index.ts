@@ -155,7 +155,7 @@ const api: PiRigApi = {
     agentShells: () => invoke('settings:agent-shells'),
     resetBrowserData: () => invoke('settings:reset-browser-data'),
     chooseCustomSkin: () => invoke('settings:choose-custom-skin'),
-    readCustomSkin: () => invoke('settings:custom-skin'),
+    readCustomSkin: (path?: string) => invoke('settings:custom-skin', path),
     onCustomSkinChanged: (callback) => subscribeSignal('settings:custom-skin-changed', callback),
   },
   browser: {

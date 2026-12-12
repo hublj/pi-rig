@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { approveCustomSkinPath, customSkinMime, isApprovedCustomSkinPath } from '../../electron/main/custom-skin'
+import { approveCustomSkinPath, customSkinMime, customSkinReadPath, isApprovedCustomSkinPath } from '../../electron/main/custom-skin'
 
 describe('custom skin files', () => {
   it('maps supported image extensions to their mime type', () => {
@@ -14,5 +14,12 @@ describe('custom skin files', () => {
     expect(isApprovedCustomSkinPath(path)).toBe(false)
     approveCustomSkinPath(path)
     expect(isApprovedCustomSkinPath(path)).toBe(true)
+  })
+
+  it('reads the just-picked path before the settings write lands', () => {
+    const picked = 'C:\\skins\\picked.jpg'
+    expect(customSkinReadPath(picked, '')).toBe(picked)
+    expect(customSkinReadPath(undefined, picked)).toBe(picked)
+    expect(customSkinReadPath('', picked)).toBe(picked)
   })
 })
