@@ -14,7 +14,7 @@ describe('browser address normalization', () => {
   })
   it('supports blank addresses and text searches', () => {
     expect(normalizeBrowserAddress('  ')).toBe('about:blank')
-    expect(normalizeBrowserAddress('hello world')).toBe('https://www.google.com/search?q=hello%20world')
+    expect(normalizeBrowserAddress('hello world')).toBe('https://www.bing.com/search?q=hello%20world')
   })
   it.each(['file:///private/secret', 'javascript:alert(1)', 'data:text/html,private', 'mailto:private@example.com', 'https://user:secret@example.com/'])('never converts rejected explicit input %s into a search', (value) => {
     const candidate = normalizeBrowserAddress(value)

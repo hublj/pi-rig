@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   launchAtLogin: false,
   terminalOpen: false,
   defaultInspectorTab: 'summary',
-  browserHome: 'https://www.google.com/',
+  browserHome: 'https://www.bing.com/',
   browserAskForDownloads: true,
   terminalShell: '/bin/zsh',
   agentShellPath: '',

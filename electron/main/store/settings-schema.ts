@@ -55,7 +55,7 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
     launchAtLogin: typeof value.launchAtLogin === 'boolean' ? value.launchAtLogin : defaults.launchAtLogin,
     terminalOpen: typeof value.terminalOpen === 'boolean' ? value.terminalOpen : defaults.terminalOpen,
     defaultInspectorTab: isOneOf(INSPECTOR_TABS, value.defaultInspectorTab) ? value.defaultInspectorTab : defaults.defaultInspectorTab,
-    browserHome: typeof value.browserHome === 'string' ? value.browserHome : defaults.browserHome,
+    browserHome: typeof value.browserHome === 'string' && value.browserHome !== 'https://www.google.com/' && value.browserHome !== 'https://www.google.com' ? value.browserHome : defaults.browserHome,
     browserAskForDownloads: typeof value.browserAskForDownloads === 'boolean' ? value.browserAskForDownloads : defaults.browserAskForDownloads,
     terminalShell: typeof value.terminalShell === 'string' ? value.terminalShell : defaults.terminalShell,
     agentShellPath: typeof value.agentShellPath === 'string' && value.agentShellPath.length <= 4_096 && (!value.agentShellPath || isAbsolute(value.agentShellPath))

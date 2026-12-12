@@ -9,5 +9,5 @@ export function normalizeBrowserAddress(value: string): string {
   if (/^[a-z][a-z\d+.-]*:/i.test(trimmed) && !/^[^/:?#]+:\d+(?:[/?#]|$)/.test(trimmed)) return trimmed
   if (PLAIN_HTTP_HOST.test(trimmed)) return `http://${trimmed}`
   if (trimmed.includes('.') && !trimmed.includes(' ')) return `https://${trimmed}`
-  return `https://www.google.com/search?q=${encodeURIComponent(trimmed)}`
+  return `https://www.bing.com/search?q=${encodeURIComponent(trimmed)}`
 }
