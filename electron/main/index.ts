@@ -206,11 +206,9 @@ async function bootstrap(): Promise<void> {
   if (shutdownStarted) return
   const ompExecutable = () => discovery.executable('omp')
   const piExecutable = () => discovery.executable('pi')
-  // OMP has no live-CLI overlay (`omp list --json` does not exist), so the OMP
-  // catalog is constructed with a null executable and JSONL-only metadata.
-  const ompSessions = new SessionService(stateStore, null, undefined, ompSessionServiceOptions())
-  // Pi likewise has no live-CLI overlay; its catalog is JSONL-only.
-  const piSessions = new SessionService(stateStore, null, undefined, piSessionServiceOptions())
+  // Both harnesses read sessions straight from JSONL; there is no live-CLI catalog.
+  const ompSessions = new SessionService(stateStore, undefined, ompSessionServiceOptions())
+  const piSessions = new SessionService(stateStore, undefined, piSessionServiceOptions())
   const ompProjects = new ProjectService(stateStore, () => windows.current, 'omp')
   const piProjects = new ProjectService(stateStore, () => windows.current, 'pi')
   const repositoryUseGate = new RepositoryUseGate()

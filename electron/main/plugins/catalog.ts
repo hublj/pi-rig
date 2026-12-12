@@ -363,16 +363,6 @@ function addMcpSettingsMetadata(
   }
 }
 
-async function bundledSkillsDirectory(primeAgentPath: string | null): Promise<string | null> {
-  if (!primeAgentPath) return null
-  try {
-    const executable = await realpath(primeAgentPath)
-    const packageRoot = resolve(dirname(executable), '..', '..')
-    const candidate = join(packageRoot, 'skills')
-    return await pathExists(candidate) ? candidate : null
-  } catch { return null }
-}
-
 async function collectOmpPluginPackages(
   root: string,
   location: 'user' | 'project',
@@ -449,7 +439,7 @@ async function collectOmpPluginPackages(
   }
 }
 
-export async function discoverPlugins(agentDir: string, safeProjectPath: string | undefined, agentPath: string | null, harness: HarnessId = 'omp'): Promise<PluginCatalog> {
+export async function discoverPlugins(agentDir: string, safeProjectPath: string | undefined, harness: HarnessId = 'omp'): Promise<PluginCatalog> {
   const candidates: Candidate[] = []
   const warnings: PluginWarning[] = []
   const budget: DiscoveryBudget = { candidates: 0, directories: 0, entries: 0, seenCandidates: new Set() }
@@ -467,9 +457,6 @@ export async function discoverPlugins(agentDir: string, safeProjectPath: string 
   await collectConfigured(globalSettings.skills, agentDir, 'skill', 'user', candidates, budget, userConfiguredRoots)
   await collectConfigured(globalSettings.extensions, agentDir, 'extension', 'user', candidates, budget, userConfiguredRoots)
   await collectConfigured(globalSettings.prompts, agentDir, 'prompt', 'user', candidates, budget, userConfiguredRoots)
-
-  const bundled = await bundledSkillsDirectory(null)
-  if (bundled) await collectDirectory(bundled, 'skill', 'bundled', candidates, budget)
 
   const ompPackageRecords: SkillRecord[] = []
   if (harness === 'omp') await collectOmpPluginPackages(resolve(agentDir, '..', 'plugins'), 'user', safeProjectPath, candidates, ompPackageRecords, budget)

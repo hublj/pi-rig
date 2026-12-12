@@ -119,17 +119,19 @@ function rejectCommands(unsupported: ReadonlySet<string>, harnessLabel: string):
  */
 export type StartRecovery = (error: unknown, adapter: HarnessRpcAdapter) => Promise<boolean>
 
-const PRIME_ONLY_COMMANDS = new Set([
+// Commands from the original Prime-RPC vocabulary that neither shipped harness
+// implements: the daemon/heartbeat and inter-agent messaging families.
+const UNSUPPORTED_HARNESS_COMMANDS = new Set([
   'send_message', 'clone', 'set_heartbeat', 'update_heartbeat', 'manage_heartbeat', 'observe', 'unobserve',
   'list_heartbeats', 'get_heartbeat', 'agent_messages_status', 'agent_messages_pause', 'agent_messages_resume',
   'agent_messages_clear',
 ])
 
-const rejectOmpCommands = rejectCommands(PRIME_ONLY_COMMANDS, 'OMP')
-// pi keeps Prime's vocabulary (fork/get_fork_messages pass through
-// untranslated) but lacks the same Prime-only daemon/heartbeat family OMP
-// rejects, clone included.
-const rejectPiCommands = rejectCommands(PRIME_ONLY_COMMANDS, 'Pi')
+const rejectOmpCommands = rejectCommands(UNSUPPORTED_HARNESS_COMMANDS, 'OMP')
+// pi keeps the Prime-RPC vocabulary (fork/get_fork_messages pass through
+// untranslated) but lacks the daemon/heartbeat family OMP rejects, clone
+// included.
+const rejectPiCommands = rejectCommands(UNSUPPORTED_HARNESS_COMMANDS, 'Pi')
 
 const RUNTIME_APPROVAL_MODES = new Set(['always-ask', 'write', 'yolo'])
 

@@ -124,8 +124,8 @@ export function createOmpSessionMetadataReader(io: SessionMetadataReaderIo = nod
 export const readOmpTranscript: TranscriptFileReader = createBranchSummaryTranscriptReader()
 
 /**
- * Fully wired SessionService options for an OMP session root. Construct the
- * service with a null CLI path: OMP has no `prime-agent list` live overlay.
+ * Fully wired SessionService options for an OMP session root. The catalog is
+ * JSONL-only: OMP exposes no live session list over its CLI.
  */
 export function ompSessionServiceOptions(sessionRoot = HARNESSES.omp.sessionRoot(homedir())): SessionServiceOptions {
   return bucketedSessionServiceOptions('omp', sessionRoot, createOmpSessionMetadataReader(), readOmpTranscript, writeOmpTitleSlot)

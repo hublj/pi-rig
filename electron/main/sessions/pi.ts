@@ -98,8 +98,8 @@ function currentPiLeafId(content: string): string | null {
 export const readPiTranscript: TranscriptFileReader = createBranchSummaryTranscriptReader()
 
 /**
- * Fully wired SessionService options for a pi session root. Construct the
- * service with a null CLI path: pi has no `prime-agent list` live overlay.
+ * Fully wired SessionService options for a pi session root. The catalog is
+ * JSONL-only: pi exposes no live session list over its CLI.
  */
 export function piSessionServiceOptions(sessionRoot = HARNESSES.pi.sessionRoot(homedir())): SessionServiceOptions {
   return bucketedSessionServiceOptions('pi', sessionRoot, createPiSessionMetadataReader(), readPiTranscript, appendPiSessionInfo)

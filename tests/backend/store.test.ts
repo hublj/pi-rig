@@ -1041,7 +1041,7 @@ describe('JsonStateStore', () => {
     const transcript = join(sessionRoot, 'session.jsonl')
     writeFileSync(transcript, '{"type":"session"}\n')
     const store = new JsonStateStore(join(dir, 'state.json'))
-    const sessions = new SessionService(store, null)
+    const sessions = new SessionService(store)
     Object.defineProperty(sessions, 'sessionRoot', { value: sessionRoot })
     await sessions.archive(transcript, true)
     expect(store.snapshot().archivedSessions).toContain(realpathSync(transcript))
