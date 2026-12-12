@@ -166,6 +166,10 @@
 .thinking-dots > span:nth-child(3) { animation-delay: 280ms; }
 @keyframes thinking-dot { 0%, 62%, 100% { transform: translateY(1px) scale(.72); opacity: .3; } 31% { transform: translateY(-4px) scale(1); opacity: 1; box-shadow: 0 4px 8px color-mix(in srgb, var(--prime) 24%, transparent); } }
 .message-actions { min-height: 26px; display: flex; align-items: center; gap: 4px; margin-top: 5px; opacity: 0; transition: opacity 130ms ease-out; }
+.message-meta { min-height: 26px; display: flex; align-items: center; gap: 2px; margin-top: 5px; }
+.message-meta .message-actions { margin-top: 0; flex: 1; }
+.message--user .message-meta { align-self: stretch; flex-direction: row-reverse; }
+.message__stamp { min-height: 23px; display: inline-flex; flex: 0 0 auto; align-items: center; padding: 0 6px; color: var(--text-tertiary); font-size: 10.5px; font-variant-numeric: tabular-nums; letter-spacing: .01em; opacity: .78; white-space: nowrap; }
 .message:hover .message-actions, .message:focus-within .message-actions { opacity: 1; }
 .message-actions button, .message-actions span { min-height: 23px; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 5px; color: var(--text-tertiary); background: transparent; font-size: 10.5px; }
 .message-actions button:hover { color: var(--text-secondary); background: var(--surface-hover); }

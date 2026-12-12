@@ -146,6 +146,7 @@ export const englishCatalog = {
   'sidebar.status.failedCleared': 'Failed — notification cleared',
   'sidebar.sessionMeta.working': 'Working',
   'sidebar.sessionMeta.attention': 'Needs attention',
+  'sidebar.time.yesterday': 'Yesterday',
 
   // Sidebar update control. `{version}` carries its own leading space so the
   // "Download 1.2.3" form and the bare "Download" form stay byte-identical.
@@ -1232,6 +1233,8 @@ export const englishCatalog = {
   'transcript.copyMessage': '{action} {role} message',
   'transcript.quote': 'Quote',
   'transcript.quoteMessage': 'Quote the selection or {role} message',
+  'transcript.time.yesterday': 'Yesterday {time}',
+  'transcript.time.today': 'Today {time}',
   'transcript.action.edit': 'Edit',
   'transcript.action.editHint': 'Branch before this message and put it back in the composer',
   'transcript.action.rewind': 'Rewind',

@@ -111,21 +111,26 @@ function messageText(message: TranscriptMessage): string {
 }
 
 import type { ForkRequest } from '@/lib/fork-targets'
+import { formatFullStamp, formatMessageStamp, timestampMs } from '@/lib/time-format'
 
-function MessageActions({ message, text: suppliedText, onFork, forkEntryId, forkPrompt, branchEntryId }: {
+function MessageActions({ message, text: suppliedText, onFork, forkEntryId, forkPrompt, branchEntryId, stamp }: {
   message: TranscriptMessage
   text?: string
   onFork?(request: ForkRequest): void
   forkEntryId?: string
   forkPrompt?: string
   branchEntryId?: string
+  /** Display-only send/receive time; never touches prompt or session content. */
+  stamp?: string | number
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { copied, copy } = useCopyFeedback()
   const text = suppliedText ?? messageText(message)
   const roleKey = message.role === 'assistant' ? 'transcript.role.assistant' : message.role === 'agent' ? 'transcript.role.agent' : 'transcript.role.user'
+  const stampText = formatMessageStamp(stamp, locale)
+  const stampMs = timestampMs(stamp)
 
-  if (!text) return null
+  if (!text && !stampText) return null
 
   // A selection inside this message wins; with nothing selected the whole
   // message is quoted so the button always does something useful.
@@ -140,7 +145,9 @@ function MessageActions({ message, text: suppliedText, onFork, forkEntryId, fork
   }
 
   return (
-    <div className="message-actions">
+    <div className="message-meta">
+      {stampText && stampMs !== undefined ? <time className="message__stamp" dateTime={new Date(stampMs).toISOString()} title={formatFullStamp(stamp, locale)}>{stampText}</time> : null}
+      {text ? <div className="message-actions">
       <button type="button" disabled={!text} aria-label={t('transcript.copyMessage', { action: t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy'), role: t(roleKey) })} onClick={() => void copy(text)}>
         {copied ? <Check size={12} /> : <Copy size={12} />} {t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy')}
       </button>
@@ -169,6 +176,7 @@ function MessageActions({ message, text: suppliedText, onFork, forkEntryId, fork
           <GitBranch size={12} /> {t('transcript.action.branch')}
         </button>
       ) : null}
+      </div> : null}
     </div>
   )
 }
@@ -217,7 +225,7 @@ export const AssistantMessage = memo(
             renderNarrative(hiddenMiddleNarrative, 'middle', message.streaming)
           )}
           {renderNarrativeWithActivity(after, 'after', showReasoning, showTools, message.streaming)}
-          {!message.streaming ? <MessageActions message={message} text={copyableText} onFork={onFork} forkEntryId={forkEntryId} forkPrompt={forkPrompt} branchEntryId={branchEntryId} /> : null}
+          {!message.streaming ? <MessageActions message={message} text={copyableText} onFork={onFork} forkEntryId={forkEntryId} forkPrompt={forkPrompt} branchEntryId={branchEntryId} stamp={message.completedAt ?? message.timestamp} /> : null}
         </div>
       </article>
     )
@@ -306,7 +314,7 @@ export const UserMessage = memo(function UserMessage({ message, onOpenSessionRef
         {message.parts.map((part, index) => (part.type === 'text' ? <UserText key={index} text={part.text} onOpenSessionReference={onOpenSessionReference} /> : part.type === 'image' ? <ImageAttachment key={`user-${index}`} part={part} /> : null))}
       </div>
       {message.steerState ? <div className={`message__steer-state is-${message.steerState}`} role="status">{message.steerState === 'accepted' ? t('transcript.steer.accepted') : t('transcript.steer.read')}</div> : null}
-      <MessageActions message={message} text={copyableText} onFork={onFork} forkEntryId={message.id} forkPrompt={promptText} />
+      <MessageActions message={message} text={copyableText} onFork={onFork} forkEntryId={message.id} forkPrompt={promptText} stamp={message.timestamp} />
     </article>
   )
 })

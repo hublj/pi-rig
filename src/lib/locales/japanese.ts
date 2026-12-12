@@ -137,6 +137,7 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'sidebar.status.failedCleared': '失敗 — 通知はクリア済み',
   'sidebar.sessionMeta.working': '実行中',
   'sidebar.sessionMeta.attention': '要対応',
+  'sidebar.time.yesterday': '昨日',
 
   'update.checking': '更新を確認しています',
   'update.checkingTitle': 'GitHub Releases で新しい PiRig バージョンを確認しています',
@@ -1206,6 +1207,8 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'transcript.copyMessage': '{role} のメッセージを {action}',
   'transcript.quote': '引用',
   'transcript.quoteMessage': '選択範囲または {role} のメッセージを引用',
+  'transcript.time.yesterday': '昨日 {time}',
+  'transcript.time.today': '今日 {time}',
   'transcript.action.edit': '編集',
   'transcript.action.editHint': 'このメッセージの前で分岐し、元の文を入力欄に戻します',
   'transcript.action.rewind': '巻き戻し',

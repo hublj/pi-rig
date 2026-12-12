@@ -31,7 +31,7 @@ import { PROJECT_SORT_MODES, type AppMeta, type AppUpdateState, type HarnessId, 
 import { useCopyFeedback } from '@/hooks/useCopyFeedback'
 import { useToast } from '@/hooks/useToast'
 import { errorMessage } from '@/lib/errors'
-import { formatRelative } from '@/lib/data'
+import { formatFullStamp, formatSessionStamp } from '@/lib/time-format'
 import { HARNESS_PRODUCT_NAMES, HARNESS_SELECTOR_ORDER, HARNESS_SHORT_NAMES } from '@/lib/harness'
 import { sortProjects } from '@/lib/project-order'
 import { useI18n, type MessageKey } from '@/lib/i18n'
@@ -174,7 +174,7 @@ function updateConfirmCopy(state: AppUpdateState, t: Translate): { title: string
 }
 
 function SidebarView({ projects, sessions, activeProjectId, activeSessionId, activeView, activeHarness = 'omp', harnesses, clearedAttention = {}, updateState = { phase: 'unsupported' }, onUpdateAction, onSelectHarness, onSelectProject, onSelectSession, onNavigate, onNewSession, onAddProject, onRemoveProject, projectSortMode = 'recent', onSetProjectSortMode = () => undefined, onTogglePinProject = () => undefined, onClose, onOpenPalette, onRenameSession, onArchiveSession, overlay = false, platform = 'darwin' }: SidebarProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   // Session titles are record data; only the main-process placeholder is
   // presented in the interface language (see `src/lib/session-title.ts`).
   const displayTitle = (title: string): string => sessionTitleText(title, t)
@@ -326,7 +326,7 @@ function SidebarView({ projects, sessions, activeProjectId, activeSessionId, act
                     <Fragment key={session.id}><div className={`session-row-wrap session-row-wrap--${session.status} ${needsAttention(session) ? 'has-attention' : ''} ${activeSessionId === session.id && activeView === 'session' ? 'is-selected' : ''}`}>
                       <button type="button" title={displayTitle(session.title)} className="session-row" onClick={() => { setSessionMenu(null); onSelectSession(session) }} onContextMenu={(event) => { event.preventDefault(); openSessionMenu(session.id, event.currentTarget) }}>
                         <SessionStatusMark status={session.status} attention={needsAttention(session)} />
-                        <span className="session-row__text"><span className="session-row__title">{displayTitle(session.title)}</span><span className="session-row__meta">{session.status === 'running' ? t('sidebar.sessionMeta.working') : session.status === 'waiting' ? t('sidebar.sessionMeta.attention') : session.status === 'complete' ? t('sidebar.status.complete') : formatRelative(session.updatedAt)}</span></span>
+                        <span className="session-row__text"><span className="session-row__title">{displayTitle(session.title)}</span><span className="session-row__meta" title={formatFullStamp(session.updatedAt, locale)}>{session.status === 'running' ? t('sidebar.sessionMeta.working') : session.status === 'waiting' ? t('sidebar.sessionMeta.attention') : formatSessionStamp(session.updatedAt, locale)}</span></span>
                       </button>
                       <IconButton
                         size="small"
