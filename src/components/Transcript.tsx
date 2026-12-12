@@ -8,6 +8,7 @@ import { coalesceAssistantTurns } from '@/lib/assistant-turns'
 import { useI18n } from '@/lib/i18n'
 import { HarnessMark } from './HarnessMark'
 import { ActivityMessage, AgentMessage, AssistantMessage, GoalMessage, SteerReadMarker, UserMessage } from './transcript/messages'
+import { nextUserEntryId, previousUserPrompt, type ForkRequest } from '@/lib/fork-targets'
 import { useTranscriptScroll } from './transcript/scroll'
 import { LiveElapsed, ThinkingDots, WorkDisclosure } from './transcript/timeline'
 import { TurnRail } from './transcript/TurnRail'
@@ -29,6 +30,8 @@ interface TranscriptProps {
   bottomDockHasChanges?: boolean
   queuedMessageCount?: number
   onOpenSessionReference?(sessionId: string, harness: HarnessId): void
+  /** Native fork actions (edit, rewind, regenerate, branch) for a saved session. */
+  onFork?(request: ForkRequest): void
   /** Conversation-scoped extras that belong inside the scroll view, after the messages. */
   trailing?: ReactNode
   /** Per-message extras, keyed by message id: child agents stay in the turn that spawned them. */
@@ -56,7 +59,7 @@ function ActiveAssistantMessage({ message, harness, showReasoning, showTools }: 
 
 
 
-export function Transcript({ messages, harness = 'pi', loading, active = false, showReasoning = true, showTools = true, onSuggestion, suggestionsDisabled, bottomDockHasChanges = false, queuedMessageCount = 0, onOpenSessionReference, trailing, childCards }: TranscriptProps) {
+export function Transcript({ messages, harness = 'pi', loading, active = false, showReasoning = true, showTools = true, onSuggestion, suggestionsDisabled, bottomDockHasChanges = false, queuedMessageCount = 0, onOpenSessionReference, onFork, trailing, childCards }: TranscriptProps) {
   const { t } = useI18n()
   const groupedMessages = useMemo(() => coalesceAssistantTurns(messages), [messages])
   const { announcement, hiddenCount, scrollRef, showEarlier, updatePinnedState, visibleMessages } = useTranscriptScroll(groupedMessages, HARNESS_SHORT_NAMES[harness])
@@ -84,20 +87,25 @@ export function Transcript({ messages, harness = 'pi', loading, active = false, 
           </div>
         </div> : null}
         {hiddenCount > 0 ? <button type="button" className="transcript__show-earlier" onClick={showEarlier}>{t('transcript.showEarlier', { count: Math.min(250, hiddenCount) })}</button> : null}
-        {visibleMessages.map((message) => <Fragment key={message.id}>
+        {visibleMessages.map((message, index) => {
+          const reply = message.role === 'assistant'
+            ? { forkPoint: previousUserPrompt(visibleMessages, index), branchPoint: nextUserEntryId(visibleMessages, index) }
+            : undefined
+          return <Fragment key={message.id}>
           <ErrorBoundary fallback={<div className="message message--render-failure" role="note">{t('transcript.renderFailure')}</div>}>
             {message.kind === 'steer-read-marker' ? <SteerReadMarker message={message} />
-              : message.role === 'user' ? <UserMessage message={message} onOpenSessionReference={onOpenSessionReference} />
+              : message.role === 'user' ? <UserMessage message={message} onOpenSessionReference={onOpenSessionReference} onFork={onFork} />
               : message.role === 'assistant' ? message.streaming || message.id === activeAssistantId
                 ? <ActiveAssistantMessage message={message} harness={harness} showReasoning={showReasoning} showTools={showTools} />
-                : <AssistantMessage message={message} harness={harness} showReasoning={showReasoning} showTools={showTools} />
+                : <AssistantMessage message={message} harness={harness} showReasoning={showReasoning} showTools={showTools} onFork={onFork} forkEntryId={reply?.forkPoint?.entryId} forkPrompt={reply?.forkPoint?.prompt} branchEntryId={reply?.branchPoint} />
               : message.role === 'agent' ? <AgentMessage message={message} harness={harness} />
               : message.role === 'goal' ? <GoalMessage message={message} />
               : message.role === 'tool' || message.role === 'system' ? <ActivityMessage message={message} harness={harness} />
               : <div className={`message message--${message.role}`}>{message.parts.map((part, partIndex) => part.type === 'text' ? <span key={partIndex}>{part.text}</span> : null)}</div>}
           </ErrorBoundary>
           {childCards?.get(message.id)}
-        </Fragment>)}
+        </Fragment>
+        }) }
         {active && !activeAssistantId ? <article className="message message--assistant transcript-active-placeholder" aria-live="polite">
           <div className="assistant-mark"><HarnessMark harness={harness} /></div><div className="streaming-state"><ThinkingDots /> {t('transcript.isWorking', { harness: HARNESS_SHORT_NAMES[harness] })}</div>
         </article> : null}

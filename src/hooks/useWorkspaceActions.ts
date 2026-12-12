@@ -3,7 +3,8 @@ import { compactText } from '@/lib/text'
 import { useRef, useState } from 'react'
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import { requestFailureMessage } from '@/app/workspace'
-import { clearComposerDraft, composerDraftScope } from '@/lib/composer-draft'
+import { clearComposerDraft, composerDraftScope, saveComposerDraft } from '@/lib/composer-draft'
+import type { ForkRequest } from '@/lib/fork-targets'
 import { errorMessage } from '@/lib/errors'
 import { HARNESS_AGENT_NAMES } from '@/lib/harness'
 import { emptySessionActionSnapshot, parseSessionActionSnapshot, streamingBehaviorForIntent } from '@/lib/session-actions'
@@ -122,6 +123,9 @@ function ownsRuntime(workspace: WorkspaceActionsDeps['workspace'], runtimeId: st
 }
 
 export function createWorkspaceActions(getDeps: () => WorkspaceActionsDeps) {
+  // One fork at a time: a click that is still waiting for the harness to name
+  // its branched session must not race a second click into a second branch.
+  let forkInFlight = false
   const grantProject = async (project: ProjectRecord): Promise<ProjectRecord> => {
     const { bridge, workspace, setProjects, gitRequestRef, setGitSnapshot, reportError } = getDeps()
     if (!bridge || !project.inferred) return project
@@ -707,6 +711,65 @@ export function createWorkspaceActions(getDeps: () => WorkspaceActionsDeps) {
     settingsState.selectInspectorTab('browser')
     if (!settingsState.inspectorOpen) persistPanel({ inspectorOpen: true })
   }
+  /**
+   * Native fork actions (OMP `branch`, Pi `fork`). Every action asks the live
+   * harness to branch the saved session and then opens the new session; the
+   * original one is never rewritten, so the transcript stays exactly what the
+   * harness recorded.
+   */
+  const forkMessage = async (request: ForkRequest): Promise<void> => {
+    const { bridge, workspace, provider, settingsState, setSessions, reportError } = getDeps()
+    if (!bridge || forkInFlight) return
+    const current = workspace.workspaceRef.current
+    const harness = current.project?.harness ?? settingsState.settings.activeHarness
+    const sessionFile = current.sessionFile
+    const cwd = current.cwd
+    if (!sessionFile || !cwd) {
+      reportError(new Error(translate(formattingLocaleTag(), 'error.forkNeedsSession')))
+      return
+    }
+    forkInFlight = true
+    try {
+      const live = await bridge.agent.list()
+      let runtime = live.find((candidate) => candidate.runtimeId === workspace.runtimeIdRef.current)
+        ?? live.find((candidate) => candidate.sessionFile === sessionFile)
+      if (!runtime) {
+        // A resumed session already carries its own model, so the picker is
+        // optional here; the harness keeps whatever the session recorded.
+        runtime = await bridge.agent.start({ cwd, sessionPath: sessionFile, ...(provider.model ? { model: provider.model } : {}), thinking: provider.effort, fast: provider.fast, harness })
+      }
+      const runtimeId = runtime.runtimeId
+      const response = await bridge.agent.command(runtimeId, { type: 'fork', entryId: request.entryId } satisfies AgentRpcCommand)
+      if (response.cancelled === true) return
+
+      let nextFile: string | undefined
+      for (let attempt = 0; attempt < 40 && !nextFile; attempt += 1) {
+        const next = (await bridge.agent.list()).find((candidate) => candidate.runtimeId === runtimeId)
+        if (next?.sessionFile && next.sessionFile !== sessionFile) nextFile = next.sessionFile
+        else await new Promise((resolve) => setTimeout(resolve, 150))
+      }
+      if (!nextFile) throw new Error(translate(formattingLocaleTag(), 'error.forkNoSession'))
+
+      const indexed = await indexStartedSession({
+        bridge,
+        harness,
+        sessionFile: nextFile,
+        setSessions,
+        sessionHasOpenExtensionUi: getDeps().sessionHasOpenExtensionUi,
+        activeSessionFile: () => workspace.workspaceRef.current.sessionFile,
+      })
+      if (!indexed) throw new Error(translate(formattingLocaleTag(), 'error.forkNoSession'))
+
+      if (request.mode === 'edit' && request.prompt) saveComposerDraft(composerDraftScope(current.project?.id, indexed.id), { text: request.prompt })
+      await selectSession(indexed)
+      if (request.mode === 'regenerate' && request.prompt) await sendPrompt(request.prompt, [], 'queue')
+    } catch (error) {
+      reportError(error)
+    } finally {
+      forkInFlight = false
+    }
+  }
+
   const openChanges = () => {
     const { layout, settingsState } = getDeps()
     if (layout.compactLayout && settingsState.sidebarOpen) { layout.setSmallestSidebarAllowed(false); settingsState.setSidebarOpen(false) }
@@ -718,6 +781,7 @@ export function createWorkspaceActions(getDeps: () => WorkspaceActionsDeps) {
     grantProject, toggleSidebar, toggleInspector,
     selectProject, selectSession, newSession, navigate, renameSession, setSessionArchived, setSessionsArchived,
     addProject, cloneProject, removeProject, togglePinProject, setProjectSortMode, sendPrompt, stopRuntime, installSkill, installExtension, setMcpSupport, connectMcp, setMcpEnabled, mutateCapability, setSkillEnabled, removeSkill,
+    forkMessage,
     createSchedule, updateSchedule, mutateSchedule, openScheduledSession,
     openBrowser, openChanges,
   }
