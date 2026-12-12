@@ -85,6 +85,8 @@ export interface ExtensionHarnessEnvironmentDependencies extends RuntimeCapabili
   cuaDriver: { executable(): string | null }
   computerUseSkillPath: string
   piFastModeExtensionPath?: string
+  /** Re-registers the bash tool with OEM-aware stream decoding. */
+  shellOutputExtensionPath?: string
   contextPrefixExtensionPath: string
 }
 
@@ -95,6 +97,7 @@ export function extensionHarnessRuntimeEnvironment(scope: RuntimeEnvironmentScop
     ...extensionRuntimeEnvironment(mint('scheduleBridge', scope), () => mint('browserBridge', scope), dependencies.extensionPaths, settings.askUserEnabled && scope.interactive, settings.browserEnabled),
     ...mint('collaborationBridge', { ...scope, harness }),
     ...(harness === 'pi' ? { PIRIG_PI_FAST_MODE_EXTENSION_PATH: dependencies.piFastModeExtensionPath } : {}),
+    PIRIG_SHELL_OUTPUT_EXTENSION_PATH: dependencies.shellOutputExtensionPath,
     PIRIG_CUA_DRIVER_PATH: cuaDriverPath ?? undefined,
     PIRIG_COMPUTER_USE_SKILL_PATH: cuaDriverPath ? dependencies.computerUseSkillPath : undefined,
     PIRIG_CONTEXT_PREFIX_EXTENSION_PATH: dependencies.contextPrefixExtensionPath,

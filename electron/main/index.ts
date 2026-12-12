@@ -347,6 +347,7 @@ async function bootstrap(): Promise<void> {
   const collaborationExtensionPath = extensionPathFor('omp', 'collaboration')
   const contextPrefixExtensionPath = extensionPathFor('omp', 'contextPrefix')
   const piFastModeExtensionPath = extensionPathFor('pi', 'piFastMode')
+  const shellOutputExtensionPath = extensionPathFor('pi', 'shellOutput')
   // Extensions are handed to external harness processes by absolute path, so a
   // wrong resource root surfaces only as "RPC exited". Record the resolved paths.
   logEvent('extensions', 'resolved', { appPath: app.getAppPath(), schedule: ompScheduleExtensionPath, piFastMode: piFastModeExtensionPath })
@@ -462,7 +463,7 @@ async function bootstrap(): Promise<void> {
   piManager.setRuntimeEnvironmentProvider((scope) => extensionHarnessRuntimeEnvironment(scope, {
     harness: 'pi', settings: stateStore.getSettings(), extensionPaths: capabilityExtensionPaths,
     scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath,
-    piFastModeExtensionPath,
+    piFastModeExtensionPath, shellOutputExtensionPath,
   }))
   piManager.setRuntimeStartListener((environment, info) => bindRuntimeCapabilities(environment, info, {
     scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge,
