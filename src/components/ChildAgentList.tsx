@@ -127,10 +127,13 @@ function ChildAgentCard({ api, parentFile, child, index, harness, onOpen }: { ap
 
 const INSET_KEY = 'pirig.childFleet.inset'
 const INSET_DEFAULT = 44
+// A gutter narrower than the grab strip would put the cards on top of the
+// handle, so the floor keeps a strip of bare background on each side.
+const INSET_MIN = 20
 const INSET_MAX = 160
 
 const clampInset = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value)
-  ? Math.max(0, Math.min(INSET_MAX, Math.round(value)))
+  ? Math.max(INSET_MIN, Math.min(INSET_MAX, Math.round(value)))
   : INSET_DEFAULT)
 
 function readInset(): number {

@@ -53,7 +53,7 @@
   animation: child-agents-in 220ms ease-out both;
 }
 /* Edge grips: either side drives one symmetric gutter, double-click to reset. */
-.child-agents__grip { position: absolute; top: 0; bottom: 0; width: 14px; cursor: ew-resize; touch-action: none; opacity: 0; transition: opacity .16s ease; }
+.child-agents__grip { position: absolute; z-index: 3; top: 0; bottom: 0; width: 16px; cursor: ew-resize; touch-action: none; opacity: 0; transition: opacity .16s ease; }
 .child-agents__grip--left { left: 0; }
 .child-agents__grip--right { right: 0; }
 .child-agents:hover .child-agents__grip, .child-agents__grip:active { opacity: 1; }
