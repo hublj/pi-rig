@@ -84,11 +84,11 @@ function ChildAgentHistory({ api, parentFile, child, harness }: { api: PiRigApi[
 function ChildAgentCard({ api, parentFile, child, index, harness }: { api: PiRigApi['subagents']; parentFile: string; child: ChildSession; index: number; harness: HarnessId }) {
   const { t } = useI18n()
   const running = child.status === 'running'
-  // A running child is open so the work is visible as it happens; once it
-  // stops, the card folds back to one line. A manual toggle only overrides the
-  // current status, so the next status change snaps back to the default.
+  // Every card rests as one line: a delegated agent only has to announce itself.
+  // Opening is always a deliberate act, so a running fleet never grows the
+  // conversation into a wall of progress detail nobody asked to read.
   const [override, setOverride] = useState<{ status: string; open: boolean }>()
-  const open = override && override.status === child.status ? override.open : running
+  const open = override && override.status === child.status ? override.open : false
   const brief = briefOf(child.task)
   const history = useChildHistory(api, open ? parentFile : undefined, open ? child.id : undefined, harness)
   const steps = useMemo(() => stepsOf(history.state.messages), [history.state.messages])
@@ -115,9 +115,12 @@ function ChildAgentCard({ api, parentFile, child, index, harness }: { api: PiRig
     {open && running ? <p className="child-agent__live">{active
       ? <>{t('children.working')} <code>{active.detail ?? active.label}</code><span className="child-agent__dots" aria-hidden="true"><i /><i /><i /></span></>
       : <>{t('children.thinkingNow')}<span className="child-agent__dots" aria-hidden="true"><i /><i /><i /></span></>}</p> : null}
-    {open ? <ChildAgentHistory api={api} parentFile={parentFile} child={child} harness={harness} /> : null}
-  </li>
-}
+    {/* Kept mounted through the fold so opening and closing is a transition
+        rather than a jump; the history itself still loads only while open. */}
+    <div className="child-agent__fold" data-open={open ? 'true' : 'false'}>
+      <div>{open ? <ChildAgentHistory api={api} parentFile={parentFile} child={child} harness={harness} /> : null}</div>
+    </div>
+  </li>}
 
 /**
  * Child agents belong to the turn that spawned them, not to the session list:
@@ -129,7 +132,7 @@ export function ChildAgentList({ roster, api, harness }: { roster?: ChildRosterV
   if (roster?.kind !== 'ready' || !roster.children.length || !api) return null
   const running = roster.children.filter((child) => child.status === 'running').length
   const done = roster.children.length - running
-  return <section className="child-agents" aria-label={t('children.roster')}>
+  return <section className={`child-agents${running ? ' is-live' : ''}`} aria-label={t('children.roster')}>
     <header className="child-agents__head">
       <span className="child-agents__label">{t('children.roster')}</span>
       <span className="child-agents__count">{t('children.parallel', { count: roster.children.length })}</span>

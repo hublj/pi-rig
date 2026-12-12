@@ -204,8 +204,10 @@ it('opens an OMP child history inside the parent transcript without touching the
     textarea.dispatchEvent(new Event('input', { bubbles: true }))
   })
   const parentReads = harness.bridge.sessions.read.mock.calls.length
-  // A running child opens itself so its work is visible while it happens; the
-  // read-only history still lands inside the transcript, not in a side pane.
+  // A child rests as one line until someone opens it; the read-only history
+  // still lands inside the transcript, not in a side pane.
+  expect(container.querySelector('.child-agent__body')).toBeNull()
+  await act(async () => child.click())
   await waitFor(() => container.querySelector('.child-agent__body')?.textContent?.includes('Child history result.'))
   expect(container.querySelector('.conversation-pane .transcript')).toBe(transcript)
   expect(container.querySelector('.conversation-pane textarea')).toBe(textarea)
@@ -217,7 +219,7 @@ it('opens an OMP child history inside the parent transcript without touching the
   expect(harness.bridge.agent.command).not.toHaveBeenCalled()
   expect(harness.bridge.sessions.read).toHaveBeenCalledTimes(parentReads)
   expect(harness.bridge.subagents.history).toHaveBeenCalledWith(started.filePath, 'child-one', undefined, 'omp')
-  // A click folds it back to one line without disturbing the composer draft.
+  // A second click folds it back to one line without disturbing the composer draft.
   await act(async () => child.click())
   expect(container.querySelector('.child-agent__body')).toBeNull()
   expect(textarea.value).toBe('Keep this parent draft')
