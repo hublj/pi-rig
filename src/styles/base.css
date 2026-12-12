@@ -29,6 +29,11 @@
   --focus: #6aa9ff;
   --prime: #5f4bd3;
   --prime-soft: #efecff;
+  /* Text-only accents. Body copy stays neutral; labels and metadata carry the
+     theme's hue so light/dark does not collapse into plain black and white. */
+  --text-accent: color-mix(in srgb, var(--prime) 82%, var(--text));
+  --text-label: color-mix(in srgb, var(--prime) 52%, var(--text-secondary));
+  --text-meta: color-mix(in srgb, var(--prime) 30%, var(--text-tertiary));
   --success: #21754d;
   --success-soft: #eaf5ee;
   --warning: #7a520b;

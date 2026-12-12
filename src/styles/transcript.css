@@ -72,6 +72,10 @@
 .prose hr { margin: 15px 0; border: 0; border-top: 1px solid var(--border); }
 .markdown-image-placeholder { color: var(--text-tertiary); font-style: italic; }
 .markdown-link-unsupported { color: var(--text-secondary); text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+.markdown-local-file { display: inline-flex; max-width: min(100%, 460px); align-items: center; gap: 4px; margin: 0 1px; padding: 0 5px; border: 1px solid color-mix(in srgb, var(--prime) 24%, var(--border)); border-radius: 5px; background: color-mix(in srgb, var(--prime) 7%, var(--surface-subtle)); color: var(--text-accent); direction: ltr; font: inherit; font-size: .92em; line-height: 1.55; text-align: left; vertical-align: baseline; cursor: pointer; }
+.markdown-local-file:hover { border-color: color-mix(in srgb, var(--prime) 48%, var(--border)); background: color-mix(in srgb, var(--prime) 13%, var(--surface-subtle)); }
+.markdown-local-file:focus-visible { outline: 2px solid color-mix(in srgb, var(--prime) 55%, transparent); outline-offset: 1px; }
+.markdown-local-file__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .work-disclosure { margin: 7px 0 12px; border-top: 1px solid var(--border); }
 .work-disclosure.is-running { display: grid; grid-template-columns: 15px minmax(0, 1fr); gap: 8px; margin-top: 0; padding: 0 0 7px; border-top: 0; }
 .work-disclosure__button { width: 100%; min-height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 2px; color: var(--text-tertiary); background: transparent; text-align: left; font-size: 11.5px; font-weight: 520; }
@@ -169,7 +173,7 @@
 .message-meta { min-height: 26px; display: flex; align-items: center; gap: 2px; margin-top: 5px; }
 .message-meta .message-actions { margin-top: 0; flex: 1; }
 .message--user .message-meta { align-self: stretch; flex-direction: row-reverse; }
-.message__stamp { min-height: 23px; display: inline-flex; flex: 0 0 auto; align-items: center; padding: 0 6px; color: var(--text-tertiary); font-size: 10.5px; font-variant-numeric: tabular-nums; letter-spacing: .01em; opacity: .78; white-space: nowrap; }
+.message__stamp { min-height: 23px; display: inline-flex; flex: 0 0 auto; align-items: center; padding: 0 6px; color: var(--text-meta); font-size: 10.5px; font-variant-numeric: tabular-nums; letter-spacing: .01em; opacity: .78; white-space: nowrap; }
 .message:hover .message-actions, .message:focus-within .message-actions { opacity: 1; }
 .message-actions button, .message-actions span { min-height: 23px; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 5px; color: var(--text-tertiary); background: transparent; font-size: 10.5px; }
 .message-actions button:hover { color: var(--text-secondary); background: var(--surface-hover); }
