@@ -275,7 +275,7 @@ export const ActivityMessage = memo(function ActivityMessage({ message, harness 
   const parts = sourceParts.flatMap((part, index) =>
     part.type === 'toolResult' && sourceParts[index - 1]?.type !== 'toolCall' ? [{ type: 'toolCall' as const, id: `${message.id}-${index}`, name: part.name ?? t('transcript.toolFallback') }, part] : [part],
   )
-  const timeline = <WorkTimeline parts={parts} showReasoning showTools />
+  const timeline = <WorkTimeline parts={parts} showReasoning showTools noticeMode={message.kind === 'notice'} />
   if (message.notice?.kind === 'branch-summary') {
     return <div className="message message--activity" role="note">
       <details className="branch-summary">

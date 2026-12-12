@@ -178,3 +178,46 @@
 
 .branch-summary > summary { color: var(--text-secondary); font-size: 12px; cursor: pointer; padding-block: 6px; }
 .branch-summary[open] > summary { margin-bottom: 8px; }
+
+/* Stepped activity log. Each step is one decision plus the action it took:
+   the running step stays open, everything before it folds to a single line,
+   and a manual open is remembered per step key. Surfaces come from the
+   display-layer tokens in base.css so a future theme (including a translucent
+   wallpaper skin) restyles steps without touching these rules. */
+.work-steps { display: grid; gap: 5px; padding: 2px 0 7px; }
+.work-steps__head { display: flex; align-items: center; gap: 6px; color: var(--text-tertiary); font-size: 10.5px; font-weight: 620; letter-spacing: .01em; }
+.work-steps__count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.work-steps__collapse { margin-left: auto; padding: 1px 6px; border: 0; border-radius: 5px; color: var(--text-tertiary); background: transparent; font-size: 10px; cursor: pointer; }
+.work-steps__collapse:hover { color: var(--text); background: var(--surface-hover); }
+.work-steps__list { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.work-steps__plain { min-width: 0; }
+.work-step { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: start; border-radius: 9px; }
+.work-step__rail { position: relative; grid-row: 1 / -1; align-self: stretch; width: 14px; }
+.work-step__rail::before { content: ''; position: absolute; top: 15px; bottom: -5px; left: 6px; width: 1px; background: var(--step-rail); }
+.work-step__rail::after { content: ''; position: absolute; top: 9px; left: 3px; width: 7px; height: 7px; border: 1.5px solid var(--border-strong); border-radius: 50%; background: var(--surface-hover); }
+.work-step.is-running .work-step__rail::after { border-color: var(--prime); background: var(--prime); box-shadow: 0 0 0 3px color-mix(in srgb, var(--prime) 15%, transparent); animation: work-step-pulse 1.9s ease-in-out infinite; }
+.work-step.is-failed .work-step__rail::after { border-color: var(--danger); background: var(--danger); }
+.work-step.is-waiting .work-step__rail::after { border-color: var(--warning); background: var(--warning); }
+.work-step__head { min-height: 28px; gap: 6px; padding: 2px 6px; border-radius: 8px; }
+.work-step__head:hover:not(:disabled) { background: var(--step-surface); }
+.work-step__head:focus-visible { outline: 1px solid var(--focus); outline-offset: -1px; }
+.work-step__index { min-width: 15px; height: 15px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 4px; color: var(--step-index-text); background: var(--step-index-bg); font-size: 9.5px; font-variant-numeric: tabular-nums; }
+.work-step.is-running .work-step__index { color: var(--prime); background: color-mix(in srgb, var(--prime) 13%, transparent); }
+.work-step.is-failed .work-step__index { color: var(--danger); background: var(--danger-soft); }
+.work-step__body { grid-column: 2; min-width: 0; margin: 0 0 5px; padding: 4px 8px 2px; border-left: 1px solid var(--step-border-active); border-radius: 0 8px 8px 0; color: var(--text-secondary); background: color-mix(in srgb, var(--step-surface-active) 62%, transparent); backdrop-filter: blur(var(--app-glass-blur)); }
+.work-step-narrative { padding: 3px 0 4px 20px; }
+.work-step-narrative .prose { margin: 0; color: var(--text); font-size: 13px; line-height: 1.6; }
+.work-step__body .activity-line--reasoning { padding: 1px 0 7px; color: var(--text-secondary); font-size: 13px; line-height: 1.6; }
+.work-step__body .activity-tool__details { margin: 0 0 5px; }
+.work-steps__nav { display: flex; align-items: center; gap: 6px; padding-left: 14px; color: var(--text-tertiary); font-size: 10px; }
+.work-steps__nav-button { min-height: 20px; display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; border: 1px solid var(--step-border); border-radius: 5px; color: var(--text-tertiary); background: transparent; font-size: 10px; cursor: pointer; }
+.work-steps__nav-button:hover:not(:disabled) { color: var(--text); background: var(--surface-hover); }
+.work-steps__nav-button:disabled { opacity: .45; cursor: default; }
+.work-steps__position { flex: 1; color: var(--text-tertiary); font-variant-numeric: tabular-nums; text-align: center; }
+@keyframes work-step-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--prime) 15%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--prime) 6%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-step.is-running .work-step__rail::after { animation: none; }
+}

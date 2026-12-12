@@ -1,7 +1,8 @@
-import { memo, useMemo, useEffect, useState, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CircleAlert,
   Copy,
@@ -13,6 +14,7 @@ import {
   LoaderCircle,
   MessageCircle,
   MessageCircleQuestion,
+  Rows2,
   TerminalSquare,
   Wrench,
 } from 'lucide-react'
@@ -24,6 +26,7 @@ import { boundText } from '@/lib/render-bounds'
 import { transcriptText } from '@/lib/transcript-notes'
 import { MarkdownText } from '../MarkdownText'
 import { SyntaxText } from './syntax'
+import { groupWorkSteps } from './steps'
 
 function timestamp(value?: string | number): number | undefined {
   if (value === undefined) return undefined
@@ -52,7 +55,7 @@ export function classifyTool(name: string): ToolKind {
   if (/ask[_\s.-]?user|ask\s+(?:a\s+)?question|ui\.select|request[_\s.-]?input/i.test(name)) return 'question'
   if (/bash|shell|terminal|command|exec|process|python|\beval\b/i.test(name)) return 'terminal'
   if (/github|\bgit\b|commit|branch|pull[_\s-]?request/i.test(name)) return 'git'
-  if (/browser|web[_\s.-]?search|search[_\s.-]?web|fetch|https?|url|globe/i.test(name)) return 'web'
+  if (/browser|web[_\s.-]?search|search[_\s-]?web|fetch|https?|url|globe/i.test(name)) return 'web'
   if (/read|write|edit|file|path|directory|patch/i.test(name)) return 'file'
   return 'mcp'
 }
@@ -88,9 +91,9 @@ function toolPreview(part: Extract<MessagePart, { type: 'toolCall' }>): string {
   return typeof raw === 'string' ? boundText(raw.replace(/\s+/g, ' ').trim(), TOOL_PREVIEW_LIMIT, '…') : ''
 }
 
-function ReasoningPart({ part, streaming = false }: { part: Extract<MessagePart, { type: 'thinking' }>; streaming?: boolean }) {
+function ReasoningText({ text, streaming = false }: { text: string; streaming?: boolean }) {
   const { t } = useI18n()
-  return <div className="activity-line activity-line--reasoning"><MarkdownText text={boundText(part.text, 40_000, `\n${t('transcript.truncatedReasoning')}`)} streaming={streaming} /></div>
+  return <div className="activity-line activity-line--reasoning"><MarkdownText text={boundText(text, 40_000, `\n${t('transcript.truncatedReasoning')}`)} streaming={streaming} /></div>
 }
 
 /** Decorative and hidden from assistive technology: render it beside visible status text. */
@@ -119,51 +122,6 @@ export function LiveElapsed({ since }: { since?: string | number }) {
   const startedAt = timestamp(since)
   if (startedAt === undefined) return null
   return <span className="live-elapsed" aria-hidden="true">{formatWorkedDuration(Math.max(0, now - startedAt))}</span>
-}
-
-const ToolPart = memo(function ToolPart({ part, next }: { part: Extract<MessagePart, { type: 'toolCall' }>; next?: MessagePart }) {
-  const { t } = useI18n()
-  const [open, setOpen] = useState(false)
-  const { copied, copy } = useCopyFeedback()
-  const result = next?.type === 'toolResult' ? next : undefined
-  const failed = result?.isError
-  const finished = result && !result.streaming
-  const kind = classifyTool(part.name)
-  const visibleOutput = useMemo(() => {
-    if (!open) return ''
-    const args = serialize(part.args, true)
-    const output = result?.text ?? ''
-    return boundText(`${args}${args && output ? '\n\n' : ''}${output}`, 200_000, `\n\n${t('transcript.truncatedOutput')}`)
-  }, [open, part.args, result?.text, t])
-  const canExpand = Boolean(result?.text) || (typeof part.args === 'string' ? Boolean(part.args) : part.args !== undefined)
-  const state = failed ? 'error' : finished ? 'done' : kind === 'question' ? 'waiting' : 'running'
-  const preview = toolPreview(part)
-
-  return (
-    <div className={`activity-line activity-line--tool activity-line--${kind} is-${state}`}>
-      <button type="button" className="activity-tool__summary" disabled={!canExpand} onClick={() => setOpen((value) => !value)} aria-expanded={canExpand ? open : undefined}>
-        <span className="activity-line__icon">{toolIcon(kind)}</span>
-        <span className="activity-line__kind">{kind === 'question' ? t('transcript.toolQuestion') : part.name}</span>
-        {preview ? <code className="activity-tool__preview"><SyntaxText text={preview} /></code> : null}
-        <span className="activity-tool__state">{failed ? <><CircleAlert size={12} /> {t('transcript.state.failed')}</> : finished ? <><Check size={12} /> {t('transcript.state.done')}</> : kind === 'question' ? t('transcript.state.needsInput') : <><LoaderCircle className="spin" size={12} /> {t('transcript.state.running')}</>}</span>
-        {canExpand ? open ? <ChevronDown size={13} /> : <ChevronRight size={13} /> : null}
-      </button>
-      {open && visibleOutput ? (
-        <div className="activity-tool__details">
-          <div className="activity-tool__details-toolbar">
-            <button type="button" className="activity-tool__copy" aria-label={t('transcript.copyToolContents', { action: t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy') })} onClick={() => void copy(visibleOutput)}>
-              {copied ? <Check size={12} /> : <Copy size={12} />} {t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy')}
-            </button>
-          </div>
-          <pre className="activity-tool__contents"><SyntaxText text={visibleOutput} /></pre>
-        </div>
-      ) : null}
-    </div>
-  )
-})
-
-function StandaloneToolResult({ part }: { part: Extract<MessagePart, { type: 'toolResult' }> }) {
-  return <div className={`activity-line activity-line--result ${part.isError ? 'is-error' : ''}`}><span className="activity-line__icon">{part.isError ? <CircleAlert size={13} /> : <Check size={13} />}</span><span>{boundText(part.text, 2_000, '…')}</span></div>
 }
 
 function AgentActivityPart({ part }: { part: Extract<MessagePart, { type: 'agentMessage' }> }) {
@@ -237,36 +195,194 @@ function CompactionPart({ part }: { part: CompactionPartValue }) {
   </div>
 }
 
-/**
- * Streaming reducers splice tool results into the middle of a part list, so
- * index keys detach expanded panels mid-stream. Key on the part's stable id
- * (a tool call keeps its semantic tool id); parts loaded from disk without an
- * id fall back to a type-scoped index, which is stable for static lists.
- */
-function partKey(part: MessagePart, index: number): string {
-  if (part.type === 'toolCall' && part.id) return part.id
-  return part.partId ?? `${part.type}:${index}`
+type StepState = 'running' | 'done' | 'failed' | 'waiting'
+
+interface StepView {
+  key: string
+  tone: ToolKind | 'reasoning' | 'agent' | 'compaction' | 'note' | 'narrative'
+  title: string
+  preview: string
+  state: StepState
+  reasoning: string
+  note?: Extract<MessagePart, { type: 'text' }>
+  call?: Extract<MessagePart, { type: 'toolCall' }>
+  result?: Extract<MessagePart, { type: 'toolResult' }>
+  agent?: Extract<MessagePart, { type: 'agentMessage' }>
+  compaction?: CompactionPartValue
+  expandable: boolean
 }
 
-export function WorkTimeline({ parts, showReasoning, showTools, streaming = false }: { parts: MessagePart[]; showReasoning: boolean; showTools: boolean; streaming?: boolean }) {
+/** Preview copy is plain text: keeping markdown markers would leak raw syntax into the collapsed line. */
+function plainPreview(text: string): string {
+  return boundText(text.replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim(), TOOL_PREVIEW_LIMIT, '…')
+}
+
+/**
+ * Reads one group as a single step of work. The step's own copy is what lets a
+ * collapsed card say what happened without opening it, which is the whole point
+ * of stepping: previous work reads as a one-line log, current work stays open.
+ */
+function stepView(step: ReturnType<typeof groupWorkSteps>[number], streaming: boolean, isLast: boolean, noticeMode: boolean, t: ReturnType<typeof useI18n>['t']): StepView | null {
+  const reasoning = step.parts.filter((part) => part.type === 'thinking').map((part) => part.text).join('\n\n').trim()
+  const compaction = step.parts.find((part) => part.type === 'compaction')
+  const agent = step.parts.find((part) => part.type === 'agentMessage')
+  const note = step.parts.find((part) => part.type === 'text')
+  const call = step.parts.find((part) => part.type === 'toolCall')
+  const result = step.parts.find((part) => part.type === 'toolResult')
+  if (note?.type === 'text') return { key: step.key, tone: note.notice || noticeMode ? 'note' : 'narrative', title: '', preview: '', state: 'done', reasoning: '', note, expandable: false }
+  if (compaction) return { key: step.key, tone: 'compaction', title: '', preview: '', state: 'done', reasoning: '', compaction, expandable: false }
+  if (agent) return { key: step.key, tone: 'agent', title: t('transcript.agentMessage'), preview: '', state: 'done', reasoning: '', agent, expandable: false }
+  if (!call && !result && !reasoning) return null
+  const kind = call ? classifyTool(call.name) : result?.name ? classifyTool(result.name) : 'mcp'
+  const answered = Boolean(result && !result.streaming)
+  const state: StepState = result?.isError
+    ? 'failed'
+    : answered
+      ? 'done'
+      : call
+        ? kind === 'question' && !streaming ? 'waiting' : streaming ? 'running' : 'done'
+        : streaming && isLast ? 'running' : 'done'
+  const preview = call ? toolPreview(call) : result ? plainPreview(result.text) : plainPreview(reasoning.split('\n')[0] ?? '')
+  return {
+    key: step.key,
+    tone: call ? kind : 'reasoning',
+    title: call ? call.name : result?.name ?? t('transcript.stepThink'),
+    preview,
+    state,
+    reasoning,
+    call,
+    result,
+    expandable: Boolean(reasoning) || Boolean(call?.args) || Boolean(result?.text),
+  }
+}
+
+function StepBody({ view, streaming }: { view: StepView; streaming: boolean }) {
   const { t } = useI18n()
-  const pairedResults = new Set<number>()
-  return <div className="work-timeline">{parts.map((part, index) => {
-    const key = partKey(part, index)
-    if (part.type === 'toolResult' && pairedResults.has(index)) return null
-    if (part.type === 'compaction') return <CompactionPart key={key} part={part} />
-    if (part.type === 'thinking') return showReasoning ? <ReasoningPart key={key} part={part} streaming={streaming} /> : null
-    if (part.type === 'toolCall') {
-      if (!showTools) return null
-      const next = parts[index + 1]
-      if (next?.type === 'toolResult') pairedResults.add(index + 1)
-      return <ToolPart key={key} part={part} next={next} />
-    }
-    if (part.type === 'toolResult') return showTools ? <StandaloneToolResult key={key} part={part} /> : null
-    if (part.type === 'agentMessage') return <AgentActivityPart key={key} part={part} />
-    if (part.type === 'text') return <div className="activity-line activity-line--note" key={key}><MarkdownText text={boundText(transcriptText(part, t), 40_000, '\n… [Note truncated in the desktop view.]')} streaming={streaming} /></div>
-    return null
-  })}</div>
+  const { copied, copy } = useCopyFeedback()
+  const output = useMemo(() => {
+    const args = view.call ? serialize(view.call.args, true) : ''
+    const text = view.result?.text ?? ''
+    return boundText(`${args}${args && text ? '\n\n' : ''}${text}`, 200_000, `\n\n${t('transcript.truncatedOutput')}`)
+  }, [view.call, view.result, t])
+  return <div className="work-step__body">
+    {view.reasoning ? <ReasoningText text={view.reasoning} streaming={streaming && view.state === 'running'} /> : null}
+    {output ? (
+      <div className="activity-tool__details">
+        <div className="activity-tool__details-toolbar">
+          <button type="button" className="activity-tool__copy" aria-label={t('transcript.copyToolContents', { action: t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy') })} onClick={() => void copy(output)}>
+            {copied ? <Check size={12} /> : <Copy size={12} />} {t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy')}
+          </button>
+        </div>
+        <pre className="activity-tool__contents"><SyntaxText text={output} /></pre>
+      </div>
+    ) : null}
+  </div>
+}
+
+const StepRow = memo(function StepRow({ view, index, open, numbered, streaming, onToggle }: { view: StepView; index: number; open: boolean; numbered: boolean; streaming: boolean; onToggle(): void }) {
+  const { t } = useI18n()
+  const icon = view.tone === 'agent' ? <MessageCircle size={14} /> : view.tone === 'reasoning' ? <Rows2 size={14} /> : view.tone === 'compaction' ? <Layers3 size={14} /> : view.tone === 'note' || view.tone === 'narrative' ? <MessageCircle size={14} /> : toolIcon(view.tone)
+  const state = view.state === 'failed'
+    ? <><CircleAlert size={12} /> {t('transcript.state.failed')}</>
+    : view.state === 'running'
+      ? <><LoaderCircle className="spin" size={12} /> {t('transcript.state.running')}</>
+      : view.state === 'waiting'
+        ? t('transcript.state.needsInput')
+        : <span title={t('transcript.state.done')}><Check size={12} /></span>
+  return <li className={`work-step is-${view.state} activity-line${view.tone === 'reasoning' ? '' : ` activity-line--tool activity-line--${view.tone}`}`} data-tone={view.tone}>
+    <span className="work-step__rail" aria-hidden="true" />
+    <button
+      type="button"
+      className="activity-tool__summary work-step__head"
+      disabled={!view.expandable}
+      aria-expanded={view.expandable ? open : undefined}
+      aria-label={t('transcript.stepAria', { index: index + 1, title: view.title })}
+      onClick={onToggle}
+    >
+      {numbered ? <span className="work-step__index" aria-hidden="true">{index + 1}</span> : null}
+      <span className="activity-line__icon">{icon}</span>
+      <span className="activity-line__kind">{view.title}</span>
+      {view.preview && view.preview !== view.title ? <code className="activity-tool__preview"><SyntaxText text={view.preview} /></code> : null}
+      <span className="activity-tool__state">{state}</span>
+      {view.expandable ? open ? <ChevronDown size={13} /> : <ChevronRight size={13} /> : null}
+    </button>
+    {open && view.expandable ? <StepBody view={view} streaming={streaming} /> : null}
+  </li>
+})
+
+interface WorkStepsProps {
+  /** Activity parts only: narrative text keeps its own place in the message. */
+  parts: MessagePart[]
+  showReasoning: boolean
+  showTools: boolean
+  streaming?: boolean
+  /** Step count and the previous/next strip, for the whole work block. */
+  chrome?: boolean
+  /** Provider notices keep the neutral note styling even without a part flag. */
+  noticeMode?: boolean
+}
+
+/**
+ * The stepped activity log. Each step holds one decision and the action it
+ * took; the newest running step opens itself and every earlier step folds to a
+ * single line, so a long turn reads as a log instead of one endless block.
+ * Manual opens are remembered per step key and win over the automatic rule.
+ */
+export function WorkSteps({ parts, showReasoning, showTools, streaming = false, chrome = false, noticeMode = false }: WorkStepsProps) {
+  const { t } = useI18n()
+  const [manual, setManual] = useState<Record<string, boolean>>({})
+  const visible = useMemo(() => parts.filter((part) => (
+    part.type === 'compaction'
+    || part.type === 'agentMessage'
+    || part.type === 'text'
+    || part.type === 'image'
+    || (part.type === 'thinking' && showReasoning)
+    || ((part.type === 'toolCall' || part.type === 'toolResult') && showTools)
+  )), [parts, showReasoning, showTools])
+  const steps = useMemo(() => groupWorkSteps(visible), [visible])
+  const views = useMemo(() => steps.flatMap((step, index) => {
+    const view = stepView(step, streaming, index === steps.length - 1, noticeMode, t)
+    return view ? [view] : []
+  }), [steps, streaming, noticeMode, t])
+  const steppable = useMemo(() => views.filter((view) => view.expandable), [views])
+  const runningKey = streaming ? [...steppable].reverse().find((view) => view.state === 'running')?.key : undefined
+  const isOpen = (key: string) => manual[key] ?? key === runningKey
+  const openIndexes = steppable.flatMap((view, index) => isOpen(view.key) ? [index] : [])
+  const current = openIndexes.length ? openIndexes[openIndexes.length - 1] : -1
+  const focus = (index: number) => setManual(Object.fromEntries(steppable.map((view, position) => [view.key, position === index])))
+
+  return <div className={`work-steps ${chrome ? 'has-chrome' : ''}`}>
+    {chrome && steppable.length ? (
+      <div className="work-steps__head">
+        <span className="work-steps__title">{t('transcript.stepsLabel')}</span>
+        <span className="work-steps__count">{t('transcript.stepsCount', { count: steppable.length })}</span>
+        <button type="button" className="work-steps__collapse" onClick={() => setManual(Object.fromEntries(steppable.map((view) => [view.key, false])))}>{t('transcript.stepsCollapseAll')}</button>
+      </div>
+    ) : null}
+    <ol className="work-steps__list">
+      {views.map((view) => view.note
+        ? <li className={view.tone === 'note' ? 'activity-line activity-line--note' : 'work-step-narrative'} key={view.key}><MarkdownText text={boundText(transcriptText(view.note, t), 40_000, '\n… [Note truncated in the desktop view.]')} streaming={streaming} /></li>
+        : view.compaction
+          ? <li className="work-steps__plain" key={view.key}><CompactionPart part={view.compaction} /></li>
+          : view.agent
+            ? <li className="work-steps__plain" key={view.key}><AgentActivityPart part={view.agent} /></li>
+            : <StepRow key={view.key} view={view} index={steppable.findIndex((step) => step.key === view.key)} open={isOpen(view.key)} numbered={chrome} streaming={streaming} onToggle={() => setManual((current) => ({ ...current, [view.key]: !(current[view.key] ?? view.key === runningKey) }))} />,
+      )}
+    </ol>
+    {chrome && steppable.length > 1 ? (
+      <div className="work-steps__nav">
+        <button type="button" className="work-steps__nav-button" disabled={current <= 0} onClick={() => focus(Math.max(0, (current < 0 ? steppable.length : current) - 1))}><ChevronLeft size={12} />{t('transcript.stepsPrevious')}</button>
+        <span className="work-steps__position">{current < 0 ? `– / ${steppable.length}` : `${current + 1} / ${steppable.length}`}</span>
+        <button type="button" className="work-steps__nav-button" disabled={current === steppable.length - 1} onClick={() => focus(Math.min(steppable.length - 1, current + 1))}>{t('transcript.stepsNext')}<ChevronRight size={12} /></button>
+      </div>
+    ) : null}
+  </div>
+}
+
+// Kept as the plain entry point for activity groups inside a message body,
+// where a step count and a navigation strip would be chrome for its own sake.
+export function WorkTimeline({ parts, showReasoning, showTools, streaming = false, noticeMode = false }: { parts: MessagePart[]; showReasoning: boolean; showTools: boolean; streaming?: boolean; noticeMode?: boolean }) {
+  return <WorkSteps parts={parts} showReasoning={showReasoning} showTools={showTools} streaming={streaming} noticeMode={noticeMode} />
 }
 
 function liveWorkStatusKey(parts: MessagePart[], showReasoning: boolean, showTools: boolean): MessageKey {
@@ -285,13 +401,14 @@ function liveWorkStatusKey(parts: MessagePart[], showReasoning: boolean, showToo
 export function WorkDisclosure({ message, parts, showReasoning, showTools, running = message.streaming }: { message: TranscriptMessage; parts: MessagePart[]; showReasoning: boolean; showTools: boolean; running?: boolean }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
+  const stepCount = useMemo(() => groupWorkSteps(parts).length, [parts])
   if (running) {
     const status = liveWorkStatusKey(message.parts, showReasoning, showTools)
     return <section className="work-disclosure is-running" aria-label={t('transcript.agentWorkActivity')}>
       <span className="work-disclosure__rail" aria-hidden="true" />
       <div className="work-disclosure__live">
         <div className="work-disclosure__status" role="status"><span>{t(status)}</span><LiveElapsed since={message.startedAt ?? message.timestamp} /><ThinkingDots /></div>
-        <WorkTimeline parts={parts} showReasoning={showReasoning} showTools={showTools} streaming />
+        <WorkSteps parts={parts} showReasoning={showReasoning} showTools={showTools} streaming chrome />
       </div>
     </section>
   }
@@ -301,9 +418,9 @@ export function WorkDisclosure({ message, parts, showReasoning, showTools, runni
   return (
     <section className="work-disclosure">
       <button type="button" className="work-disclosure__button" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
-        {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}<span>{t('transcript.workedFor', { duration })}</span>
+        {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}<span>{stepCount > 0 ? t('transcript.workedForSteps', { duration, count: stepCount }) : t('transcript.workedFor', { duration })}</span>
       </button>
-      {open ? <WorkTimeline parts={parts} showReasoning={showReasoning} showTools={showTools} /> : null}
+      {open ? <WorkSteps parts={parts} showReasoning={showReasoning} showTools={showTools} chrome /> : null}
     </section>
   )
 }
