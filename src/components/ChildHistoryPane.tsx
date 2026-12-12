@@ -4,11 +4,13 @@ import { ChildHistoryMessage } from '@/components/ChildHistoryMessage'
 import { IconButton } from '@/components/ui'
 import type { ChildHistoryState } from '@/hooks/useChildHistory'
 import { useI18n } from '@/lib/i18n'
+import type { HarnessId } from '@/types/api'
 import type { ChildSession } from '@/types/subagents'
 
-export default function ChildHistoryPane({ child, state, onClose, onLoadEarlier, onRefresh, onLatest }: {
+export default function ChildHistoryPane({ child, state, harness, onClose, onLoadEarlier, onRefresh, onLatest }: {
   child: ChildSession
   state: ChildHistoryState
+  harness: HarnessId
   onClose(): void
   onLoadEarlier(): void
   onLatest(): void
@@ -32,7 +34,7 @@ export default function ChildHistoryPane({ child, state, onClose, onLoadEarlier,
       {state.error ? <div className="child-history-error" role="status"><p>{t('children.unavailable')}</p><p>{state.error}</p><button type="button" className="button" disabled={state.loading} onClick={onRefresh}>{t('children.retry')}</button></div> : null}
       {state.loading && !state.messages.length ? <p className="child-history-loading" role="status"><LoaderCircle className="spin" size={15} />{t('children.loading')}</p> : null}
       {!state.loading && !state.error && !state.messages.length ? <p className="child-history-empty">{t('children.empty')}</p> : null}
-      {state.messages.map((message) => <ChildHistoryMessage key={message.id} message={message} />)}
+      {state.messages.map((message) => <ChildHistoryMessage key={message.id} message={message} harness={harness} />)}
       {state.truncated ? <p className="child-history-empty">{t('children.historyLimited')}</p> : null}
     </div>
   </aside>
