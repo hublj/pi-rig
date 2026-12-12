@@ -49,6 +49,9 @@ interface SettingsPageProps {
   onSaveCustomProvider?(input: CustomProviderSaveInput): Promise<CustomProvidersSnapshot>
   onDeleteCustomProvider?(providerId: string): Promise<CustomProvidersSnapshot>
   onProbeCustomModels?(request: CustomModelProbeRequest): Promise<CustomModelProbeResult>
+  /** Current custom skin image for the Appearance preview; null when the native theme is active. */
+  customSkinPreview?: string
+  onChooseCustomSkin?(): Promise<void>
   /** Archived chats of the active harness; the catalog already returns them. */
   archivedSessions: SessionRecord[]
   projects: ProjectRecord[]
@@ -58,7 +61,7 @@ interface SettingsPageProps {
   initialSectionRequestId?: number
 }
 
-export const SettingsPage = memo(function SettingsPage({ settings, meta, providerCatalog, onClose, onUpdate, onResetBrowser, onOpenDocs, onRefreshProviders, onRefreshHarnesses, onSaveProviderApiKey, onLogoutProvider, onSetProviderEnabled, onSetAllProvidersEnabled, onSetAllProvidersDisabled, onSetModelEnabled, onStartProviderOAuth, onLoadCustomProviders, onSaveCustomProvider, onDeleteCustomProvider, onProbeCustomModels, archivedSessions, projects, onRestoreSession, initialSection = 'general', initialSectionRequestId = 0 }: SettingsPageProps) {
+export const SettingsPage = memo(function SettingsPage({ settings, meta, providerCatalog, onClose, onUpdate, onResetBrowser, onOpenDocs, onRefreshProviders, onRefreshHarnesses, onSaveProviderApiKey, onLogoutProvider, onSetProviderEnabled, onSetAllProvidersEnabled, onSetAllProvidersDisabled, onSetModelEnabled, onStartProviderOAuth, onLoadCustomProviders, onSaveCustomProvider, onDeleteCustomProvider, onProbeCustomModels, customSkinPreview, onChooseCustomSkin, archivedSessions, projects, onRestoreSession, initialSection = 'general', initialSectionRequestId = 0 }: SettingsPageProps) {
   const [section, setSection] = useState<SettingsSection>(initialSection)
   const [confirmReset, setConfirmReset] = useState(false)
   const [resetting, setResetting] = useState(false)
@@ -84,7 +87,7 @@ export const SettingsPage = memo(function SettingsPage({ settings, meta, provide
   const content = (() => {
     switch (section) {
       case 'general': return <GeneralSettings settings={settings} onUpdate={onUpdate} platform={platform} />
-      case 'appearance': return <AppearanceSettings settings={settings} onUpdate={onUpdate} />
+      case 'appearance': return <AppearanceSettings settings={settings} onUpdate={onUpdate} customSkinPreview={customSkinPreview} onChooseCustomSkin={onChooseCustomSkin} />
       case 'agent': return <AgentSettings settings={settings} meta={meta} onUpdate={onUpdate} onRefreshHarnesses={onRefreshHarnesses} />
       case 'providers': return <ProvidersSettings harness={settings.activeHarness} catalog={providerCatalog} onRefresh={onRefreshProviders} onSaveApiKey={onSaveProviderApiKey} onLogout={onLogoutProvider} onSetEnabled={onSetProviderEnabled} onSetAllEnabled={onSetAllProvidersEnabled} onSetAllDisabled={onSetAllProvidersDisabled} onSetModelEnabled={onSetModelEnabled} onStartOAuth={onStartProviderOAuth} onOpenDocs={onOpenDocs} onLoadCustom={onLoadCustomProviders} onSaveCustom={onSaveCustomProvider} onDeleteCustom={onDeleteCustomProvider} onProbeCustom={onProbeCustomModels} onAfterCustomChange={onRefreshProviders} />
       case 'browser': return <BrowserSettings settings={settings} onUpdate={onUpdate} onRequestReset={() => { setResetError(''); setConfirmReset(true) }} />

@@ -2,6 +2,7 @@ import type { AppSettings } from '../types/api'
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
+  customSkinPath: '',
   locale: 'system',
   interfaceFontScale: 110,
   projectSortMode: 'recent',

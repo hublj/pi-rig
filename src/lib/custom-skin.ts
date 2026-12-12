@@ -1,0 +1,142 @@
+export type CustomSkinBase = 'light' | 'dark'
+
+export interface CustomSkinPalette {
+  base: CustomSkinBase
+  canvas: string
+  sidebar: string
+  surface: string
+  subtle: string
+  hover: string
+  selected: string
+  text: string
+  textSecondary: string
+  textTertiary: string
+  border: string
+  borderStrong: string
+  prime: string
+  primeSoft: string
+}
+
+export interface CustomSkinAnalysis {
+  palette: CustomSkinPalette
+  average: string
+  accent: string
+  width: number
+  height: number
+}
+
+type Rgb = [number, number, number]
+
+const WHITE: Rgb = [255, 255, 255]
+const INK: Rgb = [18, 19, 24]
+const DARK_FALLBACK_ACCENT: Rgb = [165, 149, 255]
+const LIGHT_FALLBACK_ACCENT: Rgb = [91, 108, 255]
+
+function rgbToHex([r, g, b]: Rgb): string {
+  return `#${[r, g, b].map((value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0')).join('')}`
+}
+
+function mix(a: Rgb, b: Rgb, weight: number): Rgb {
+  const t = Math.max(0, Math.min(1, weight))
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+}
+
+function luminance([r, g, b]: Rgb): number {
+  const channel = (value: number) => {
+    const v = value / 255
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+}
+
+function contrast(a: Rgb, b: Rgb): number {
+  const high = Math.max(luminance(a), luminance(b))
+  const low = Math.min(luminance(a), luminance(b))
+  return (high + 0.05) / (low + 0.05)
+}
+
+function saturation([r, g, b]: Rgb): number {
+  const max = Math.max(r, g, b) / 255
+  const min = Math.min(r, g, b) / 255
+  return max === 0 ? 0 : (max - min) / max
+}
+
+function readableAccent(candidate: Rgb, canvas: Rgb, base: CustomSkinBase): Rgb {
+  if (contrast(candidate, canvas) >= 3) return candidate
+  return base === 'dark' ? DARK_FALLBACK_ACCENT : LIGHT_FALLBACK_ACCENT
+}
+
+export function customSkinPalette(average: Rgb, accent: Rgb, base: CustomSkinBase): CustomSkinPalette {
+  const canvas = base === 'light' ? mix(average, WHITE, 0.88) : mix(average, INK, 0.82)
+  const sidebar = base === 'light' ? mix(average, WHITE, 0.78) : mix(average, INK, 0.68)
+  const surface = base === 'light' ? mix(canvas, WHITE, 0.55) : mix(canvas, [31, 33, 43], 0.55)
+  const text: Rgb = base === 'light' ? [31, 32, 35] : [240, 241, 242]
+  const prime = readableAccent(accent, canvas, base)
+  return {
+    base,
+    canvas: rgbToHex(canvas),
+    sidebar: rgbToHex(sidebar),
+    surface: rgbToHex(surface),
+    subtle: rgbToHex(mix(canvas, surface, 0.42)),
+    hover: rgbToHex(mix(canvas, text, base === 'light' ? 0.055 : 0.08)),
+    selected: rgbToHex(mix(canvas, text, base === 'light' ? 0.09 : 0.12)),
+    text: rgbToHex(text),
+    textSecondary: rgbToHex(mix(text, canvas, base === 'light' ? 0.38 : 0.34)),
+    textTertiary: rgbToHex(mix(text, canvas, base === 'light' ? 0.52 : 0.48)),
+    border: rgbToHex(mix(text, canvas, 0.84)),
+    borderStrong: rgbToHex(mix(text, canvas, 0.72)),
+    prime: rgbToHex(prime),
+    primeSoft: rgbToHex(mix(canvas, prime, base === 'light' ? 0.14 : 0.22)),
+  }
+}
+
+/** Analyze the chosen image once; its palette is the only thing that reaches the CSS token contract. */
+export async function analyzeCustomSkin(dataUrl: string): Promise<CustomSkinAnalysis> {
+  const image = await loadImage(dataUrl)
+  const size = 64
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  if (!context) throw new Error('Custom skin analysis is unavailable')
+  context.drawImage(image, 0, 0, size, size)
+  const pixels = context.getImageData(0, 0, size, size).data
+  let count = 0
+  const sum: Rgb = [0, 0, 0]
+  let accent: Rgb = LIGHT_FALLBACK_ACCENT
+  let accentScore = -1
+  for (let index = 0; index < pixels.length; index += 4) {
+    const alpha = pixels[index + 3]
+    if (alpha < 128) continue
+    const pixel: Rgb = [pixels[index], pixels[index + 1], pixels[index + 2]]
+    sum[0] += pixel[0]
+    sum[1] += pixel[1]
+    sum[2] += pixel[2]
+    count += 1
+    const score = saturation(pixel) * (0.35 + luminance(pixel))
+    if (score > accentScore) {
+      accentScore = score
+      accent = pixel
+    }
+  }
+  if (!count) throw new Error('Custom skin image has no opaque pixels')
+  const average: Rgb = [sum[0] / count, sum[1] / count, sum[2] / count]
+  const base: CustomSkinBase = luminance(average) > 0.52 ? 'light' : 'dark'
+  return {
+    palette: customSkinPalette(average, accent, base),
+    average: rgbToHex(average),
+    accent: rgbToHex(accent),
+    width: image.naturalWidth,
+    height: image.naturalHeight,
+  }
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.decoding = 'async'
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error('Custom skin image could not be loaded'))
+    image.src = src
+  })
+}

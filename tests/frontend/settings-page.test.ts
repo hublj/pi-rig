@@ -148,6 +148,7 @@ describe('settings field ownership', () => {
   it('assigns every AppSettings field to a focused section', () => {
     expect(SETTINGS_FIELD_SECTIONS).toEqual({
       theme: 'appearance',
+      customSkinPath: 'appearance',
       locale: 'appearance',
       interfaceFontScale: 'appearance',
       projectSortMode: 'general',

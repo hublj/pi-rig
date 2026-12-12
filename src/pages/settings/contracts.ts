@@ -7,6 +7,9 @@ export type SettingsUpdate = (patch: Partial<AppSettings>) => Promise<boolean | 
 export interface SettingsSectionProps {
   settings: AppSettings
   onUpdate: SettingsUpdate
+  /** Data URL used only for the Appearance preview; never persisted. */
+  customSkinPreview?: string
+  onChooseCustomSkin?(): Promise<void>
 }
 
 export interface SettingsMetaSectionProps extends SettingsSectionProps {
@@ -16,6 +19,7 @@ export interface SettingsMetaSectionProps extends SettingsSectionProps {
 
 export const SETTINGS_FIELD_SECTIONS = {
   theme: 'appearance',
+  customSkinPath: 'appearance',
   locale: 'appearance',
   interfaceFontScale: 'appearance',
   projectSortMode: 'general',

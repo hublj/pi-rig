@@ -1,6 +1,6 @@
 /* Inspector */
-.inspector { position: relative; z-index: 10; width: var(--inspector-width, clamp(420px, 46vw, 660px)); min-width: 340px; flex: 0 0 var(--inspector-width, clamp(420px, 46vw, 660px)); display: flex; flex-direction: column; background: var(--canvas); animation: panel-in 150ms ease-out; }
-.inspector__tabs { height: 42px; flex: 0 0 42px; display: flex; align-items: stretch; gap: 2px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--border); background: var(--canvas); }
+.inspector { position: relative; z-index: 10; width: var(--inspector-width, clamp(420px, 46vw, 660px)); min-width: 340px; flex: 0 0 var(--inspector-width, clamp(420px, 46vw, 660px)); display: flex; flex-direction: column; background: var(--region-inspector-bg, var(--canvas)); backdrop-filter: blur(var(--app-glass-blur, 0px)) saturate(1.04); animation: panel-in 150ms ease-out; }
+.inspector__tabs { height: 42px; flex: 0 0 42px; display: flex; align-items: stretch; gap: 2px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--border); background: transparent; }
 .inspector__tabs > button:not(.icon-button) { position: relative; min-width: 58px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; color: var(--text-secondary); background: transparent; font-size: 11.5px; }
 .inspector__tabs > button:not(.icon-button):hover { color: var(--text); }
 .inspector__tabs > button.is-active { color: var(--text); font-weight: 550; }

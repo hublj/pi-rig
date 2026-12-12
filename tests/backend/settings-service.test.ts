@@ -46,6 +46,7 @@ describe('SettingsService.update', () => {
     const service = makeService()
     const next = await service.update({
       theme: 'dark',
+      customSkinPath: '/opt/skin.jpg',
       locale: 'zh-CN',
       interfaceFontScale: 105,
       projectSortMode: 'alphabetical',
@@ -78,6 +79,7 @@ describe('SettingsService.update', () => {
     })
     expect(next).toMatchObject({
       theme: 'dark', locale: 'zh-CN', interfaceFontScale: 105, projectSortMode: 'alphabetical', sidebarOpen: false, inspectorOpen: true, showFileChangesPopup: false, checkoutStrategy: 'branch', keepRunningInBackground: true, launchAtLogin: true, terminalOpen: true,
+      customSkinPath: '/opt/skin.jpg',
       defaultInspectorTab: 'changes', browserHome: 'https://example.test/',
       browserAskForDownloads: false, terminalShell: '/bin/zsh', reduceMotion: true,
       showReasoningSummaries: false, showToolCalls: false, messageEnterAction: 'steer',
@@ -113,6 +115,7 @@ describe('SettingsService.update', () => {
     await expect(service.update({ nope: true })).rejects.toThrow(/not supported/)
     await expect(service.update('dark')).rejects.toThrow(/must be an object/)
     await expect(service.update({ theme: 'solarized' })).rejects.toThrow(/Invalid theme/)
+    await expect(service.update({ customSkinPath: 'relative.jpg' })).rejects.toThrow(/must be absolute/)
     await expect(service.update({ locale: 'fr' })).rejects.toThrow(/Invalid locale/)
     await expect(service.update({ interfaceFontScale: 111 })).rejects.toThrow(/Invalid interface font scale/)
     await expect(service.update({ projectSortMode: 'invalid' })).rejects.toThrow(/Invalid project sort mode/)

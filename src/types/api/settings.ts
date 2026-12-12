@@ -2,6 +2,14 @@ import type { CheckoutStrategy } from './git'
 import type { HarnessId } from './harness'
 export const THEME_MODES = ['system', 'light', 'dark'] as const
 export type ThemeMode = (typeof THEME_MODES)[number]
+/** One image chosen for the custom skin. The data URL is renderer-only and is never persisted in settings. */
+export interface CustomSkinImage {
+  path: string
+  name: string
+  dataUrl: string
+  width: number
+  height: number
+}
 export type WorkspaceView = 'session' | 'projects' | 'activity' | 'scheduled' | 'plugins' | 'settings'
 export const INSPECTOR_TABS = ['summary', 'changes', 'browser', 'files'] as const
 export type InspectorTab = (typeof INSPECTOR_TABS)[number]
@@ -34,6 +42,8 @@ export const PROJECT_SORT_MODES = ['recent', 'alphabetical'] as const
 export type ProjectSortMode = typeof PROJECT_SORT_MODES[number]
 export interface AppSettings {
   theme: ThemeMode
+  /** Absolute image path for the custom skin; blank keeps the native theme. */
+  customSkinPath: string
   locale: LocalePreference
   /** Bounded interface text scale; 110 is the designed default. */
   interfaceFontScale: InterfaceFontScale

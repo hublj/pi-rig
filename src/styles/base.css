@@ -78,6 +78,12 @@
      derives from --canvas, so a theme that makes --canvas translucent (plus a
      --app-glass-blur) carries through the transcript without touching it. */
   --app-glass-blur: 0px;
+  --app-shell-bg: var(--canvas);
+  --region-sidebar-bg: var(--sidebar);
+  --region-main-bg: var(--canvas);
+  --region-inspector-bg: var(--canvas);
+  --region-titlebar-bg: var(--canvas);
+  --app-skin-scrim: transparent;
   --panel-surface: var(--surface-raised);
   --step-surface: color-mix(in srgb, var(--surface-raised) 86%, var(--surface-subtle));
   --step-surface-active: var(--surface-raised);

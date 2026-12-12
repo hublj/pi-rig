@@ -134,6 +134,8 @@ export function useAppSettings({ bridge, reportError }: UseAppSettingsOptions) {
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const applyTheme = (theme: 'light' | 'dark') => {
+      // A custom skin owns the palette and title bar until it is removed.
+      if (document.documentElement.dataset.skin === 'custom') return
       document.documentElement.dataset.theme = theme
       void bridge?.app?.setTitleBarTheme?.(theme)?.catch(() => undefined)
     }

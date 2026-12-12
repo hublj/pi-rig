@@ -1,4 +1,4 @@
-import { Check, Laptop, Moon, Sun } from 'lucide-react'
+import { Check, ImagePlus, Laptop, Moon, Sun, Trash2 } from 'lucide-react'
 import type { KeyboardEvent } from 'react'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import { LOCALE_PREFERENCES, type InterfaceFontScale, type LocalePreference, type ThemeMode } from '@/types/api'
@@ -39,8 +39,9 @@ function nextScaleIndex(key: string, current: number, count: number): number | n
   return null
 }
 
-export function AppearanceSettings({ settings, onUpdate }: SettingsSectionProps) {
+export function AppearanceSettings({ settings, onUpdate, customSkinPreview, onChooseCustomSkin }: SettingsSectionProps) {
   const { t } = useI18n()
+  const customSkinName = settings.customSkinPath.split(/[\\/]/).pop() ?? ''
   const selectedScale = Math.max(0, fontScales.findIndex((option) => option.value === settings.interfaceFontScale))
   const onScaleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const next = nextScaleIndex(event.key, selectedScale, fontScales.length)
@@ -55,6 +56,7 @@ export function AppearanceSettings({ settings, onUpdate }: SettingsSectionProps)
       <header><h1>{t('appearance.title')}</h1><p>{t('appearance.description')}</p></header>
       <section className="settings-group">
         <h2>{t('appearance.theme.title')}</h2>
+        <p className="settings-group__description">{settings.customSkinPath ? t('appearance.theme.skinActive') : t('appearance.theme.fallback')}</p>
         <div className="theme-options">
           {themes.map((item) => {
             const Icon = item.icon
@@ -64,6 +66,28 @@ export function AppearanceSettings({ settings, onUpdate }: SettingsSectionProps)
               </button>
             )
           })}
+        </div>
+      </section>
+      <section className="settings-group">
+        <h2>{t('appearance.skin.title')}</h2>
+        <p className="settings-group__description">{t('appearance.skin.description')}</p>
+        <div className="skin-picker">
+          <div
+            className={`skin-picker__preview${customSkinPreview ? ' has-image' : ''}`}
+            style={customSkinPreview ? { backgroundImage: `url("${customSkinPreview}")` } : undefined}
+          >
+            {customSkinPreview ? null : <ImagePlus size={19} />}
+          </div>
+          <div className="skin-picker__copy">
+            <strong>{settings.customSkinPath ? customSkinName : t('appearance.skin.empty')}</strong>
+            <small>{settings.customSkinPath ? t('appearance.skin.active') : t('appearance.skin.idle')}</small>
+          </div>
+          <div className="skin-picker__actions">
+            <button type="button" className="button" disabled={!onChooseCustomSkin} onClick={() => { void onChooseCustomSkin?.() }}>
+              <ImagePlus size={14} />{settings.customSkinPath ? t('appearance.skin.change') : t('appearance.skin.choose')}
+            </button>
+            {settings.customSkinPath ? <button type="button" className="button button--quiet" onClick={() => { void onUpdate({ customSkinPath: '' }) }}><Trash2 size={14} />{t('appearance.skin.remove')}</button> : null}
+          </div>
         </div>
       </section>
       <section className="settings-group">

@@ -27,6 +27,11 @@ export class SettingsService {
         if (!isOneOf(THEME_MODES, value)) throw new TypeError('Invalid theme')
         return value
       },
+      customSkinPath: (value) => {
+        const path = requireString(value, 'customSkinPath', { max: 4_096, trim: true })
+        if (path && !isAbsolute(path)) throw new TypeError('customSkinPath must be absolute')
+        return path
+      },
       locale: (value) => {
         // Derived from the same tuple the renderer's language picker is built
         // from: a locale the picker can offer can never be rejected here.

@@ -16,6 +16,7 @@
 - [Capability integration contracts](capability-integrations.md)
 - [Session collaboration](session-collaboration.md)
 - [OpenAI-compatible provider setup](openai-compatible-providers.md)
+- [Appearance, semantic tokens, and custom skins](appearance.md)
 
 ## Changes
 

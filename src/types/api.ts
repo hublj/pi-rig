@@ -3,7 +3,7 @@ import type { AgentRpcCommand } from './agent-command'
 import type { HarnessId, HarnessStatus } from './api/harness'
 import type { PrimeModelDescriptor, PrimeThinkingLevel, PrimeModelCatalog, ProviderAuthEvent } from './api/models'
 import type { CustomModelProbeRequest, CustomModelProbeResult, CustomProvidersSnapshot, CustomProviderSaveInput } from './api/custom-providers'
-import type { AppSettings, ThemeMode, AgentShellCandidate } from './api/settings'
+import type { AppSettings, ThemeMode, AgentShellCandidate, CustomSkinImage } from './api/settings'
 import type { ProjectRecord, ProjectFileListing, ProjectScripts } from './api/projects'
 import type { CheckoutCatalog, CheckoutAction, CheckoutChangeResult, GitStatus, GitDiff, GitCommitLog, GitStashEntry, GitTag, GitRemote, LocalGitBranch } from './api/git'
 import type { SessionRecord, TranscriptMessage, PromptDeliveryIntent, SessionChangeEvent } from './api/sessions'
@@ -13,6 +13,7 @@ import type { AgentBrowserState, AgentBrowserPointerEvent, AgentBrowserActivityE
 import type { AutomationScheduleRecord, ScheduleTiming, SchedulePreview, ScheduleInput, SchedulePatch, ScheduleRunRecord, ScheduleChangeEvent } from './api/schedules'
 import type { ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
 export type { ChildSession, ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
+export type { CustomSkinImage } from './api/settings'
 export type {
   CustomModelEntry,
   CustomModelProbeRequest,
@@ -208,7 +209,7 @@ export interface PiRigApi {
     setSkillEnabled(path: string, enabled: boolean, harness?: HarnessId): Promise<ProcessOutcome>
     removeSkill(path: string, harness?: HarnessId): Promise<ProcessOutcome>
   }
-  settings: { get(): Promise<AppSettings>; update(patch: Partial<AppSettings>): Promise<AppSettings>; agentShells(): Promise<AgentShellCandidate[]>; resetBrowserData(): Promise<boolean> }
+  settings: { get(): Promise<AppSettings>; update(patch: Partial<AppSettings>): Promise<AppSettings>; agentShells(): Promise<AgentShellCandidate[]>; resetBrowserData(): Promise<boolean>; chooseCustomSkin(): Promise<CustomSkinImage | null>; readCustomSkin(): Promise<CustomSkinImage | null>; onCustomSkinChanged(callback: () => void): () => void }
   browser: {
     state(): Promise<AgentBrowserState>
     attachTab(tabId: string, webContentsId: number): Promise<boolean>

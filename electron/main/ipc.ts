@@ -1,4 +1,4 @@
-import { ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { BrowserWindow, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import { APPLICATION_MENU_NAMES, HARNESS_IDS, THEME_MODES, type ApplicationMenuName, type AppMeta, type AppSettings, type HarnessId, type SessionChangeEvent, type ThemeMode } from '../../src/types/api'
 import type { AgentRpcManager } from './agent-rpc'
 import { assertRendererCommand } from './agent-rpc/command-schema'
@@ -20,6 +20,7 @@ import type { AgentBrowserService } from './browser/agent-service'
 import { createKeyedMutex } from './lib/async'
 import { appLogFile, logEvent } from './lib/app-log'
 import { deleteCustomProvider, probeCustomModels, readCustomProviders, saveCustomProvider } from './custom-providers'
+import { chooseCustomSkin, isApprovedCustomSkinPath, readCustomSkinFile } from './custom-skin'
 import type { CustomModelProbeRequest, CustomProviderSaveInput } from '../../src/types/api/custom-providers'
 import { boundedErrorMessage, firstAccepted, isOneOf, requireBoolean, requireExistingPath, requireRecord, requireString, requireWebUrl } from './validation'
 
@@ -459,6 +460,21 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
   handle('plugins:remove-skill', (_event, path, harness) => pluginsFor(requireHarness(harness)).removeSkill(path))
 
   handle('settings:get', () => services.settings.get())
+  handle('settings:choose-custom-skin', (event) => chooseCustomSkin(BrowserWindow.fromWebContents(event.sender)))
+  handle('settings:custom-skin', async () => {
+    const path = services.settings.get().customSkinPath
+    if (!path) return null
+    if (!isApprovedCustomSkinPath(path)) {
+      logEvent('settings', 'custom skin path rejected', { path })
+      return null
+    }
+    try {
+      return await readCustomSkinFile(path)
+    } catch (error) {
+      logEvent('settings', 'custom skin unavailable', { path, error: boundedErrorMessage(error) })
+      return null
+    }
+  })
   handle('settings:agent-shells', () => detectAgentShells(DEFAULT_AGENT_SHELL_DEPS))
   const settingsTransitions = createKeyedMutex<'settings'>()
   const reconcileSettings = async (previous: AppSettings, settings: AppSettings): Promise<void> => {

@@ -39,6 +39,9 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
     : defaults.lastSelectedModels
   return {
     theme: isOneOf(THEME_MODES, value.theme) ? value.theme : defaults.theme,
+    customSkinPath: typeof value.customSkinPath === 'string' && value.customSkinPath.length <= 4_096 && (!value.customSkinPath || isAbsolute(value.customSkinPath))
+      ? value.customSkinPath
+      : defaults.customSkinPath,
     // Derived from the shared tuple so a locale the renderer can select is never
     // rewritten to the default when the state file is read back.
     locale: isOneOf(LOCALE_PREFERENCES, value.locale) ? value.locale : defaults.locale,

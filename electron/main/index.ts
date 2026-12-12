@@ -13,6 +13,7 @@ import { installApplicationMenu } from './application-menu'
 import { MainWindowController, popupApplicationMenu, setTitleBarTheme } from './main-window'
 import { MacBackgroundController, shouldStartInBackground } from './background'
 import { BrowserDownloadGuard } from './browser-downloads'
+import { approveCustomSkinPath, isApprovedCustomSkinPath, watchCustomSkin } from './custom-skin'
 import { registerRendererProtocol, resolveRendererUrl, RENDERER_CONTENT_SECURITY_POLICY } from './renderer-security'
 import { installCrashGuards, writeCrashLog } from './crash-guard'
 import { CuaDriverService } from './cua-driver'
@@ -326,9 +327,29 @@ const gitAdvanced = new GitAdvancedService(git)
       if (previous.agentShellPath !== next.agentShellPath) {
         syncAgentShell(next, true)
       }
+      if (previous.customSkinPath !== next.customSkinPath) {
+        syncCustomSkinWatch(next.customSkinPath)
+      }
     },
   )
   syncAgentShell(stateStore.getSettings(), false)
+  let stopCustomSkinWatch: (() => void) | null = null
+  function syncCustomSkinWatch(path: string): void {
+    stopCustomSkinWatch?.()
+    stopCustomSkinWatch = path && isApprovedCustomSkinPath(path)
+      ? watchCustomSkin(path, () => {
+          for (const window of BrowserWindow.getAllWindows()) {
+            if (!window.isDestroyed()) window.webContents.send('settings:custom-skin-changed')
+          }
+        })
+      : null
+  }
+  approveCustomSkinPath(settings.get().customSkinPath)
+  syncCustomSkinWatch(settings.get().customSkinPath)
+  app.on('before-quit', () => {
+    stopCustomSkinWatch?.()
+    stopCustomSkinWatch = null
+  })
   const cuaDriver = new CuaDriverService()
   // The disabled-by-default integration probes PATH and may spawn a version
   // command. Defer that work until it is enabled or its settings UI is opened.
