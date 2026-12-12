@@ -3,6 +3,7 @@ import { APPLICATION_MENU_NAMES, HARNESS_IDS, THEME_MODES, type ApplicationMenuN
 import type { AgentRpcManager } from './agent-rpc'
 import { assertRendererCommand } from './agent-rpc/command-schema'
 import type { GitService } from './git'
+import type { GitAdvancedService } from './git-advanced'
 import type { CuaDriverService } from './cua-driver'
 import { HARNESS_VISIBILITY_KEYS, harnessVisibility, withModelVisibility } from './model-visibility'
 import type { ModelCatalogProvider } from './model-catalog'
@@ -30,6 +31,7 @@ interface Services {
   checkouts: Record<HarnessId, CheckoutService>
   terminals: TerminalService
   git: GitService
+  gitAdvanced: GitAdvancedService
   settings: SettingsService
   updates: UpdateService
   cuaDriver: CuaDriverService
@@ -427,6 +429,24 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
   handle('git:log', (_event, cwd) => services.git.log(cwd))
   handle('git:show-commit', (_event, cwd, hash) => services.git.showCommit(cwd, hash))
   handle('git:delete-branch', (_event, cwd, branch) => services.git.deleteBranch(cwd, branch))
+  handle('git:branches', (_event, cwd) => services.gitAdvanced.branches(cwd))
+  handle('git:create-branch', (_event, cwd, branch) => services.gitAdvanced.createBranch(cwd, branch))
+  handle('git:switch-branch', (_event, cwd, branch) => services.gitAdvanced.switchBranch(cwd, branch))
+  handle('git:merge-branch', (_event, cwd, branch) => services.gitAdvanced.mergeBranch(cwd, branch))
+  handle('git:abort-merge', (_event, cwd) => services.gitAdvanced.abortMerge(cwd))
+  handle('git:stash-list', (_event, cwd) => services.gitAdvanced.stashList(cwd))
+  handle('git:stash-save', (_event, cwd, message) => services.gitAdvanced.stashSave(cwd, message))
+  handle('git:stash-apply', (_event, cwd, index) => services.gitAdvanced.stashApply(cwd, index))
+  handle('git:stash-pop', (_event, cwd, index) => services.gitAdvanced.stashPop(cwd, index))
+  handle('git:stash-drop', (_event, cwd, index) => services.gitAdvanced.stashDrop(cwd, index))
+  handle('git:tags', (_event, cwd) => services.gitAdvanced.tags(cwd))
+  handle('git:create-tag', (_event, cwd, name, message) => services.gitAdvanced.createTag(cwd, name, message))
+  handle('git:delete-tag', (_event, cwd, name) => services.gitAdvanced.deleteTag(cwd, name))
+  handle('git:remotes', (_event, cwd) => services.gitAdvanced.remotes(cwd))
+  handle('git:add-remote', (_event, cwd, name, url) => services.gitAdvanced.addRemote(cwd, name, url))
+  handle('git:remove-remote', (_event, cwd, name) => services.gitAdvanced.removeRemote(cwd, name))
+  handle('git:amend-commit', (_event, cwd, message) => services.gitAdvanced.amendCommit(cwd, message))
+  handle('git:stage-patch', (_event, cwd, patch, reverse) => services.gitAdvanced.stagePatch(cwd, patch, reverse))
 
   handle('plugins:list', (_event, projectPath, harness) => pluginsFor(requireHarness(harness)).list(projectPath))
   handle('plugins:install', (_event, source, harness) => pluginsFor(requireHarness(harness)).install(source))

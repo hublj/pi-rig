@@ -68,7 +68,8 @@ function parseBranch(header: string, status: GitStatus): void {
 function addStatusChange(status: GitStatus, path: string, code: string, staged: boolean, stats: Map<string, Numstat>): boolean {
   if (status.files.length >= GIT_STATUS_ENTRY_LIMIT) { status.truncated = true; return false }
   const values = stats.get(path) ?? { additions: 0, deletions: 0 }
-  const change: GitFileChange = { path, status: code.trim() || code, staged, ...values }
+  const conflicted = code.includes('U') || code === 'AA' || code === 'DD'
+  const change: GitFileChange = { path, status: code.trim() || code, staged, ...values, ...(conflicted ? { conflicted } : {}) }
   status.files.push(change)
   return true
 }

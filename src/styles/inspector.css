@@ -201,3 +201,37 @@
 .git-history__list small { grid-column: 2; color: var(--text-tertiary); font-size: 10px; }
 .git-history__empty { padding: 10px; color: var(--text-tertiary); font-size: 12px; }
 .git-history__diff { min-height: 0; }
+
+/* Git tools, conflicts, and amend */
+.changes-conflict { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 8px 10px 0; padding: 8px 9px; border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border)); border-radius: 7px; color: var(--danger); background: var(--danger-soft); font-size: 11px; line-height: 1.4; }
+.changes-conflict > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 100%; }
+.changes-conflict strong { font-size: 11.5px; }
+.changes-conflict span { color: var(--text-secondary); }
+.changes-conflict .button { flex: 0 0 auto; margin-left: 0; }
+.diff-line--hunk > button { color: var(--text-tertiary); background: var(--surface-raised); border: 1px solid var(--border); border-radius: 4px; width: 15px; height: 15px; align-self: center; }
+.diff-line--hunk > button:hover:not(:disabled) { color: var(--text-primary); border-color: var(--text-tertiary); }
+.diff-line--hunk > button:disabled { opacity: .35; }
+.git-tools-modal { width: min(900px, 94vw); }
+.git-tools__tabs { display: flex; gap: 4px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.git-tools__tabs button { display: flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; color: var(--text-secondary); background: transparent; font-size: 11.5px; }
+.git-tools__tabs button:hover:not(:disabled) { background: var(--surface-subtle); }
+.git-tools__tabs button.is-active { color: var(--text-primary); border-color: var(--border); background: var(--surface-raised); font-weight: 550; }
+.git-tools__pane { display: flex; flex-direction: column; gap: 9px; min-height: 340px; }
+.git-tools__create { display: flex; gap: 6px; align-items: center; }
+.git-tools__create input { flex: 1 1 160px; min-width: 0; min-height: 30px; padding: 0 9px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); background: var(--surface-raised); font-size: 11.5px; }
+.git-tools__create .button { flex: 0 0 auto; }
+.git-tools__list { display: flex; flex-direction: column; gap: 4px; min-height: 0; max-height: min(54vh, 480px); overflow: auto; padding-right: 4px; }
+.git-tools__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-raised); }
+.git-tools__row.is-current { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); background: var(--surface-subtle); }
+.git-tools__identity { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.git-tools__identity strong { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 11.5px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git-tools__identity small, .git-tools__identity span { color: var(--text-tertiary); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git-tools__identity code { color: var(--text-secondary); font-size: 10.5px; }
+.git-tools__actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex: 0 0 auto; flex-wrap: wrap; }
+.git-tools__badge { align-self: flex-start; padding: 1px 6px; border-radius: 999px; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); font-size: 9.5px; font-weight: 550; }
+.git-tools__empty { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 90px; margin: 0; color: var(--text-tertiary); font-size: 11.5px; }
+.git-amend-toggle { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 2px; padding: 8px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-subtle); }
+.git-amend-toggle input { margin-top: 2px; }
+.git-amend-toggle > span { display: flex; flex-direction: column; gap: 2px; }
+.git-amend-toggle strong { font-size: 11.5px; font-weight: 550; }
+.git-amend-toggle small { color: var(--text-tertiary); font-size: 10.5px; line-height: 1.4; }

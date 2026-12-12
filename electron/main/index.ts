@@ -17,6 +17,7 @@ import { registerRendererProtocol, resolveRendererUrl, RENDERER_CONTENT_SECURITY
 import { installCrashGuards, writeCrashLog } from './crash-guard'
 import { CuaDriverService } from './cua-driver'
 import { GitService } from './git'
+import { GitAdvancedService } from './git-advanced'
 import { harnessVisibility } from './model-visibility'
 import { CheckoutService } from './checkouts'
 import { registerIpc, type IpcRegistration } from './ipc'
@@ -230,6 +231,7 @@ async function bootstrap(): Promise<void> {
   const requireEitherSessionPath = (path: string): Promise<string> =>
     firstAccepted([ompSessions, piSessions].map((service) => () => service.requireSessionPath(path)))
   const git = new GitService(authorizeEitherCwd, authorizeEitherReadOnlyCwd)
+const gitAdvanced = new GitAdvancedService(git)
 
   const visibility = (harness: HarnessId) => harnessVisibility(stateStore.getSettings(), harness)
   const ompDisabledProviders = () => visibility('omp').disabledProviders
@@ -507,7 +509,7 @@ async function bootstrap(): Promise<void> {
   }
   trustedRendererUrl = resolveRendererUrl({ isPackaged: app.isPackaged, rendererRoot: resolve(__dirname, '../renderer'), developmentUrl: process.env.ELECTRON_RENDERER_URL })
   ipc = registerIpc({
-    meta, refreshHarnesses, checkouts, terminals, git, settings, updates, cuaDriver, schedules, browser: browserService,
+    meta, refreshHarnesses, checkouts, terminals, git, gitAdvanced, settings, updates, cuaDriver, schedules, browser: browserService,
     popupApplicationMenu, setTitleBarTheme,
     omp: { projects: ompProjects, sessions: ompSessions, agents: ompManager, catalog: ompCatalog, plugins: ompPlugins },
     pi: { projects: piProjects, sessions: piSessions, agents: piManager, catalog: piCatalog, plugins: piPlugins },

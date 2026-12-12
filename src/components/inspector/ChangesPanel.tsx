@@ -1,10 +1,12 @@
-import { ArrowDownToLine, CloudDownload, Download, File, FileCode2, GitBranch, History, LoaderCircle, RefreshCw, Sparkles, Undo2, Upload } from 'lucide-react'
-import { memo, useEffect, useRef, useState } from 'react'
+import { AlertTriangle, ArrowDownToLine, CloudDownload, Download, File, FileCode2, GitBranch, History, LoaderCircle, RefreshCw, Settings2, Sparkles, Undo2, Upload } from 'lucide-react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { errorMessage } from '@/lib/errors'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import type { GitCommit, GitStatus, ProcessOutcome } from '@/types/api'
 import { boundLines } from '@/lib/render-bounds'
+import { splitDiffHunks } from '@/lib/diff-hunks'
 import { EmptyState, IconButton, Modal, Segmented } from '../ui'
+import { GitToolsModal } from './GitToolsModal'
 
 const MAX_RENDERED_DIFF_CHARACTERS = 2 * 1024 * 1024
 const MAX_RENDERED_DIFF_LINES = 4_000
@@ -39,11 +41,21 @@ function generateCommitSummary(files: GitStatus['files']): string {
   return `${verb} ${description}`
 }
 
-const DiffView = memo(function DiffView({ text }: { text: string }) {
+const DiffView = memo(function DiffView({ text, onHunk, hunkLabel, hunkDisabled }: { text: string; onHunk?(patch: string): void; hunkLabel?: string; hunkDisabled?: boolean }) {
   const { t } = useI18n()
+  const hunks = useMemo(() => splitDiffHunks(text), [text])
   if (!text) return <div className="diff-placeholder"><FileCode2 size={22} /><span>{t('inspector.changes.selectFile')}</span></div>
   const { lines, truncated } = boundLines(text, MAX_RENDERED_DIFF_CHARACTERS, MAX_RENDERED_DIFF_LINES)
-  return <pre className="diff-view">{lines.map((line, index) => <span key={index} className={line.startsWith('+') && !line.startsWith('+++') ? 'diff-line diff-line--add' : line.startsWith('-') && !line.startsWith('---') ? 'diff-line diff-line--remove' : line.startsWith('@@') ? 'diff-line diff-line--hunk' : 'diff-line'}><i>{index + 1}</i><code>{line || ' '}</code></span>)}{truncated ? <span className="diff-line diff-line--truncated"><i>…</i><code>{t('inspector.changes.truncated')}</code></span> : null}</pre>
+  const hunkAtLine = new Map(hunks.map((hunk, index) => [hunk.line, index]))
+  return <pre className="diff-view">{lines.map((line, index) => {
+    const hunkIndex = hunkAtLine.get(index)
+    const stageable = hunkIndex !== undefined && onHunk
+    return <span key={index} className={line.startsWith('+') && !line.startsWith('+++') ? 'diff-line diff-line--add' : line.startsWith('-') && !line.startsWith('---') ? 'diff-line diff-line--remove' : line.startsWith('@@') ? 'diff-line diff-line--hunk' : 'diff-line'}>
+      <i>{index + 1}</i>
+      {stageable ? <button type="button" className="diff-hunk-action" title={hunkLabel} disabled={hunkDisabled} onClick={() => onHunk(hunks[hunkIndex].patch)}><ArrowDownToLine size={11} /></button> : <span aria-hidden="true" />}
+      <code>{line || ' '}</code>
+    </span>
+  })}{truncated ? <span className="diff-line diff-line--truncated"><i>…</i><span aria-hidden="true" /><code>{t('inspector.changes.truncated')}</code></span> : null}</pre>
 })
 
 export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRefreshGit }: { cwd?: string; git: GitStatus; readOnly?: boolean; onGrantProject?(): Promise<void> | void; onRefreshGit(): Promise<void> | void }) {
@@ -55,6 +67,8 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
   const [loading, setLoading] = useState(false)
   const [commitOpen, setCommitOpen] = useState(false)
   const [commitMessage, setCommitMessage] = useState('')
+  const [amend, setAmend] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(false)
   const [confirmUndo, setConfirmUndo] = useState<string | null>(null)
   const [remoteBusy, setRemoteBusy] = useState<'fetch' | 'pull' | 'push' | null>(null)
   const [remoteResult, setRemoteResult] = useState<{ ok: boolean; text: string } | null>(null)
@@ -69,6 +83,7 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
   const [mutating, setMutating] = useState(false)
   const visibleFiles = git.files.filter((file) => scope === 'staged' ? file.staged : !file.staged)
   const activeSelectedPath = visibleFiles.some((file) => file.path === selectedPath) ? selectedPath : undefined
+  const conflicted = [...new Map(git.files.filter((file) => file.conflicted).map((file) => [file.path, file])).values()]
 
   useEffect(() => {
     if (!visibleFiles.some((file) => file.path === selectedPath)) setSelectedPath(visibleFiles[0]?.path)
@@ -118,9 +133,52 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
     }
   }
 
+  const stageHunk = async (patch: string) => {
+    if (readOnly || mutationPendingRef.current || !cwd || !window.pirig) return
+    mutationPendingRef.current = true
+    setMutating(true)
+    setActionError('')
+    try {
+      const result = await window.pirig.git.stagePatch(cwd, patch, scope === 'staged')
+      if (!result.ok) throw new Error(result.output || t('inspector.changes.hunk.failed'))
+      await onRefreshGit()
+    } catch (error) {
+      setActionError(errorMessage(error))
+    } finally {
+      mutationPendingRef.current = false
+      setMutating(false)
+    }
+  }
+
+  const abortMerge = async () => {
+    if (readOnly || mutationPendingRef.current || !cwd || !window.pirig) return
+    mutationPendingRef.current = true
+    setMutating(true)
+    setActionError('')
+    try {
+      const result = await window.pirig.git.abortMerge(cwd)
+      if (!result.ok) throw new Error(result.output || t('inspector.changes.tools.failed'))
+      await onRefreshGit()
+    } catch (error) {
+      setActionError(errorMessage(error))
+    } finally {
+      mutationPendingRef.current = false
+      setMutating(false)
+    }
+  }
+
   const fillCommitSummary = () => {
     setActionError('')
     setCommitMessage(generateCommitSummary(git.files))
+  }
+
+  const toggleAmend = async (checked: boolean) => {
+    setAmend(checked)
+    if (!checked || commitMessage.trim() || !cwd || !window.pirig) return
+    try {
+      const latest = (await window.pirig.git.log(cwd)).commits[0]
+      if (latest) setCommitMessage(latest.subject)
+    } catch { /* the user can still type a message */ }
   }
 
   const commit = async () => {
@@ -129,9 +187,11 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
     setMutating(true)
     setActionError('')
     try {
-      const result = await window.pirig.git.commit(cwd, commitMessage.trim())
+      const result = amend
+        ? await window.pirig.git.amendCommit(cwd, commitMessage.trim())
+        : await window.pirig.git.commit(cwd, commitMessage.trim())
       if (!result.ok) throw new Error(result.output || t('inspector.changes.commitFailed'))
-      setCommitOpen(false); setCommitMessage(''); await onRefreshGit()
+      setCommitOpen(false); setCommitMessage(''); setAmend(false); await onRefreshGit()
     } catch (error) { setActionError(errorMessage(error)) } finally {
       mutationPendingRef.current = false
       setMutating(false)
@@ -190,9 +250,11 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
           <IconButton label={t('inspector.changes.pull')} disabled={readOnly || remoteBusy !== null} onClick={() => void runRemote('pull')}>{remoteBusy === 'pull' ? <LoaderCircle className="spin" size={14} /> : <Download size={14} />}</IconButton>
           <IconButton label={t('inspector.changes.push')} disabled={readOnly || remoteBusy !== null} onClick={() => void runRemote('push')}>{remoteBusy === 'push' ? <LoaderCircle className="spin" size={14} /> : <Upload size={14} />}</IconButton>
           <IconButton label={t('inspector.changes.history')} onClick={() => void openHistory()}><History size={14} /></IconButton>
+          <IconButton label={t('inspector.changes.tools')} onClick={() => setToolsOpen(true)}><Settings2 size={14} /></IconButton>
           <IconButton label={t('inspector.changes.refresh')} onClick={() => void onRefreshGit()}><RefreshCw size={14} /></IconButton>
         </div>
       </div>
+      {conflicted.length ? <div className="changes-conflict" role="alert"><AlertTriangle size={15} /><div><strong>{t('inspector.changes.conflict.title', { count: conflicted.length })}</strong><span>{t('inspector.changes.conflict.body')}</span></div><button type="button" className="button button--compact button--danger" disabled={readOnly || mutating} onClick={() => void abortMerge()}>{t('inspector.changes.conflict.abort')}</button></div> : null}
       {remoteResult ? <p className={remoteResult.ok ? 'changes-note' : 'changes-error'} role="status">{remoteResult.text}</p> : null}
       {readOnly ? <div className="changes-read-only" role="note"><span>{t('inspector.changes.readOnly')}</span>{onGrantProject ? <button type="button" className="button button--compact" onClick={() => void onGrantProject()}>{t('inspector.changes.addProject')}</button> : null}</div> : null}
       <div className="changes-scopes"><Segmented value={scope} label={t('inspector.changes.diffScope')} options={[{ value: 'unstaged', label: t(DIFF_SCOPE_LABEL_KEYS.unstaged) }, { value: 'staged', label: t(DIFF_SCOPE_LABEL_KEYS.staged) }]} onChange={(value) => { setActionError(''); setScope(value as 'unstaged' | 'staged') }} /><button type="button" className="button button--compact" disabled={readOnly || mutating || !git.files.some((file) => file.staged)} onClick={() => setCommitOpen(true)}>{t('inspector.changes.commit')}</button></div>
@@ -205,10 +267,10 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
         </div>
         <div className="diff-pane scroll-area">
           {selectedPath ? <div className="diff-header"><div><FileCode2 size={13} /><span>{selectedPath}</span></div><div>{scope === 'unstaged' ? <button type="button" disabled={readOnly || mutating} onClick={() => void mutate('stage', [selectedPath])}><ArrowDownToLine size={12} /> {t('inspector.changes.stage')}</button> : <button type="button" disabled={readOnly || mutating} onClick={() => void mutate('unstage', [selectedPath])}><Undo2 size={12} /> {t('inspector.changes.unstage')}</button>}<button type="button" className="danger-action" disabled={readOnly || mutating} onClick={() => setConfirmUndo(selectedPath)}><Undo2 size={12} /> {t('inspector.changes.undoChanges')}</button></div></div> : null}
-          {loading ? <div className="diff-loading"><LoaderCircle className="spin" size={15} /> {t('inspector.changes.loadingDiff')}</div> : <DiffView text={diff} />}
+          {loading ? <div className="diff-loading"><LoaderCircle className="spin" size={15} /> {t('inspector.changes.loadingDiff')}</div> : <DiffView text={diff} onHunk={(patch) => void stageHunk(patch)} hunkLabel={t(scope === 'staged' ? 'inspector.changes.hunk.unstage' : 'inspector.changes.hunk.stage')} hunkDisabled={readOnly || mutating || Boolean(selectedPath && conflicted.some((file) => file.path === selectedPath))} />}
         </div>
       </div>
-      {commitOpen ? <Modal title={t('inspector.changes.commitModal.title')} onClose={() => setCommitOpen(false)} footer={<><button className="button" type="button" onClick={() => setCommitOpen(false)}>{t('common.cancel')}</button><button className="button button--primary" type="button" disabled={readOnly || mutating || !commitMessage.trim()} onClick={() => void commit()}>{t('inspector.changes.commitAction')}</button></>}><label className="field"><span>{t('inspector.changes.commitMessage')}</span><div className="commit-message-input"><input autoFocus value={commitMessage} onChange={(event) => setCommitMessage(event.target.value)} placeholder={t('inspector.changes.commitPlaceholder')} /><button type="button" className="button button--compact" onClick={fillCommitSummary} title={t('inspector.changes.generateSummaryTitle')}><Sparkles size={13} /> {t('inspector.changes.generateSummary')}</button></div></label><p className="muted-copy">{renderWithCode(t('inspector.changes.commitNote'), 'branch', git.branch ?? '')}</p></Modal> : null}
+      {commitOpen ? <Modal title={t('inspector.changes.commitModal.title')} onClose={() => { setCommitOpen(false); setAmend(false) }} footer={<><button className="button" type="button" onClick={() => { setCommitOpen(false); setAmend(false) }}>{t('common.cancel')}</button><button className="button button--primary" type="button" disabled={readOnly || mutating || !commitMessage.trim()} onClick={() => void commit()}>{amend ? t('inspector.changes.amendAction') : t('inspector.changes.commitAction')}</button></>}><label className="field"><span>{t('inspector.changes.commitMessage')}</span><div className="commit-message-input"><input autoFocus value={commitMessage} onChange={(event) => setCommitMessage(event.target.value)} placeholder={t('inspector.changes.commitPlaceholder')} /><button type="button" className="button button--compact" onClick={fillCommitSummary} title={t('inspector.changes.generateSummaryTitle')}><Sparkles size={13} /> {t('inspector.changes.generateSummary')}</button></div></label><label className="git-amend-toggle"><input type="checkbox" checked={amend} disabled={readOnly || mutating} onChange={(event) => void toggleAmend(event.target.checked)} /><span><strong>{t('inspector.changes.commitModal.amend')}</strong><small>{t('inspector.changes.commitModal.amendHint')}</small></span></label><p className="muted-copy">{renderWithCode(t('inspector.changes.commitNote'), 'branch', git.branch ?? '')}</p></Modal> : null}
       {confirmUndo ? <Modal title={t('inspector.changes.undoModal.title')} onClose={() => setConfirmUndo(null)} footer={<><button className="button" type="button" onClick={() => setConfirmUndo(null)}>{t('common.cancel')}</button><button className="button button--danger" type="button" disabled={readOnly || mutating} onClick={() => { const path = confirmUndo; void mutate('restore', [path]).then((ok) => { if (ok) setConfirmUndo(null) }) }}>{t('inspector.changes.undoChanges')}</button></>}><p>{renderWithCode(t('inspector.changes.undoBody'), 'path', confirmUndo)}</p></Modal> : null}
       {historyOpen ? <Modal title={t('inspector.changes.history.title')} onClose={() => setHistoryOpen(false)} className="git-history-modal" footer={<button className="button" type="button" onClick={() => setHistoryOpen(false)}>{t('common.close')}</button>}>
         {historyError ? <p className="changes-error" role="alert">{historyError}</p> : null}
@@ -227,6 +289,7 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
           </div>
         </div>
       </Modal> : null}
+      {toolsOpen ? <GitToolsModal cwd={cwd} readOnly={readOnly} onClose={() => setToolsOpen(false)} onRefreshGit={onRefreshGit} /> : null}
     </div>
   )
 }

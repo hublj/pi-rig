@@ -40,9 +40,10 @@ function hardenedGitArgs(args: readonly string[], extraConfig: readonly string[]
   return [...result, ...args]
 }
 
-async function runGit(cwd: string, args: readonly string[], options: { timeoutMs: number; maxBytes: number; input?: string }, extraConfig: readonly string[] = []): Promise<ProcessResult> {
+export async function runGit(cwd: string, args: readonly string[], options: { timeoutMs: number; maxBytes: number; input?: string; env?: NodeJS.ProcessEnv }, extraConfig: readonly string[] = []): Promise<ProcessResult> {
   const { safeDirectories } = await readProtectedScopeSettings(cwd)
-  return runProcess(resolveGitExecutable(cwd), hardenedGitArgs(args, [...safeDirectories.map((path) => `safe.directory=${path}`), ...extraConfig]), { cwd, ...options, env: restrictedGitEnvironment() })
+  const { env, ...processOptions } = options
+  return runProcess(resolveGitExecutable(cwd), hardenedGitArgs(args, [...safeDirectories.map((path) => `safe.directory=${path}`), ...extraConfig]), { cwd, ...processOptions, env: { ...restrictedGitEnvironment(), ...env } })
 }
 
 function resultDetail(result: ProcessResult): string {
@@ -57,7 +58,7 @@ function processError(operation: string, result: ProcessResult): Error {
   return new Error(detail ? `${operation} failed: ${detail}` : `${operation} failed${suffix}`)
 }
 
-function requireProcessSuccess(operation: string, result: ProcessResult): void {
+export function requireProcessSuccess(operation: string, result: ProcessResult): void {
   if (result.code !== 0 || result.timedOut || result.outputExceeded) throw processError(operation, result)
 }
 
@@ -112,7 +113,7 @@ async function repositoryConfig(cwd: string): Promise<Map<string, string>> {
   return config
 }
 
-function filterOverridesFromConfig(config: ReadonlyMap<string, string>): string[] {
+export function filterOverridesFromConfig(config: ReadonlyMap<string, string>): string[] {
   const drivers = new Set<string>()
   for (const key of config.keys()) {
     const driver = filterDriverFromKey(key)
@@ -143,7 +144,7 @@ function validIdentityValue(value: string): string | undefined {
  * Derives commit identity from the already-fetched repository configuration;
  * only a missing repository-scope value costs an extra (global-scope) spawn.
  */
-async function commitIdentityOverrides(cwd: string, config: ReadonlyMap<string, string>): Promise<string[]> {
+export async function commitIdentityOverrides(cwd: string, config: ReadonlyMap<string, string>): Promise<string[]> {
   const localName = validIdentityValue(config.get('user.name') ?? '')
   const localEmail = validIdentityValue(config.get('user.email') ?? '')
   const [globalName, globalEmail] = await Promise.all([
@@ -196,7 +197,7 @@ async function isNestedRepository(repositoryRoot: string, path: string): Promise
   } catch { return false }
 }
 
-interface RepositoryContext {
+export interface RepositoryContext {
   /** Canonical, authorized repository toplevel; every follow-up command runs here. */
   cwd: string
   /** Filter-neutralizing config overrides derived from the repository configuration. */
@@ -285,18 +286,28 @@ export async function createGitWorktree(cwd: string, targetPath: string, branchV
 
 export async function listLocalGitBranches(cwd: string): Promise<LocalGitBranch[]> {
   const repositoryRoot = await inspectRepositoryRoot(cwd)
-  const result = await runGit(repositoryRoot, ['for-each-ref', '--format=%(refname:lstrip=2)%00%(HEAD)%00', '--sort=refname', 'refs/heads'], {
+  const result = await runGit(repositoryRoot, ['for-each-ref', '--format=%(refname:lstrip=2)%00%(HEAD)%00%(upstream:short)%00%(upstream:track)%00', '--sort=refname', 'refs/heads'], {
     timeoutMs: 10_000,
     maxBytes: GIT_BRANCH_OUTPUT_LIMIT,
   })
   requireProcessSuccess('Git local branch list', result)
   const fields = result.stdout.split('\0')
   const branches: LocalGitBranch[] = []
-  for (let index = 0; index + 1 < fields.length; index += 2) {
+  for (let index = 0; index + 3 < fields.length; index += 4) {
     const name = fields[index].replace(/^\n+|\n+$/g, '')
     if (!name) continue
     if (name.length > 255 || /[\0\r\n]/.test(name)) throw new Error('Git local branch list returned an invalid branch')
-    branches.push({ name, current: fields[index + 1].trim() === '*' })
+    const upstream = fields[index + 2].trim()
+    const track = fields[index + 3]
+    const ahead = track.match(/ahead (\d+)/)
+    const behind = track.match(/behind (\d+)/)
+    branches.push({
+      name,
+      current: fields[index + 1].trim() === '*',
+      ...(upstream ? { upstream } : {}),
+      ...(ahead ? { ahead: Number(ahead[1]) } : {}),
+      ...(behind ? { behind: Number(behind[1]) } : {}),
+    })
     if (branches.length > GIT_BRANCH_LIMIT) throw new Error('Git local branch list exceeded the safety limit')
   }
   return branches
@@ -312,7 +323,7 @@ export type GitBranchChangeResult =
   | { kind: 'already-exists' }
   | Extract<GitWorktreeCleanliness, { kind: 'dirty' }>
 
-async function inspectGitWorktreeCleanAtRoot(repositoryRoot: string, overrides: readonly string[]): Promise<GitWorktreeCleanliness> {
+export async function inspectGitWorktreeCleanAtRoot(repositoryRoot: string, overrides: readonly string[]): Promise<GitWorktreeCleanliness> {
   const result = await runGit(repositoryRoot, ['status', '--porcelain=v1', '--untracked-files=all', '--ignore-submodules=all', '-z'], {
     timeoutMs: 10_000,
     maxBytes: GIT_STATUS_OUTPUT_LIMIT,
@@ -383,14 +394,14 @@ export function parseCommitLog(output: string): GitCommitLog {
   return { commits, truncated: commits.length > GIT_LOG_LIMIT }
 }
 
-async function hasHead(cwd: string, overrides: readonly string[]): Promise<boolean> {
+export async function hasHead(cwd: string, overrides: readonly string[]): Promise<boolean> {
   const head = await runGit(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD'], { timeoutMs: 5_000, maxBytes: 64 * 1024 }, overrides)
   if (head.timedOut || head.outputExceeded || (head.code !== 0 && head.code !== 1)) requireProcessSuccess('Git HEAD inspection', head)
   return head.code === 0
 }
 
 /** Shared result shaping for git subcommands whose whole meaning is their output. */
-function processOutcome(operation: string, result: ProcessResult): ProcessOutcome {
+export function processOutcome(operation: string, result: ProcessResult): ProcessOutcome {
   if (result.outputExceeded) return { ok: false, reason: 'overflow', output: `${operation} output exceeded the safety limit; the result is unknown.` }
   if (result.timedOut) return { ok: false, reason: 'timeout', output: `${operation} timed out; the result is unknown.` }
   const output = stripAnsi(`${result.stdout}${result.stderr}`).trim()
@@ -426,6 +437,11 @@ export class GitService {
     return { cwd, overrides, config }
   }
 
+  /** Authorized plus config-checked context for the advanced Git surface. */
+  repositoryContext(cwdValue: unknown, paths?: readonly string[], options?: { readOnly?: boolean }): Promise<RepositoryContext> {
+    return this.withRepositoryGuards(cwdValue, paths, options)
+  }
+
   async branch(cwd: string): Promise<string | undefined> {
     try {
       const safeCwd = await authorizedRepositoryRoot(cwd, this.authorizeReadOnlyCwd)
@@ -442,13 +458,14 @@ export class GitService {
       const statusResult = await runGit(cwd, ['status', '--porcelain=v1', '--branch', '--untracked-files=all', '--ignore-submodules=all', '-z'], { timeoutMs: 15_000, maxBytes: GIT_STATUS_OUTPUT_LIMIT }, overrides)
       requireProcessSuccess('Git status', statusResult)
       await rejectFilteredPaths(cwd, [...changedPathStatesFromStatus(statusResult.stdout).keys()], overrides)
-      const [unstagedResult, stagedResult] = await Promise.all([
+      const [unstagedResult, stagedResult, mergeResult] = await Promise.all([
         runGit(cwd, ['diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=all', '--numstat', '-z'], { timeoutMs: 15_000, maxBytes: GIT_STATUS_OUTPUT_LIMIT }, overrides),
         runGit(cwd, ['diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=all', '--cached', '--numstat', '-z'], { timeoutMs: 15_000, maxBytes: GIT_STATUS_OUTPUT_LIMIT }, overrides),
+        runGit(cwd, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'], { timeoutMs: 5_000, maxBytes: 1024 }, overrides),
       ])
       requireProcessSuccess('Git unstaged statistics', unstagedResult)
       requireProcessSuccess('Git staged statistics', stagedResult)
-      return { ...parseStatus(statusResult.stdout, parseNumstat(stagedResult.stdout), parseNumstat(unstagedResult.stdout)), root: cwd }
+      return { ...parseStatus(statusResult.stdout, parseNumstat(stagedResult.stdout), parseNumstat(unstagedResult.stdout)), root: cwd, mergeInProgress: mergeResult.code === 0 && !mergeResult.timedOut }
     } catch (error) {
       const message = errorMessage(error).slice(0, GIT_ERROR_LIMIT)
       // Only a genuine "not a repository" detection may claim there is no repo.

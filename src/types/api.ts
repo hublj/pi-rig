@@ -5,7 +5,7 @@ import type { PrimeModelDescriptor, PrimeThinkingLevel, PrimeModelCatalog, Provi
 import type { CustomModelProbeRequest, CustomModelProbeResult, CustomProvidersSnapshot, CustomProviderSaveInput } from './api/custom-providers'
 import type { AppSettings, ThemeMode, AgentShellCandidate } from './api/settings'
 import type { ProjectRecord, ProjectFileListing, ProjectScripts } from './api/projects'
-import type { CheckoutCatalog, CheckoutAction, CheckoutChangeResult, GitStatus, GitDiff, GitCommitLog } from './api/git'
+import type { CheckoutCatalog, CheckoutAction, CheckoutChangeResult, GitStatus, GitDiff, GitCommitLog, GitStashEntry, GitTag, GitRemote, LocalGitBranch } from './api/git'
 import type { SessionRecord, TranscriptMessage, PromptDeliveryIntent, SessionChangeEvent } from './api/sessions'
 import type { RuntimeInfo, PrimeEventEnvelope } from './api/runtime'
 import type { PluginCatalog, ExtensionInstallInput, McpConnectionInput, McpStateInput, CapabilityMutationInput } from './api/plugins'
@@ -165,7 +165,38 @@ export interface PiRigApi {
     onData(callback: (event: TerminalDataEvent) => void): () => void
     onExit(callback: (event: TerminalExitEvent) => void): () => void
   }
-  git: { status(cwd: string): Promise<GitStatus>; diff(cwd: string, path?: string, staged?: boolean): Promise<GitDiff>; stage(cwd: string, paths: string[]): Promise<boolean>; unstage(cwd: string, paths: string[]): Promise<boolean>; restore(cwd: string, paths: string[]): Promise<boolean>; commit(cwd: string, message: string): Promise<ProcessOutcome>; fetch(cwd: string): Promise<ProcessOutcome>; pull(cwd: string): Promise<ProcessOutcome>; push(cwd: string): Promise<ProcessOutcome>; log(cwd: string): Promise<GitCommitLog>; showCommit(cwd: string, hash: string): Promise<GitDiff>; deleteBranch(cwd: string, branch: string): Promise<ProcessOutcome> }
+  git: {
+    status(cwd: string): Promise<GitStatus>
+    diff(cwd: string, path?: string, staged?: boolean): Promise<GitDiff>
+    stage(cwd: string, paths: string[]): Promise<boolean>
+    unstage(cwd: string, paths: string[]): Promise<boolean>
+    restore(cwd: string, paths: string[]): Promise<boolean>
+    commit(cwd: string, message: string): Promise<ProcessOutcome>
+    amendCommit(cwd: string, message: string): Promise<ProcessOutcome>
+    fetch(cwd: string): Promise<ProcessOutcome>
+    pull(cwd: string): Promise<ProcessOutcome>
+    push(cwd: string): Promise<ProcessOutcome>
+    log(cwd: string): Promise<GitCommitLog>
+    showCommit(cwd: string, hash: string): Promise<GitDiff>
+    branches(cwd: string): Promise<LocalGitBranch[]>
+    createBranch(cwd: string, branch: string): Promise<ProcessOutcome>
+    switchBranch(cwd: string, branch: string): Promise<ProcessOutcome>
+    mergeBranch(cwd: string, branch: string): Promise<ProcessOutcome>
+    deleteBranch(cwd: string, branch: string): Promise<ProcessOutcome>
+    abortMerge(cwd: string): Promise<ProcessOutcome>
+    stashList(cwd: string): Promise<GitStashEntry[]>
+    stashSave(cwd: string, message?: string): Promise<ProcessOutcome>
+    stashApply(cwd: string, index: number): Promise<ProcessOutcome>
+    stashPop(cwd: string, index: number): Promise<ProcessOutcome>
+    stashDrop(cwd: string, index: number): Promise<ProcessOutcome>
+    tags(cwd: string): Promise<GitTag[]>
+    createTag(cwd: string, name: string, message?: string): Promise<ProcessOutcome>
+    deleteTag(cwd: string, name: string): Promise<ProcessOutcome>
+    remotes(cwd: string): Promise<GitRemote[]>
+    addRemote(cwd: string, name: string, url: string): Promise<ProcessOutcome>
+    removeRemote(cwd: string, name: string): Promise<ProcessOutcome>
+    stagePatch(cwd: string, patch: string, reverse?: boolean): Promise<ProcessOutcome>
+  }
   plugins: {
     list(projectPath?: string, harness?: HarnessId): Promise<PluginCatalog>
     install(source: string, harness?: HarnessId): Promise<ProcessOutcome>
