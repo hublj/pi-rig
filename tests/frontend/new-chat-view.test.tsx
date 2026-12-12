@@ -189,7 +189,7 @@ describe('new chat view in App', () => {
 })
 
 
-it('opens an OMP child history inside the parent transcript without touching the composer', async () => {
+it('opens a child in the history pane without touching the parent composer', async () => {
   const harness = installBridge([{ ...project, harness: 'omp' }], [{ ...started, harness: 'omp' }])
   harness.bridge.subagents.list.mockResolvedValue({ supported: true, children: [{ id: 'child-one', title: 'Review Git', status: 'running', updatedAt: started.updatedAt, task: 'Inspect staging.' }], truncated: false })
   harness.bridge.subagents.history.mockResolvedValue({ messages: [{ id: 'child-message', role: 'assistant', parts: [{ type: 'text', text: 'Child history result.' }] }], newerCursor: 'tail', reset: false, truncated: false })
@@ -204,23 +204,26 @@ it('opens an OMP child history inside the parent transcript without touching the
     textarea.dispatchEvent(new Event('input', { bubbles: true }))
   })
   const parentReads = harness.bridge.sessions.read.mock.calls.length
-  // A child rests as one line until someone opens it; the read-only history
-  // still lands inside the transcript, not in a side pane.
+  // A child rests as one line until someone opens it; opening hands the child to
+  // the history pane instead of growing the conversation in place.
   expect(container.querySelector('.child-agent__body')).toBeNull()
   await act(async () => child.click())
-  await waitFor(() => container.querySelector('.child-agent__body')?.textContent?.includes('Child history result.'))
+  const pane = await waitFor(() => container.querySelector('.child-history-pane'))
+  await waitFor(() => expect(pane.textContent).toContain('Child history result.'))
+  expect(container.querySelector('.child-agent__body')).toBeNull()
   expect(container.querySelector('.conversation-pane .transcript')).toBe(transcript)
   expect(container.querySelector('.conversation-pane textarea')).toBe(textarea)
   expect(textarea.value).toBe('Keep this parent draft')
   expect(container.querySelector('.session-row-wrap.is-selected')).toBe(parent)
   expect(container.querySelectorAll('textarea')).toHaveLength(1)
-  expect(container.querySelector('.child-history-pane')).toBeNull()
   expect(harness.bridge.agent.start).not.toHaveBeenCalled()
   expect(harness.bridge.agent.command).not.toHaveBeenCalled()
   expect(harness.bridge.sessions.read).toHaveBeenCalledTimes(parentReads)
   expect(harness.bridge.subagents.history).toHaveBeenCalledWith(started.filePath, 'child-one', undefined, 'omp')
-  // A second click folds it back to one line without disturbing the composer draft.
-  await act(async () => child.click())
+  // Closing the pane returns the transcript to one line and keeps the draft.
+  const close = pane.querySelector<HTMLButtonElement>('header button')!
+  await act(async () => close.click())
+  await waitFor(() => expect(container.querySelector('.child-history-pane')).toBeNull())
   expect(container.querySelector('.child-agent__body')).toBeNull()
   expect(textarea.value).toBe('Keep this parent draft')
 })

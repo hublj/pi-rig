@@ -82,14 +82,15 @@ function ChildAgentHistory({ api, parentFile, child, harness }: { api: PiRigApi[
   </div>
 }
 
-function ChildAgentCard({ api, parentFile, child, index, harness }: { api: PiRigApi['subagents']; parentFile: string; child: ChildSession; index: number; harness: HarnessId }) {
+function ChildAgentCard({ api, parentFile, child, index, harness, onOpen }: { api: PiRigApi['subagents']; parentFile: string; child: ChildSession; index: number; harness: HarnessId; onOpen?: (child: ChildSession, trigger: HTMLButtonElement) => void }) {
   const { t } = useI18n()
   const running = child.status === 'running'
   // Every card rests as one line: a delegated agent only has to announce itself.
-  // Opening is always a deliberate act, so a running fleet never grows the
-  // conversation into a wall of progress detail nobody asked to read.
+  // Where the workspace owns a pane, opening is that pane's job and the card
+  // never grows in place; without one it still folds open as a fallback.
+  const inline = !onOpen
   const [override, setOverride] = useState<{ status: string; open: boolean }>()
-  const open = override && override.status === child.status ? override.open : false
+  const open = inline && override && override.status === child.status ? override.open : false
   const brief = briefOf(child.task)
   const history = useChildHistory(api, open ? parentFile : undefined, open ? child.id : undefined, harness)
   const steps = useMemo(() => stepsOf(history.state.messages), [history.state.messages])
@@ -98,7 +99,7 @@ function ChildAgentCard({ api, parentFile, child, index, harness }: { api: PiRig
     if (steps[position].state === 'now') { active = steps[position]; break }
   }
   return <li className={`child-agent is-${child.status}${open ? ' is-open' : ''}`} data-steps={steps.length} data-open={open ? (override ? 'manual' : 'auto') : undefined}>
-    <button type="button" className="child-agent__head" aria-expanded={open} title={child.task ?? brief} onClick={() => setOverride({ status: child.status, open: !open })}>
+    <button type="button" className="child-agent__head" aria-expanded={onOpen ? undefined : open} title={child.task ?? brief} onClick={(event) => { if (onOpen) onOpen(child, event.currentTarget); else setOverride({ status: child.status, open: !open }) }}>
       <span className="child-agent__index">{String(index + 1).padStart(2, '0')}</span>
       <span className="child-agent__ring" aria-hidden="true" />
       <span className="child-agent__title">{child.title}</span>
@@ -128,7 +129,7 @@ function ChildAgentCard({ api, parentFile, child, index, harness }: { api: PiRig
  * they have no composer, so their cards live inside the conversation beside the
  * work that dispatched them.
  */
-export function ChildAgentList({ roster, api, harness }: { roster?: ChildRosterView; api: PiRigApi['subagents'] | undefined; harness: HarnessId }) {
+export function ChildAgentList({ roster, api, harness, onOpen }: { roster?: ChildRosterView; api: PiRigApi['subagents'] | undefined; harness: HarnessId; onOpen?: (child: ChildSession, trigger: HTMLButtonElement) => void }) {
   const { t } = useI18n()
   if (roster?.kind !== 'ready' || !roster.children.length || !api) return null
   const running = roster.children.filter((child) => child.status === 'running').length
@@ -150,7 +151,7 @@ export function ChildAgentList({ roster, api, harness }: { roster?: ChildRosterV
       </div>
       <div className="child-agents__link" aria-hidden="true" />
       <ol className="child-agents__list">
-        {roster.children.map((child, index) => <ChildAgentCard key={child.id} api={api} parentFile={roster.parentFile} child={child} index={index} harness={harness} />)}
+        {roster.children.map((child, index) => <ChildAgentCard key={child.id} api={api} parentFile={roster.parentFile} child={child} index={index} harness={harness} onOpen={onOpen} />)}
       </ol>
     </div>
     {roster.truncated ? <p className="child-agents__note">{t('children.rosterLimited')}</p> : null}

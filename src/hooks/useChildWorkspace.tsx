@@ -30,7 +30,10 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
   const [selection, setSelection] = useState<{ parentFile: string; child: ChildSession }>()
   const [revision, setRevision] = useState(0)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
-  const selected = harness === 'omp' && selection?.parentFile === parentFile ? selection : undefined
+  // Any harness that reports a roster can open a child in the pane: the pane
+  // only reads history the API already serves, so gating it on one harness hid
+  // the same view from every other one.
+  const selected = selection?.parentFile === parentFile ? selection : undefined
   const observeRoster = rosterVisible || selected !== undefined
   useEffect(() => {
     if (!parentFile || !api || !observeRoster) return
@@ -77,6 +80,8 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
   }, [api, child?.id, currentRoster, harness, open, parentFile, result, retry])
   return {
     roster,
+    /** Open one child in the pane — the card in the transcript calls this. */
+    open,
     isOpen: Boolean(child),
     pane: child ? <Suspense fallback={<LoadingChildPane />}><ChildHistoryPane key={`${parentFile}\0${child.id}`} child={child} state={history.state} harness={harness} onClose={close} onLoadEarlier={history.loadEarlier} onRefresh={history.refresh} onLatest={history.latest} /></Suspense> : null,
   }
