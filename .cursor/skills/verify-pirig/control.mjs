@@ -54,8 +54,8 @@ export function verificationEnvironment(home, fixtureRoot, parent = process.env,
   const env = {
     HOME: home,
     USERPROFILE: home,
-    APPDATA: paths.join(fixtureRoot, 'app-data'),
-    LOCALAPPDATA: paths.join(fixtureRoot, 'local-app-data'),
+    APPDATA: paths.join(home, 'AppData', 'Roaming'),
+    LOCALAPPDATA: paths.join(home, 'AppData', 'Local'),
     XDG_CONFIG_HOME: paths.join(fixtureRoot, 'config'),
     XDG_DATA_HOME: paths.join(fixtureRoot, 'data'),
     XDG_CACHE_HOME: paths.join(fixtureRoot, 'cache'),
@@ -88,6 +88,10 @@ async function launch() {
   try {
     const env = verificationEnvironment(home, fixtureRoot)
     if (process.platform === 'linux' && !env.DISPLAY) throw new Error('No DISPLAY set. Run under `xvfb-run -a` or an X server.')
+    // Electron's appData lookup requires the Windows roaming/local roots to exist.
+    for (const key of ['APPDATA', 'LOCALAPPDATA', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME']) {
+      if (env[key]) mkdirSync(env[key], { recursive: true })
+    }
 
     app = await electron.launch({
       args: ['.', `--user-data-dir=${userData}`],
@@ -109,7 +113,7 @@ async function launch() {
   }
 }
 
-// A fresh HOME has no Pi/OMP/Prime harness, so PiRig shows a modal that makes
+// A fresh HOME has no Pi/OMP harness, so PiRig shows a modal that makes
 // the shell `inert`. Dismiss it so the sidebar is interactive. This is expected
 // verification-only state, not a defect.
 async function dismissNoHarnessPrompt(page) {
