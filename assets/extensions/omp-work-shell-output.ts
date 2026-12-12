@@ -79,7 +79,7 @@ const BASH_DESCRIPTION = `Execute a bash command in the current working director
  * `shellPath` setting first, then the platform defaults.
  */
 async function resolveShell(): Promise<string> {
-  const [{ existsSync }, { homedir }, { join, dirname }] = await Promise.all([
+  const [{ existsSync }, { homedir }, { join }] = await Promise.all([
     import('node:fs'),
     import('node:os'),
     import('node:path'),
@@ -106,9 +106,9 @@ async function resolveShell(): Promise<string> {
     if (existsSync(candidate)) return candidate
   }
   return 'bash'
-  // dirname is imported above for parity with the harness path helpers.
-  void dirname
 }
+
+type TextDecoderInstance = InstanceType<typeof TextDecoder>
 
 /** One decoder per stream: the bytes pick the encoding, and it never flips back. */
 function createDecoder() {
@@ -117,13 +117,13 @@ function createDecoder() {
     probe: [] as Buffer[],
     probeBytes: 0,
     text: new TextDecoder(),
-    oem: null as TextDecoder | null,
+    oem: null as TextDecoderInstance | null,
   }
 }
 
 type Decoder = ReturnType<typeof createDecoder>
 
-function oemDecoder(): TextDecoder | null {
+function oemDecoder(): TextDecoderInstance | null {
   if (process.platform !== 'win32') return null
   for (const label of OEM_ENCODINGS) {
     try {
@@ -135,7 +135,7 @@ function oemDecoder(): TextDecoder | null {
   return null
 }
 
-function decide(buffer: Buffer, oem: TextDecoder | null): 'utf8' | 'oem' {
+function decide(buffer: Buffer, oem: TextDecoderInstance | null): 'utf8' | 'oem' {
   if (!oem) return 'utf8'
   if (!buffer.some((byte) => byte >= 0x80)) return 'utf8'
   try {
