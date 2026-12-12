@@ -7,7 +7,7 @@ import { listProjectFiles } from '../../electron/main/project-files'
 const dirs: string[] = []
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }) })
 const projectRoot = () => {
-  const root = mkdtempSync(join(tmpdir(), 'prime-work-project-files-')); dirs.push(root)
+  const root = mkdtempSync(join(tmpdir(), 'pirig-project-files-')); dirs.push(root)
   return root
 }
 const paths = (listing: { entries: Array<{ path: string }> }) => listing.entries.map((entry) => entry.path)

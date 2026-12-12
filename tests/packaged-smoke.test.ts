@@ -33,7 +33,7 @@ describe('packaged smoke contract', () => {
   })
 
   it('refuses to report readiness for a URL the main process does not serve', () => {
-    expect(() => packagedSmokeMarker('prime-work://app/other.html', '1.2.3')).toThrow('unexpected renderer URL')
+    expect(() => packagedSmokeMarker('pirig://app/other.html', '1.2.3')).toThrow('unexpected renderer URL')
   })
 
   it('caps the marker payload', () => {

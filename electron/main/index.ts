@@ -51,7 +51,7 @@ import { TerminalService } from './terminal'
 import { RepositoryUseGate } from './repository-use-gate'
 import { createManualUpdateCheck, getAutoUpdater, UpdateService } from './updates'
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'prime-work', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: 'pirig', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 
 let ipc: IpcRegistration | null = null
 let ompAgents: AgentRpcManager | null = null
@@ -72,7 +72,7 @@ let confirmingShutdown = false
 let trustedRendererUrl = ''
 let packagedSmokeMarkerFile: string | null = null
 let startInBackground = false
-const keepTestWindowsHidden = process.env.PRIME_WORK_E2E_HIDE_WINDOWS === '1'
+const keepTestWindowsHidden = process.env.PIRIG_E2E_HIDE_WINDOWS === '1'
 
 const windows = new MainWindowController({
   get shuttingDown() { return shutdownStarted },
@@ -330,9 +330,9 @@ async function bootstrap(): Promise<void> {
   const browserProfile = session.fromPartition(BROWSER_PARTITION)
   browserProfile.on('will-download', (event, item, owner) => downloads?.handle(event, item, owner, settings.get().browserAskForDownloads))
   const scheduleSkillPath = isPackagedBuild()
-    ? await mirrorBundledSkill(resourcePath('skills', 'prime-work-schedules'), join(userDataPath, 'bundled-skills'))
-    : resourcePath('skills', 'prime-work-schedules')
-  const browserSkillPath = resourcePath('skills', 'prime-work-browser')
+    ? await mirrorBundledSkill(resourcePath('skills', 'pirig-schedules'), join(userDataPath, 'bundled-skills'))
+    : resourcePath('skills', 'pirig-schedules')
+  const browserSkillPath = resourcePath('skills', 'pirig-browser')
   const computerUseSkillPath = resourcePath('skills', 'pirig-computer-use', 'SKILL.md')
   const extensionPathContext = {
     isPackaged: isPackagedBuild(),
@@ -431,8 +431,8 @@ async function bootstrap(): Promise<void> {
   agentCollaborationBridge = collaborationBridge
   const revokeRuntimeCapabilities = (environment: NodeJS.ProcessEnv, runtimeScheduleBridge: AgentScheduleBridge): void => {
     const claims: Array<[string, { revoke(token: string | undefined): boolean }, string | undefined]> = [
-      ['schedule', runtimeScheduleBridge, environment.PRIME_WORK_SCHEDULE_TOKEN],
-      ['browser', browserBridge, environment.PRIME_WORK_BROWSER_TOKEN],
+      ['schedule', runtimeScheduleBridge, environment.PIRIG_SCHEDULE_TOKEN],
+      ['browser', browserBridge, environment.PIRIG_BROWSER_TOKEN],
       ['collaboration', collaborationBridge, environment.PIRIG_COLLABORATION_TOKEN],
     ]
     for (const [name, bridge, token] of claims) {

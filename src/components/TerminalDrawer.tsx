@@ -290,7 +290,7 @@ const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(function 
     } else {
       terminal.writeln(`\x1b[38;5;141m${t('terminal.placeholder.title')}\x1b[0m`)
       terminal.writeln(`\x1b[90m${t('terminal.placeholder.body')}\x1b[0m`)
-      terminal.write('\r\n\x1b[32m➜\x1b[0m \x1b[36mprime-work\x1b[0m \x1b[90mgit:(main)\x1b[0m ')
+      terminal.write('\r\n\x1b[32m➜\x1b[0m \x1b[36mpirig\x1b[0m \x1b[90mgit:(main)\x1b[0m ')
     }
 
     const observer = new ResizeObserver(() => {

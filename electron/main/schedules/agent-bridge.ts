@@ -48,9 +48,9 @@ export class AgentScheduleBridge extends CapabilityBridge {
 
   protected environmentEntries(url: string, token: string): NodeJS.ProcessEnv {
     return {
-      PRIME_WORK_SCHEDULE_URL: url,
-      PRIME_WORK_SCHEDULE_TOKEN: token,
-      PRIME_WORK_SCHEDULE_SKILL_PATH: this.options.skillPath,
+      PIRIG_SCHEDULE_URL: url,
+      PIRIG_SCHEDULE_TOKEN: token,
+      PIRIG_SCHEDULE_SKILL_PATH: this.options.skillPath,
     }
   }
 

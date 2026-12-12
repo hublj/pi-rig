@@ -2,8 +2,8 @@ import { isRequestedCompactionReason } from '@/lib/compaction-reason'
 import { parseExtensionUiRequest } from '@/lib/extension-ui'
 import type { SessionRecord, SessionStatus } from '@/types/api'
 
-export const CLEARED_ATTENTION_STORAGE_KEY = 'prime-work.cleared-session-attention'
-export const CLEARED_ACTIVITY_STORAGE_KEY = 'prime-work.cleared-activity'
+export const CLEARED_ATTENTION_STORAGE_KEY = 'pirig.cleared-session-attention'
+export const CLEARED_ACTIVITY_STORAGE_KEY = 'pirig.cleared-activity'
 
 const LAUNCH_ID = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`
 

@@ -25,7 +25,7 @@ const git = (cwd: string, ...args: string[]) => {
   if (result.status !== 0) throw new Error(result.stderr)
 }
 const repository = () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'prime-work-git-guards-'))
+  const cwd = mkdtempSync(join(tmpdir(), 'pirig-git-guards-'))
   dirs.push(cwd)
   git(cwd, 'init', '-q')
   git(cwd, 'config', 'user.name', 'PiRig Test')
@@ -93,7 +93,7 @@ describe('withRepositoryGuards spawn dedupe', () => {
 
   it('falls back to the global scope only for identity values missing locally', async () => {
     const cwd = repository()
-    const home = mkdtempSync(join(tmpdir(), 'prime-work-git-guards-home-'))
+    const home = mkdtempSync(join(tmpdir(), 'pirig-git-guards-home-'))
     dirs.push(home)
     git(cwd, 'config', '--unset', 'user.email')
     writeFileSync(join(home, '.gitconfig'), '[user]\n  email = global@example.com\n')

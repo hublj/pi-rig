@@ -52,11 +52,11 @@ describe('composer draft storage', () => {
   })
 
   it('preserves unowned legacy text without importing it into any scope', () => {
-    window.sessionStorage.setItem('prime-work.composer-draft', 'recovered after crash')
+    window.sessionStorage.setItem('pirig.composer-draft', 'recovered after crash')
     expect(readComposerDraft('project:new')).toBeNull()
     saveComposerDraft('project:other', { text: 'other draft' })
     clearComposerDraft('project:other')
-    expect(window.sessionStorage.getItem('prime-work.composer-draft')).toBe('recovered after crash')
+    expect(window.sessionStorage.getItem('pirig.composer-draft')).toBe('recovered after crash')
     expect(readComposerDraft('project:new')).toBeNull()
   })
 

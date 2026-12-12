@@ -145,7 +145,7 @@ export const PluginsPage = memo(function PluginsPage({ harness, skills, warnings
     const builtin = BUILTIN_CAPABILITIES.get(skill.id)
     return builtin ? { ...skill, enabled: builtinEnabled[builtin] } : skill
   }).filter((skill) => {
-    const capability = skill.id === 'prime-work-browser' || skill.id === 'omp-work-browser' || skill.kind !== 'skill' && skill.kind !== 'prompt'
+    const capability = skill.id === 'pirig-browser' || skill.id === 'omp-work-browser' || skill.kind !== 'skill' && skill.kind !== 'prompt'
     return (tab === 'plugins' ? capability : !capability)
       && (filter === 'all' || filter === 'installed' && skill.enabled || filter === skill.location)
       && `${skill.name} ${skill.description}`.toLowerCase().includes(query.toLowerCase())

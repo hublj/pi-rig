@@ -61,7 +61,7 @@ export function verificationEnvironment(home, fixtureRoot, parent = process.env,
     XDG_CACHE_HOME: paths.join(fixtureRoot, 'cache'),
     TMPDIR: fixtureRoot, TEMP: fixtureRoot, TMP: fixtureRoot,
     LANG: 'en_US.UTF-8', LC_ALL: 'C',
-    PRIME_WORK_E2E_HIDE_WINDOWS: '0',
+    PIRIG_E2E_HIDE_WINDOWS: '0',
   }
   for (const key of ['DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', '__CF_USER_TEXT_ENCODING', 'SystemRoot', 'WINDIR', 'ComSpec', 'PATHEXT']) {
     if (parent[key]) env[key] = parent[key]

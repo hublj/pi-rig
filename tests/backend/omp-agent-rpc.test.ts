@@ -38,7 +38,7 @@ interface FakeOmpOptions {
 }
 
 function fakeOmpAgent(options: FakeOmpOptions = {}): { cwd: string; executable: string } {
-  const cwd = mkdtempSync(join(tmpdir(), 'prime-work-omp-rpc-'))
+  const cwd = mkdtempSync(join(tmpdir(), 'pirig-omp-rpc-'))
   dirs.push(cwd)
   const executable = join(cwd, 'fake-omp.cjs')
   writeFileSync(executable, `#!/usr/bin/env node
@@ -240,11 +240,11 @@ describe('OMP RPC adapter argv', () => {
 
   it('appends the enabled computer-use skill and forwards the scoped app extensions', () => {
     const environment = {
-      PRIME_WORK_SCHEDULE_SKILL_PATH: '/skills/schedule.md',
-      PRIME_WORK_BROWSER_SKILL_PATH: '/skills/browser.md',
-      PRIME_WORK_SCHEDULE_EXTENSION_PATH: '/extensions/schedules.ts',
-      PRIME_WORK_BROWSER_EXTENSION_PATH: '/extensions/browser.ts',
-      PRIME_WORK_ASK_USER_EXTENSION_PATH: '/extensions/ask-user.ts',
+      PIRIG_SCHEDULE_SKILL_PATH: '/skills/schedule.md',
+      PIRIG_BROWSER_SKILL_PATH: '/skills/browser.md',
+      PIRIG_SCHEDULE_EXTENSION_PATH: '/extensions/schedules.ts',
+      PIRIG_BROWSER_EXTENSION_PATH: '/extensions/browser.ts',
+      PIRIG_ASK_USER_EXTENSION_PATH: '/extensions/ask-user.ts',
       PIRIG_COLLABORATION_EXTENSION_PATH: '/extensions/collaboration.ts',
       PIRIG_COMPUTER_USE_SKILL_PATH: '/skills/computer-use.md',
     } as NodeJS.ProcessEnv
@@ -313,11 +313,11 @@ describe('OMP RPC handshake', () => {
     const fake = fakeOmpAgent()
     const manager = ompManager(fake.executable, { providers: ompCatalog, approvalMode: () => 'yolo' })
     manager.setRuntimeEnvironmentProvider(() => ({
-      PRIME_WORK_SCHEDULE_SKILL_PATH: '/skills/schedule.md',
-      PRIME_WORK_BROWSER_SKILL_PATH: '/skills/browser.md',
-      PRIME_WORK_SCHEDULE_EXTENSION_PATH: '/extensions/schedules.ts',
-      PRIME_WORK_BROWSER_EXTENSION_PATH: '/extensions/browser.ts',
-      PRIME_WORK_ASK_USER_EXTENSION_PATH: '/extensions/ask-user.ts',
+      PIRIG_SCHEDULE_SKILL_PATH: '/skills/schedule.md',
+      PIRIG_BROWSER_SKILL_PATH: '/skills/browser.md',
+      PIRIG_SCHEDULE_EXTENSION_PATH: '/extensions/schedules.ts',
+      PIRIG_BROWSER_EXTENSION_PATH: '/extensions/browser.ts',
+      PIRIG_ASK_USER_EXTENSION_PATH: '/extensions/ask-user.ts',
       PIRIG_COLLABORATION_EXTENSION_PATH: '/extensions/collaboration.ts',
     }))
     const events: Array<Record<string, unknown>> = []

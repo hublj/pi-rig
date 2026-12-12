@@ -12,7 +12,7 @@ import { JsonStateStore } from '../../electron/main/store'
 
 const dirs: string[] = []
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }) })
-const temp = () => { const dir = mkdtempSync(join(tmpdir(), 'prime-work-mcp-')); dirs.push(dir); return dir }
+const temp = () => { const dir = mkdtempSync(join(tmpdir(), 'pirig-mcp-')); dirs.push(dir); return dir }
 
 describe('bounded plugin file reads', () => {
   it.skipIf(process.platform === 'win32')('rejects FIFOs without waiting for a writer', async () => {
@@ -141,7 +141,7 @@ describe('PluginService discovery', () => {
     writeFileSync(join(agentDir, 'extensions', 'legacy.ts'), 'export default function () {}\n')
     const builtInSkills = () => [
       { id: 'pirig-ask-user', name: 'Ask user', description: '', kind: 'extension' as const, location: 'system' as const, enabled: true },
-      { id: 'prime-work-schedules', name: 'Scheduled tasks', description: '', kind: 'skill' as const, location: 'system' as const, enabled: true },
+      { id: 'pirig-schedules', name: 'Scheduled tasks', description: '', kind: 'skill' as const, location: 'system' as const, enabled: true },
     ]
     const unavailable = { available: false, detail: 'Not loadable by this build.' }
     const labelled = new PluginService(null, async (path) => resolve(path), {
@@ -154,7 +154,7 @@ describe('PluginService discovery', () => {
     const labelledSkills = (await labelled.list()).skills
     expect(labelledSkills.find((item) => item.name === 'legacy')).toMatchObject({ kind: 'extension', location: 'user', availability: unavailable })
     expect(labelledSkills.find((item) => item.id === 'pirig-ask-user')?.availability).toEqual(unavailable)
-    expect(labelledSkills.find((item) => item.id === 'prime-work-schedules')).not.toHaveProperty('availability')
+    expect(labelledSkills.find((item) => item.id === 'pirig-schedules')).not.toHaveProperty('availability')
     for (const item of (await plain.list()).skills) expect(item).not.toHaveProperty('availability')
   })
 

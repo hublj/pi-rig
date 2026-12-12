@@ -11,7 +11,7 @@ import { JsonStateStore } from '../../electron/main/store'
 
 const dirs: string[] = []
 function makeService(validateShell: (shell: unknown) => string = () => '/bin/zsh', onDidUpdate?: ConstructorParameters<typeof SettingsService>[3]) {
-  const dir = mkdtempSync(join(tmpdir(), 'prime-work-settings-'))
+  const dir = mkdtempSync(join(tmpdir(), 'pirig-settings-'))
   dirs.push(dir)
   return new SettingsService(new JsonStateStore(join(dir, 'state.json')), validateShell, undefined, onDidUpdate)
 }

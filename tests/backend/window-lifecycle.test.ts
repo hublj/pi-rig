@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 const electron = vi.hoisted(() => ({
   app: {
-    getAppPath: vi.fn(() => '/tmp/prime-work'),
+    getAppPath: vi.fn(() => '/tmp/pirig'),
     isPackaged: false,
     on: vi.fn(),
     quit: vi.fn(),
@@ -74,14 +74,14 @@ describe('application window lifecycle', () => {
   it('gives migration failures a dedicated actionable startup dialog', () => {
     const migration = new StateMigrationError(
       'Legacy authority retirement failed.',
-      'C:\\Users\\alice\\PiRig\\prime-work-state-v4.json',
-      'C:\\Users\\alice\\PiRig\\prime-work-state.json',
-      'C:\\Users\\alice\\PiRig\\prime-work-state.json.migrated-v4-backup',
+      'C:\\Users\\alice\\PiRig\\pirig-state-v4.json',
+      'C:\\Users\\alice\\PiRig\\pirig-state.json',
+      'C:\\Users\\alice\\PiRig\\pirig-state.json.migrated-v4-backup',
     )
 
     expect(startupFailureDialog(migration)).toMatchObject({
       title: 'PiRig state migration failed',
-      detail: expect.stringMatching(/startup stopped.*retry.*prime-work-state-v4\.json.*prime-work-state\.json.*migrated-v4-backup.*do not delete/i),
+      detail: expect.stringMatching(/startup stopped.*retry.*pirig-state-v4\.json.*pirig-state\.json.*migrated-v4-backup.*do not delete/i),
     })
     expect(startupFailureDialog(new UnsupportedStateVersionError(99, '/tmp/state.json'))?.title).toBe('PiRig update required')
     expect(startupFailureDialog(new Error('ordinary startup failure'))).toEqual({ title: 'PiRig could not start', detail: 'ordinary startup failure' })
@@ -205,7 +205,7 @@ describe('application window lifecycle', () => {
   })
 })
 
-function hardenedWindow(currentUrl = 'prime-work://app/index.html') {
+function hardenedWindow(currentUrl = 'pirig://app/index.html') {
   const handlers = new Map<string, Handler>()
   const webContents = {
     on: (name: string, listener: Handler) => { handlers.set(name, listener) },
@@ -218,7 +218,7 @@ function hardenedWindow(currentUrl = 'prime-work://app/index.html') {
     session: { addWordToSpellCheckerDictionary: vi.fn() },
   }
   const window = { webContents, isDestroyed: vi.fn(() => false) }
-  hardenRenderer(window as unknown as BrowserWindow, () => 'prime-work://app/index.html')
+  hardenRenderer(window as unknown as BrowserWindow, () => 'pirig://app/index.html')
   const handler = (name: string): Handler => {
     const listener = handlers.get(name)
     if (!listener) throw new Error(`No ${name} handler was registered`)
@@ -232,7 +232,7 @@ describe('renderer hardening', () => {
     const { handler } = hardenedWindow()
     const preferences: Record<string, unknown> = { preload: '/tmp/evil.js', nodeIntegration: true, webviewTag: true, sandbox: false }
     const event = { preventDefault: vi.fn() }
-    handler('will-attach-webview')(...[event, preferences, { partition: 'persist:prime-work-browser', src: 'https://example.test/' }] as never[])
+    handler('will-attach-webview')(...[event, preferences, { partition: 'persist:pirig-browser', src: 'https://example.test/' }] as never[])
 
     expect(event.preventDefault).not.toHaveBeenCalled()
     expect(preferences).toMatchObject({
@@ -251,7 +251,7 @@ describe('renderer hardening', () => {
     const { handler } = hardenedWindow()
     for (const params of [
       { partition: 'persist:other', src: 'https://example.test/' },
-      { partition: 'persist:prime-work-browser', src: 'file:///etc/passwd' },
+      { partition: 'persist:pirig-browser', src: 'file:///etc/passwd' },
     ]) {
       const event = { preventDefault: vi.fn() }
       handler('will-attach-webview')(...[event, {}, params] as never[])
@@ -319,7 +319,7 @@ describe('renderer hardening', () => {
       handler(name)(...[blocked] as never[])
       expect(blocked.preventDefault, name).toHaveBeenCalledOnce()
 
-      const trusted = { url: 'prime-work://app/index.html', preventDefault: vi.fn() }
+      const trusted = { url: 'pirig://app/index.html', preventDefault: vi.fn() }
       handler(name)(...[trusted] as never[])
       expect(trusted.preventDefault, name).not.toHaveBeenCalled()
     }
@@ -339,16 +339,16 @@ describe('packaged renderer protocol', () => {
       registerRendererProtocol(root)
       const handle = electron.protocol.handle.mock.calls[0]?.[1] as ((request: { url: string }) => Promise<Response>) | undefined
       if (!handle) throw new Error('Renderer protocol was not registered')
-      const html = await handle({ url: 'prime-work://app/' })
+      const html = await handle({ url: 'pirig://app/' })
       expect(await html.text()).toBe('<html>app</html>')
       expect(html.headers.get('Content-Type')).toBe('text/html; charset=utf-8')
       expect(html.headers.get('Content-Security-Policy')).toBe(RENDERER_CONTENT_SECURITY_POLICY)
-      const script = await handle({ url: 'prime-work://app/app.js' })
+      const script = await handle({ url: 'pirig://app/app.js' })
       expect(script.headers.get('Content-Type')).toBe('text/javascript; charset=utf-8')
       for (const url of [
-        'prime-work://other/index.html', 'prime-work://app:123/index.html', 'https://app/index.html',
-        'prime-work://user@app/index.html', 'prime-work://app/index.html?unsafe=1', 'prime-work://app/index.html#unsafe',
-        'prime-work://app/%2e%2e/private.txt', 'prime-work://app/%5c..%5cprivate.txt', 'prime-work://app/%00', 'prime-work://app/%xx',
+        'pirig://other/index.html', 'pirig://app:123/index.html', 'https://app/index.html',
+        'pirig://user@app/index.html', 'pirig://app/index.html?unsafe=1', 'pirig://app/index.html#unsafe',
+        'pirig://app/%2e%2e/private.txt', 'pirig://app/%5c..%5cprivate.txt', 'pirig://app/%00', 'pirig://app/%xx',
       ]) expect((await handle({ url })).status, url).toBe(404)
     } finally { await rm(directory, { recursive: true, force: true }) }
   })
@@ -359,7 +359,7 @@ describe('initial renderer window lifecycle', () => {
     let resolveLoad!: () => void
     const loadURL = vi.fn(() => new Promise<void>((resolve) => { resolveLoad = resolve }))
     const destroy = vi.fn()
-    const loading = loadInitialRenderer({ loadURL, isDestroyed: () => false, destroy }, 'prime-work://app/index.html')
+    const loading = loadInitialRenderer({ loadURL, isDestroyed: () => false, destroy }, 'pirig://app/index.html')
     let settled = false
     void loading.then(() => { settled = true })
 
@@ -370,7 +370,7 @@ describe('initial renderer window lifecycle', () => {
     resolveLoad()
     await loading
     expect(settled).toBe(true)
-    expect(loadURL).toHaveBeenCalledWith('prime-work://app/index.html')
+    expect(loadURL).toHaveBeenCalledWith('pirig://app/index.html')
     expect(destroy).not.toHaveBeenCalled()
   })
 
@@ -382,7 +382,7 @@ describe('initial renderer window lifecycle', () => {
       loadURL: vi.fn(async () => { throw failure }),
       isDestroyed: () => false,
       destroy,
-    }, 'prime-work://app/index.html')).rejects.toBe(failure)
+    }, 'pirig://app/index.html')).rejects.toBe(failure)
 
     expect(destroy).toHaveBeenCalledOnce()
   })
@@ -394,7 +394,7 @@ describe('initial renderer window lifecycle', () => {
       loadURL: vi.fn(async () => { throw new Error('ERR_ABORTED') }),
       isDestroyed: () => true,
       destroy,
-    }, 'prime-work://app/index.html')).rejects.toThrow('ERR_ABORTED')
+    }, 'pirig://app/index.html')).rejects.toThrow('ERR_ABORTED')
 
     expect(destroy).not.toHaveBeenCalled()
   })

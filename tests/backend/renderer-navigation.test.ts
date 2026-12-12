@@ -5,7 +5,7 @@ import { bindRendererNavigation } from '../../electron/main/renderer-navigation'
 
 function fixture() {
   const renderer = Object.assign(new EventEmitter(), { id: 42, isDestroyed: () => false, setZoomFactor: vi.fn() })
-  const options = { trustedUrl: () => 'prime-work://app/index.html', zoomFactor: () => 1.1, authorize: vi.fn(), revoke: vi.fn(), killTerminals: vi.fn(async () => {}), log: vi.fn() }
+  const options = { trustedUrl: () => 'pirig://app/index.html', zoomFactor: () => 1.1, authorize: vi.fn(), revoke: vi.fn(), killTerminals: vi.fn(async () => {}), log: vi.fn() }
   bindRendererNavigation(renderer as unknown as WebContents, options)
   return { renderer, options }
 }

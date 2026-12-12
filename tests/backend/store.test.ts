@@ -21,7 +21,7 @@ const dirs: string[] = []
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }) })
 
 function makeDirectory(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'prime-work-store-'))
+  const dir = mkdtempSync(join(tmpdir(), 'pirig-store-'))
   dirs.push(dir)
   return dir
 }
@@ -1035,7 +1035,7 @@ describe('JsonStateStore', () => {
     })
   }
   it('archives and restores session visibility metadata without touching the transcript', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-session-')); dirs.push(dir)
+    const dir = mkdtempSync(join(tmpdir(), 'pirig-session-')); dirs.push(dir)
     const sessionRoot = join(dir, 'sessions')
     mkdirSync(sessionRoot)
     const transcript = join(sessionRoot, 'session.jsonl')

@@ -16,7 +16,7 @@ vi.mock('electron', () => electronMocks)
 
 import { registerIpc, type IpcRegistration } from '../../electron/main/ipc'
 
-const EXPECTED_URL = 'prime-work://app/'
+const EXPECTED_URL = 'pirig://app/'
 
 
 

@@ -21,7 +21,7 @@ import type { AppSettings } from '../../src/types/api'
 import { registerIpc, type IpcRegistration } from '../../electron/main/ipc'
 import { OmpModelCatalogService, MAX_CATALOG_PROVIDERS } from '../../electron/main/providers-omp'
 
-const EXPECTED_URL = 'prime-work://app/'
+const EXPECTED_URL = 'pirig://app/'
 const PRIME_SESSION = '/home/user/.prime/agent/sessions/session.jsonl'
 const OMP_SESSION = '/home/user/.omp/agent/sessions/bucket/session.jsonl'
 const PI_SESSION = '/home/user/.pi/agent/sessions/--home-user-project--/session.jsonl'

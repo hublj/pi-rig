@@ -4,7 +4,7 @@ import { join } from 'node:path'
 /** User-data folders written before the app was renamed to PiRig. */
 const LEGACY_DIR_NAMES = ['GooeyPi', 'gooeypi']
 /** Files worth carrying across the rename; caches and browser data rebuild themselves. */
-const MIGRATED_FILES = ['prime-work-state-v4.json', 'prime-work-state.json', 'agent-message-signing.key']
+const MIGRATED_FILES = ['pirig-state-v4.json', 'pirig-state.json', 'agent-message-signing.key']
 
 /**
  * Copies desktop state from a pre-rename user-data folder once. Runs before the

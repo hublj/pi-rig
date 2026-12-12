@@ -16,7 +16,7 @@ function recurrence(): BoundedRecurrenceEvaluator { return new BoundedRecurrence
 
 const dirs: string[] = []
 function store(): JsonStateStore {
-  const dir = mkdtempSync(join(tmpdir(), 'prime-work-automation-'))
+  const dir = mkdtempSync(join(tmpdir(), 'pirig-automation-'))
   dirs.push(dir)
   return new JsonStateStore(join(dir, 'state.json'))
 }
