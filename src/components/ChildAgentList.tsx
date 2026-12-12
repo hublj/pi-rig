@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bot, ChevronRight, LoaderCircle } from 'lucide-react'
 import { ChildHistoryMessage } from '@/components/ChildHistoryMessage'
 import { useChildHistory } from '@/hooks/useChildHistory'
@@ -125,6 +125,53 @@ function ChildAgentCard({ api, parentFile, child, index, harness, onOpen }: { ap
     </div>
   </li>}
 
+const INSET_KEY = 'pirig.childFleet.inset'
+const INSET_DEFAULT = 44
+const INSET_MAX = 160
+interface FleetInset { left: number; right: number }
+
+const clampInset = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value)
+  ? Math.max(0, Math.min(INSET_MAX, Math.round(value)))
+  : INSET_DEFAULT)
+
+function readInset(): FleetInset {
+  try {
+    const raw = localStorage.getItem(INSET_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<FleetInset>
+      return { left: clampInset(parsed.left), right: clampInset(parsed.right) }
+    }
+  } catch { /* storage is optional */ }
+  return { left: INSET_DEFAULT, right: INSET_DEFAULT }
+}
+
+/**
+ * The fleet keeps its own gutters: dragging either edge pulls the tree inwards
+ * or lets it grow back out, so a wide screen can trade margin for card width.
+ */
+function useFleetInset() {
+  const [inset, setInset] = useState<FleetInset>(readInset)
+  const drag = useRef<{ side: 'left' | 'right'; x: number; from: FleetInset } | undefined>(undefined)
+  useEffect(() => {
+    try { localStorage.setItem(INSET_KEY, JSON.stringify(inset)) } catch { /* storage is optional */ }
+  }, [inset])
+  const down = (side: 'left' | 'right') => (event: React.PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    drag.current = { side, x: event.clientX, from: inset }
+  }
+  const move = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = drag.current
+    if (!state) return
+    const delta = event.clientX - state.x
+    setInset(state.side === 'left'
+      ? { ...state.from, left: clampInset(state.from.left + delta) }
+      : { ...state.from, right: clampInset(state.from.right - delta) })
+  }
+  const up = () => { drag.current = undefined }
+  const reset = () => setInset({ left: INSET_DEFAULT, right: INSET_DEFAULT })
+  return { inset, down, move, up, reset }
+}
+
 /**
  * Child agents belong to the turn that spawned them, not to the session list:
  * they have no composer, so their cards live inside the conversation beside the
@@ -132,6 +179,7 @@ function ChildAgentCard({ api, parentFile, child, index, harness, onOpen }: { ap
  */
 export function ChildAgentList({ roster, api, harness, shape = 'card', onOpen }: { roster?: ChildRosterView; api: PiRigApi['subagents'] | undefined; harness: HarnessId; shape?: ChildCardShape; onOpen?: (child: ChildSession, trigger: HTMLButtonElement) => void }) {
   const { t } = useI18n()
+  const { inset, down, move, up, reset } = useFleetInset()
   if (roster?.kind !== 'ready' || !roster.children.length || !api) return null
   const running = roster.children.filter((child) => child.status === 'running').length
   const done = roster.children.length - running
@@ -140,8 +188,14 @@ export function ChildAgentList({ roster, api, harness, shape = 'card', onOpen }:
     {running && done ? ' · ' : null}
     {done ? <s>{t('children.doneCount', { count: done })}</s> : null}
   </span>
+  const grips = <>
+    <div className="child-agents__grip child-agents__grip--left" role="separator" aria-orientation="vertical" aria-label={t('children.roster')} onPointerDown={down('left')} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={reset} />
+    <div className="child-agents__grip child-agents__grip--right" role="separator" aria-orientation="vertical" aria-label={t('children.roster')} onPointerDown={down('right')} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={reset} />
+  </>
+  const insetStyle = { '--fleet-inset-left': `${inset.left}px`, '--fleet-inset-right': `${inset.right}px` } as React.CSSProperties
   // Badges are the quiet shape: one ring per child, the same click opens the pane.
-  if (shape === 'badge' && onOpen) return <section className={`child-agents is-badges${running ? ' is-live' : ''}`} aria-label={t('children.roster')}>
+  if (shape === 'badge' && onOpen) return <section className={`child-agents is-badges${running ? ' is-live' : ''}`} aria-label={t('children.roster')} style={insetStyle}>
+    {grips}
     <header className="child-agents__head"><span className="child-agents__label">{t('children.roster')}</span>{stat}</header>
     <ol className="child-agents__badges">
       {roster.children.map((child, index) => <li key={child.id}>
@@ -153,7 +207,8 @@ export function ChildAgentList({ roster, api, harness, shape = 'card', onOpen }:
     </ol>
     {roster.truncated ? <p className="child-agents__note">{t('children.rosterLimited')}</p> : null}
   </section>
-  return <section className={`child-agents${running ? ' is-live' : ''}`} aria-label={t('children.roster')}>
+  return <section className={`child-agents${running ? ' is-live' : ''}`} aria-label={t('children.roster')} style={insetStyle}>
+    {grips}
     <header className="child-agents__head">
       <span className="child-agents__label">{t('children.roster')}</span>
       {stat}

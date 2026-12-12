@@ -46,11 +46,23 @@
    Structure comes from three tonal layers — the block, the raised nodes, and
    the connectors between them — the way the rest of the app separates regions. */
 .child-agents {
-  position: relative; margin: 10px 0 4px; padding: 10px clamp(20px, 5%, 46px) 14px;
+  position: relative; margin: 10px 0 4px;
+  padding: 10px var(--fleet-inset-right, 44px) 14px var(--fleet-inset-left, 44px);
   border-radius: 12px; container-type: inline-size;
   background: var(--surface-subtle);
   animation: child-agents-in 220ms ease-out both;
 }
+/* Edge grips: drag either side to pull the tree inwards, double-click to reset. */
+.child-agents__grip { position: absolute; top: 0; bottom: 0; width: 14px; cursor: ew-resize; touch-action: none; opacity: 0; transition: opacity .16s ease; }
+.child-agents__grip--left { left: 0; }
+.child-agents__grip--right { right: 0; }
+.child-agents:hover .child-agents__grip, .child-agents__grip:active { opacity: 1; }
+.child-agents__grip::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 2px; height: 24px; border-radius: 2px;
+  background: var(--border-strong); transform: translate(-50%, -50%);
+  transition: background .16s ease, height .16s ease;
+}
+.child-agents__grip:hover::after { height: 40px; background: var(--text-tertiary); }
 @keyframes child-agents-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .child-agents__head { position: relative; display: flex; align-items: center; gap: 7px; padding: 0 2px 8px; color: var(--text-tertiary); font-size: 10.5px; }
 .child-agents__label { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; }
