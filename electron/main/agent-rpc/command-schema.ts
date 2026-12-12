@@ -7,7 +7,7 @@ import type { AgentRpcCommand } from '../../../src/types/agent-command'
 /** Main services retain the broader protocol vocabulary below. */
 export const RENDERER_COMMAND_TYPES: ReadonlySet<string> = new Set([
   'abort', 'prompt', 'steer', 'follow_up', 'compact', 'set_model', 'set_thinking_level',
-  'set_service_tier', 'set_session_name', 'extension_ui_response',
+  'set_service_tier', 'set_session_name', 'extension_ui_response', 'fork',
 ])
 export function isRendererCommandType(value: unknown): value is AgentRpcCommand['type'] {
   return typeof value === 'string' && RENDERER_COMMAND_TYPES.has(value)
