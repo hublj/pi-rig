@@ -20,7 +20,7 @@ import { detectRendererPlatform } from '@/lib/platform-shortcuts'
 import { errorMessage } from '@/lib/errors'
 import { LoadingPanel, VIEW_LOADING_KEYS } from '@/app/loading'
 import { I18nProvider, useLocaleTranslator } from '@/lib/i18n'
-import { openExternalUrl, revealPath } from '@/lib/desktop-actions'
+import { openExternalUrl, openLocalPath, revealPath } from '@/lib/desktop-actions'
 import { createSingleFlightAdmission, findProjectForSession, workspaceCwd } from '@/lib/workspace'
 import { activeProjectScriptKind } from '@/lib/project-scripts'
 import type * as DemoWorkspaceData from '@/lib/demo-workspace'
@@ -104,6 +104,10 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
   const revealInFileManager = useCallback((path: string) => {
     if (!bridge) return
     void revealPath(bridge.app, path).then((failure) => { if (failure) setToast(failure) })
+  }, [bridge])
+  const openLocalFile = useCallback((path: string) => {
+    if (!bridge) return
+    void openLocalPath(bridge.app, path).then((failure) => { if (failure) setToast(failure) })
   }, [bridge])
   const settingsState = useAppSettings({ bridge, reportError })
   const customSkin = useCustomSkin({
@@ -317,6 +321,7 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
     setBrowserNavigationRequest((current) => ({ id: (current?.id ?? 0) + 1, url }))
     openBrowser()
   }, [openBrowser, openExternal])
+  const openTranscriptLink = useCallback((url: string) => { openTerminalLink(url, false) }, [openTerminalLink])
   const handleBrowserNavigationRequest = useCallback((id: number) => {
     setBrowserNavigationRequest((current) => current?.id === id ? undefined : current)
   }, [])
@@ -484,7 +489,7 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
         <div ref={layout.sessionWorkspaceRef} className="conversation-column">
           {view === 'session' ? <main className="conversation-pane">
             <FleetGrips />
-            <Suspense fallback={<LoadingPanel label="app.loading.conversation" />}><Transcript key={workspace.viewKey} messages={workspace.messages} harness={activeHarness} loading={workspace.loadingSession} active={busy || activeSession?.status === 'running'} showReasoning={settingsState.settings.showReasoningSummaries} showTools={settingsState.settings.showToolCalls} onSuggestion={(prompt) => { void sendPrompt(prompt).catch(() => undefined) }} suggestionsDisabled={!activeProject || workspace.loadingSession || submitting} bottomDockHasChanges={Boolean(git.files.length && settingsState.settings.showFileChangesPopup && !changesCardDismissed)} queuedMessageCount={queuedMessages.length + harnessQueuedMessageCount} onOpenSessionReference={openSessionReference} onFork={forkMessage} childCards={childCards} trailing={<ChildAgentList roster={childFleet?.tail.length ? { ...childFleet.roster, children: childFleet.tail } : undefined} api={bridge?.subagents} harness={activeHarness} shape={settingsState.settings.childCardShape} onOpen={childHistory.open} />} /></Suspense>
+            <Suspense fallback={<LoadingPanel label="app.loading.conversation" />}><Transcript key={workspace.viewKey} messages={workspace.messages} harness={activeHarness} loading={workspace.loadingSession} active={busy || activeSession?.status === 'running'} showReasoning={settingsState.settings.showReasoningSummaries} showTools={settingsState.settings.showToolCalls} onOpenLink={openTranscriptLink} onOpenPath={openLocalFile} onSuggestion={(prompt) => { void sendPrompt(prompt).catch(() => undefined) }} suggestionsDisabled={!activeProject || workspace.loadingSession || submitting} bottomDockHasChanges={Boolean(git.files.length && settingsState.settings.showFileChangesPopup && !changesCardDismissed)} queuedMessageCount={queuedMessages.length + harnessQueuedMessageCount} onOpenSessionReference={openSessionReference} onFork={forkMessage} childCards={childCards} trailing={<ChildAgentList roster={childFleet?.tail.length ? { ...childFleet.roster, children: childFleet.tail } : undefined} api={bridge?.subagents} harness={activeHarness} shape={settingsState.settings.childCardShape} onOpen={childHistory.open} />} /></Suspense>
             <ConversationDock>
               {git.files.length && settingsState.settings.showFileChangesPopup && !changesCardDismissed ? <ChangesCard git={git} onOpenChanges={openChanges} onClose={() => setChangesCardDismissed(true)} /> : null}
               <Composer key={workspaceViewKey} draftKey={composerDraftScope(activeProject?.id, workspace.activeSessionId)} busy={busy} submitting={submitting} loading={workspace.loadingSession} disabled={!activeProject} messageEnterAction={settingsState.settings.messageEnterAction} model={provider.model} effort={provider.effort} modelsByProvider={provider.modelsByProvider} providers={provider.catalog?.providers ?? EMPTY_PROVIDERS} reasoningLevels={provider.reasoningLevels} fast={provider.fast} fastSupported={Boolean(provider.selectedModel?.fastModeSupported)} fastAvailable={workspace.runtime?.fastModeAvailable !== false} checkoutCatalog={checkoutCatalog} checkoutLabel={git.branch ?? activeProject?.gitBranch ?? activeProject?.name} checkoutsLoading={checkoutsLoading} onExecuteCheckout={bridge && activeProject && !activeProject.inferred && checkoutCatalog ? executeCheckout : undefined} harness={activeHarness} imageInputSupported={Boolean(provider.selectedModel?.input.includes('image'))} contextUsage={workspace.runtime?.contextUsage} sessionUsage={workspace.runtime?.sessionUsage} messages={workspace.messages} promptPrefix={workspace.runtime?.promptPrefix} executingModel={workspace.runtime?.executingModel} skills={pluginSkills.skills} sessions={mentionableSessions} annotations={browserAnnotations.annotations} terminalSelection={terminalSelection} getTerminalContext={getTerminalContext} queuedMessages={trayPrompts} harnessQueuedMessageCount={harnessQueuedMessageCount} onDeleteQueuedMessage={removeQueuedMessage} onEditQueuedMessage={removeQueuedMessage} sendSignal={browserAnnotations.sendSignal} onModelChange={provider.changeModel} onEffortChange={provider.changeEffort} onFastChange={provider.changeFast} onSend={sendPrompt} onStop={stopRuntime} onCompact={() => { void sendPrompt(compactPromptFor(settingsState.settings.compactKeepTurns), [], 'queue').catch(() => undefined) }} compacting={Boolean(workspace.runtime?.isCompacting)} onRemoveAnnotation={browserAnnotations.remove} onClearAnnotations={browserAnnotations.clear} onClearTerminalSelection={clearTerminalSelection} />

@@ -12,6 +12,7 @@ import { nextUserEntryId, previousUserPrompt, type ForkRequest } from '@/lib/for
 import { useTranscriptScroll } from './transcript/scroll'
 import { LiveElapsed, ThinkingDots, WorkDisclosure } from './transcript/timeline'
 import { TurnRail } from './transcript/TurnRail'
+import { TranscriptActionsProvider } from './transcript/actions'
 
 
 export { coalesceAssistantTurns } from '@/lib/assistant-turns'
@@ -36,6 +37,10 @@ interface TranscriptProps {
   trailing?: ReactNode
   /** Per-message extras, keyed by message id: child agents stay in the turn that spawned them. */
   childCards?: Map<string, ReactNode>
+  /** Open a web link in the in-app browser instead of the OS browser. */
+  onOpenLink?(url: string): void
+  /** Open an authorized local file from a path or local Markdown link. */
+  onOpenPath?(path: string): void
 }
 
 
@@ -59,7 +64,7 @@ function ActiveAssistantMessage({ message, harness, showReasoning, showTools }: 
 
 
 
-export function Transcript({ messages, harness = 'pi', loading, active = false, showReasoning = true, showTools = true, onSuggestion, suggestionsDisabled, bottomDockHasChanges = false, queuedMessageCount = 0, onOpenSessionReference, onFork, trailing, childCards }: TranscriptProps) {
+export function Transcript({ messages, harness = 'pi', loading, active = false, showReasoning = true, showTools = true, onSuggestion, suggestionsDisabled, bottomDockHasChanges = false, queuedMessageCount = 0, onOpenSessionReference, onFork, trailing, childCards, onOpenLink, onOpenPath }: TranscriptProps) {
   const { t } = useI18n()
   const groupedMessages = useMemo(() => coalesceAssistantTurns(messages), [messages])
   const { announcement, hiddenCount, scrollRef, showEarlier, updatePinnedState, visibleMessages } = useTranscriptScroll(groupedMessages, HARNESS_SHORT_NAMES[harness])
@@ -71,7 +76,9 @@ export function Transcript({ messages, harness = 'pi', loading, active = false, 
     queuedMessageCount > 0 ? 'has-queued-messages' : '',
   ].filter(Boolean).join(' ')
 
-  return <>
+  const transcriptActions = useMemo(() => ({ openLink: onOpenLink, openPath: onOpenPath }), [onOpenLink, onOpenPath])
+
+  return <TranscriptActionsProvider value={transcriptActions}>
     <div ref={scrollRef} className={transcriptClasses} aria-busy={loading} onScroll={updatePinnedState}>
       <div className="sr-only" role="status" aria-live="polite">{announcement}</div>
       <div className="transcript__inner">
@@ -114,5 +121,5 @@ export function Transcript({ messages, harness = 'pi', loading, active = false, 
       </div>
     </div>
     <TurnRail scrollRef={scrollRef} messages={visibleMessages} />
-  </>
+  </TranscriptActionsProvider>
 }

@@ -32,6 +32,7 @@ const api: PiRigApi = {
     getMeta: () => invoke('app:get-meta'),
     refreshHarnesses: () => invoke('app:refresh-harnesses'),
     openExternal: (url) => invoke('app:open-external', url),
+    openPath: (path) => invoke('app:open-path', path),
     revealPath: (path) => invoke('app:reveal-path', path),
     openLogFolder: () => invoke('app:open-log-folder'),
     popupMenu: (menu, x, y) => invoke('app:popup-menu', menu, x, y),

@@ -1,14 +1,71 @@
-import { memo, useEffect, useMemo, useRef, useState, type JSX, type MouseEvent } from 'react'
+import { isValidElement, memo, useEffect, useMemo, useRef, useState, type JSX, type MouseEvent, type ReactNode } from 'react'
+import { FileText, Image as ImageIcon } from 'lucide-react'
 import type { Components, ExtraProps } from 'react-markdown'
-import ReactMarkdown from 'react-markdown'
+import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { openExternalUrl } from '@/lib/desktop-actions'
 import { useI18n } from '@/lib/i18n'
+import { useTranscriptActions } from './transcript/actions'
 
 interface MarkdownTextProps {
   text: string
   /** Actively streaming text throttles Markdown re-parses to a coherent committed snapshot. */
   streaming?: boolean
+}
+
+const WINDOWS_ABSOLUTE_PATH = /^(?:[A-Za-z]:[\\/]|\\\\)/
+
+/** Resolve a Markdown href/src to an absolute local path, including file URLs. */
+function localPathFromValue(value?: string): string | null {
+  if (!value) return null
+  const trimmed = value.trim()
+  if (WINDOWS_ABSOLUTE_PATH.test(trimmed)) return trimmed
+  if (/^file:/i.test(trimmed)) {
+    try {
+      const url = new URL(trimmed)
+      if (url.protocol !== 'file:') return null
+      let path = decodeURIComponent(url.pathname)
+      if (/^\/[A-Za-z]:/.test(path)) path = path.slice(1)
+      if (url.hostname) path = `//${url.hostname}${path}`
+      return path
+    } catch {
+      return null
+    }
+  }
+  try {
+    const decoded = decodeURIComponent(trimmed)
+    return WINDOWS_ABSOLUTE_PATH.test(decoded) ? decoded : null
+  } catch {
+    return null
+  }
+}
+
+function pathLabel(path: string): string {
+  const parts = path.split(/[\\/]/).filter(Boolean)
+  return parts[parts.length - 1] || path
+}
+
+function plainText(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(plainText).join('')
+  if (isValidElement<{ children?: ReactNode }>(node)) return plainText(node.props.children)
+  return ''
+}
+
+/** Open a local path in its default app; this mirrors the transcript's clickable file chip. */
+function LocalPathChip({ path, label, image = false }: { path: string; label?: string; image?: boolean }) {
+  const actions = useTranscriptActions()
+  if (!actions?.openPath) return null
+  const Icon = image ? ImageIcon : FileText
+  return <button
+    type="button"
+    className={`markdown-local-file${image ? ' markdown-local-file--image' : ''}`}
+    title={path}
+    onClick={() => actions.openPath?.(path)}
+  >
+    <Icon size={12} aria-hidden="true" />
+    <span className="markdown-local-file__label">{label || pathLabel(path)}</span>
+  </button>
 }
 
 function openMarkdownLink(event: MouseEvent<HTMLAnchorElement>, href?: string): void {
@@ -39,14 +96,53 @@ const markdownPlugins = [remarkGfm]
  */
 function MarkdownAnchor({ node: _node, href, children, ...props }: JSX.IntrinsicElements['a'] & ExtraProps) {
   const { t } = useI18n()
-  return href && (/^(https?:|mailto:|#)/i.test(href))
-    ? <a {...props} href={href} rel="noreferrer" onClick={(event) => openMarkdownLink(event, href)}><bdi>{children}</bdi></a>
-    : <span className="markdown-link-unsupported" title={href ? t('markdown.projectRelativeLink', { href }) : undefined}>{children}</span>
+  const actions = useTranscriptActions()
+  const localPath = localPathFromValue(href)
+  if (localPath) {
+    return actions?.openPath
+      ? <LocalPathChip path={localPath} label={plainText(children) || undefined} />
+      : <span className="markdown-link-unsupported" title={localPath}>{children}</span>
+  }
+  if (!href || !/^(https?:|mailto:|#)/i.test(href)) {
+    return <span className="markdown-link-unsupported" title={href ? t('markdown.projectRelativeLink', { href }) : undefined}>{children}</span>
+  }
+  return <a {...props} href={href} rel="noreferrer" onClick={(event) => {
+    // A plain web click should stay inside PiRig; modifier-click keeps the
+    // system browser escape hatch that power users expect. Fragments and
+    // mailto keep their normal behavior below.
+    if (actions?.openLink && /^https?:/i.test(href) && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault()
+      actions.openLink(href)
+      return
+    }
+    openMarkdownLink(event, href)
+  }}><bdi>{children}</bdi></a>
 }
 
-function MarkdownImage({ alt }: JSX.IntrinsicElements['img'] & ExtraProps) {
+function MarkdownImage({ alt, src }: JSX.IntrinsicElements['img'] & ExtraProps) {
   const { t } = useI18n()
+  const actions = useTranscriptActions()
+  const localPath = localPathFromValue(src)
+  if (localPath && actions?.openPath) {
+    return <LocalPathChip path={localPath} label={alt || pathLabel(localPath)} image />
+  }
   return <span className="markdown-image-placeholder">{t('markdown.imagePlaceholder', { alt: alt || t('markdown.imageFallbackAlt') })}</span>
+}
+
+function MarkdownCode({ node: _node, className, children, ...props }: JSX.IntrinsicElements['code'] & ExtraProps) {
+  const actions = useTranscriptActions()
+  const raw = Array.isArray(children) ? children.join('') : String(children ?? '')
+  const localPath = !className ? localPathFromValue(raw) : null
+  if (localPath && actions?.openPath) {
+    return <LocalPathChip path={localPath} label={pathLabel(localPath)} />
+  }
+  return <code {...props} className={className} dir="ltr">{children}</code>
+}
+
+function markdownUrlTransform(url: string): string {
+  // Preserve an absolute Windows path or file URL so the components above can
+  // turn it into a clickable chip instead of dropping it as an unknown scheme.
+  return localPathFromValue(url) ? url : defaultUrlTransform(url)
 }
 
 /**
@@ -57,7 +153,7 @@ function MarkdownImage({ alt }: JSX.IntrinsicElements['img'] & ExtraProps) {
 const markdownComponents: Components = {
   a: MarkdownAnchor,
   blockquote: ({ node: _node, ...props }) => <blockquote {...props} dir="auto" />,
-  code: ({ node: _node, children, ...props }) => <code {...props} dir="ltr">{children}</code>,
+  code: MarkdownCode,
   h1: ({ node: _node, ...props }) => <h1 {...props} dir="auto" />,
   h2: ({ node: _node, ...props }) => <h2 {...props} dir="auto" />,
   h3: ({ node: _node, ...props }) => <h3 {...props} dir="auto" />,
@@ -139,7 +235,7 @@ export const MarkdownText = memo(function MarkdownText({ text, streaming = false
   // unparsed suffix as a sibling block makes punctuation and partial words
   // jump onto separate lines while tokens are still arriving.
   const markdown = useMemo(
-    () => <ReactMarkdown remarkPlugins={markdownPlugins} skipHtml components={markdownComponents}>{parsedText}</ReactMarkdown>,
+    () => <ReactMarkdown remarkPlugins={markdownPlugins} skipHtml components={markdownComponents} urlTransform={markdownUrlTransform}>{parsedText}</ReactMarkdown>,
     [parsedText],
   )
   return <div className="prose">{markdown}</div>

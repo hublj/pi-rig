@@ -2,7 +2,7 @@ import { formattingLocaleTag, translate } from '@/lib/i18n'
 import type { PiRigApi } from '@/types/api'
 import { errorMessage } from './errors'
 
-type ShellApi = Pick<PiRigApi['app'], 'openExternal' | 'revealPath'>
+type ShellApi = Pick<PiRigApi['app'], 'openExternal' | 'revealPath'> & Partial<Pick<PiRigApi['app'], 'openPath'>>
 
 /**
  * The main process answers these shell requests with a boolean instead of a
@@ -24,6 +24,16 @@ export async function openExternalUrl(app: ShellApi, url: string): Promise<strin
 export async function revealPath(app: ShellApi, path: string): Promise<string | null> {
   try {
     return await app.revealPath(path) ? null : translate(formattingLocaleTag(), 'error.revealPathFailed', { path })
+  } catch (error) {
+    return errorMessage(error)
+  }
+}
+
+/** Open a file with its default app; older bridges fall back to revealing it. */
+export async function openLocalPath(app: ShellApi, path: string): Promise<string | null> {
+  if (!app.openPath) return revealPath(app, path)
+  try {
+    return await app.openPath(path) ? null : translate(formattingLocaleTag(), 'error.openPathFailed', { path })
   } catch (error) {
     return errorMessage(error)
   }

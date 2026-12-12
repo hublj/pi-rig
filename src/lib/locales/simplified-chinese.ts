@@ -368,6 +368,7 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'error.modelsDesktopOnly': '模型只能在桌面应用中配置。',
   'error.providerCatalogNotLoaded': '服务商目录尚未加载。',
   'error.openExternalFailed': 'PiRig 无法在您的浏览器中打开 {url}。',
+  'error.openPathFailed': 'PiRig 无法打开 {path}。',
   'error.revealPathFailed': 'PiRig 无法在您的文件管理器中显示 {path}。',
   'error.projectScriptBusy': '另一个项目脚本正在启动或运行中。',
   'update.automaticMessage': '自动更新仅适用于已安装的构建版本。',

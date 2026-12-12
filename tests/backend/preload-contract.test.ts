@@ -16,6 +16,7 @@ const INVOKE_CASES: Array<[domain: string, method: string, channel: string, args
   ['app', 'getMeta', 'app:get-meta', []],
   ['app', 'refreshHarnesses', 'app:refresh-harnesses', []],
   ['app', 'openExternal', 'app:open-external', ['https://example.com']],
+  ['app', 'openPath', 'app:open-path', ['/repo/file']],
   ['app', 'revealPath', 'app:reveal-path', ['/repo/file']],
   ['app', 'popupMenu', 'app:popup-menu', ['file', 10, 20]],
   ['app', 'setTitleBarTheme', 'app:set-title-bar-theme', ['dark']],

@@ -379,6 +379,7 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'error.modelsDesktopOnly': 'モデルの設定はデスクトップアプリでのみ行えます。',
   'error.providerCatalogNotLoaded': 'プロバイダーカタログが読み込まれていません。',
   'error.openExternalFailed': 'PiRig は {url} をブラウザで開けませんでした。',
+  'error.openPathFailed': 'PiRig は {path} を開けませんでした。',
   'error.revealPathFailed': 'PiRig は {path} をファイルマネージャーで表示できませんでした。',
   'error.projectScriptBusy': '別のプロジェクトスクリプトが起動中または実行中です。',
   'update.automaticMessage': '自動更新はインストール版で利用できます。',

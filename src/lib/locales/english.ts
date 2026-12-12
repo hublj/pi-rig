@@ -393,6 +393,7 @@ export const englishCatalog = {
   'error.modelsDesktopOnly': 'Models can only be configured in the desktop app.',
   'error.providerCatalogNotLoaded': 'Provider catalogue is not loaded.',
   'error.openExternalFailed': 'PiRig could not open {url} in your browser.',
+  'error.openPathFailed': 'PiRig could not open {path}.',
   'error.revealPathFailed': 'PiRig could not reveal {path} in your file manager.',
   'error.projectScriptBusy': 'Another project script is already starting or running.',
   'update.automaticMessage': 'Automatic updates are available in installed builds.',

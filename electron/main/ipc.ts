@@ -215,6 +215,37 @@ export function registerIpc(services: Services, expectedRendererUrl: string): Ip
     if (!file) return false
     try { shell.showItemInFolder(file); return true } catch { return false }
   })
+  handle('app:open-path', async (_event, path) => {
+    let requested: string
+    try { requested = await requireExistingPath(path) } catch (error) {
+      console.warn('Rejected app:open-path:', error instanceof Error ? error.message : error)
+      return false
+    }
+    const authorizations: Array<() => Promise<string> | string> = [
+      () => services.omp.projects.authorizePath(requested),
+      () => services.omp.sessions.requireSessionPath(requested),
+      () => services.omp.plugins.authorizeReveal(requested),
+      () => services.pi.projects.authorizePath(requested),
+      () => services.pi.sessions.requireSessionPath(requested),
+      () => services.pi.plugins.authorizeReveal(requested),
+    ]
+    let authorized: string
+    try { authorized = await firstAccepted(authorizations) } catch {
+      console.warn('Rejected app:open-path: no authorization domain covers the path')
+      return false
+    }
+    try {
+      const failure = await shell.openPath(authorized)
+      if (failure) {
+        console.warn('Rejected app:open-path:', failure)
+        return false
+      }
+      return true
+    } catch (error) {
+      console.warn('Rejected app:open-path:', error instanceof Error ? error.message : error)
+      return false
+    }
+  })
   handle('app:reveal-path', async (_event, path) => {
     let requested: string
     try { requested = await requireExistingPath(path) } catch (error) {
