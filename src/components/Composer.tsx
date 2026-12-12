@@ -6,7 +6,7 @@ import { useComposerSuggestions } from '@/hooks/useComposerSuggestions'
 import { HARNESS_AGENT_NAMES, HARNESS_SHORT_NAMES } from '@/lib/harness'
 import { THINKING_LEVEL_KEYS } from '@/lib/thinking-levels'
 import { rpcRequestFrameBytes, RPC_WRITE_FRAME_LIMIT_BYTES } from '@/lib/rpc-frame'
-import { ArrowUp, Gauge, Minimize2, Paperclip, Plus, Square, Zap } from 'lucide-react'
+import { ArrowUp, Gauge, Paperclip, Plus, Square, Zap } from 'lucide-react'
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type {
   BrowserAnnotation,
@@ -442,18 +442,6 @@ export const Composer = memo(function Composer({
           <div className="composer__actions">
             <ContextBreakdownPanel contextUsage={contextUsage} sessionUsage={sessionUsage} messages={messages} contextWindow={selectedModelWindow} promptPrefix={promptPrefix} />
             <CachePanel messages={messages} sessionUsage={sessionUsage} onCompact={onCompact} compacting={Boolean(compacting)} disabled={loading || Boolean(submitting) || Boolean(disabled)} />
-            {onCompact ? (
-              <button
-                type="button"
-                className={`composer-compact ${compacting ? 'is-busy' : ''}`}
-                aria-label={t('composer.compact')}
-                title={t('composer.compact')}
-                disabled={loading || submitting || disabled || compacting}
-                onClick={() => onCompact()}
-              >
-                <Minimize2 size={13} aria-hidden="true" /> <span>{t('composer.compact')}</span>
-              </button>
-            ) : null}
             {busy ? (
               <>
                 {hasContent ? (
