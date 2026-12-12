@@ -65,7 +65,7 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
   const currentRoster = rosterState?.parentFile === parentFile ? rosterState : undefined
   const result = currentRoster && 'result' in currentRoster ? currentRoster.result : undefined
   const child = selected && (result?.supported ? result.children.find((item) => item.id === selected.child.id) : undefined) || selected?.child
-  const history = useChildHistory(api, child ? parentFile : undefined, child?.id)
+  const history = useChildHistory(api, child ? parentFile : undefined, child?.id, harness)
   const retry = useCallback(() => setRevision((value) => value + 1), [])
   const roster = useMemo<ChildRosterView | undefined>(() => {
     // Harnesses without child history get no roster at all, so no note is shown in the sidebar.
@@ -78,6 +78,6 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
   return {
     roster,
     isOpen: Boolean(child),
-    pane: child ? <Suspense fallback={<LoadingChildPane />}><ChildHistoryPane key={`${parentFile}\0${child.id}`} child={child} state={history.state} onClose={close} onLoadEarlier={history.loadEarlier} onRefresh={history.refresh} onLatest={history.latest} /></Suspense> : null,
+    pane: child ? <Suspense fallback={<LoadingChildPane />}><ChildHistoryPane key={`${parentFile}\0${child.id}`} child={child} state={history.state} harness={harness} onClose={close} onLoadEarlier={history.loadEarlier} onRefresh={history.refresh} onLatest={history.latest} /></Suspense> : null,
   }
 }

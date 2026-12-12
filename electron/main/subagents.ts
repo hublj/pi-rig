@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { lstat, open, opendir, realpath, type FileHandle } from 'node:fs/promises'
+import { lstat, open, opendir, readFile, realpath, type FileHandle } from 'node:fs/promises'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import type { ChildHistoryPage, ChildRoster, ChildSession, SessionStatus } from '../../src/types/api'
 import { branchSummaryTranscriptDialect } from './sessions/bucketed'
@@ -13,7 +13,7 @@ const MAX_CHILDREN = 128
 const MAX_DEPTH = 8
 interface Admission { owner: number }
 interface Child { handle: string; path: string; parentId?: string; name: string }
-interface Scope { admission: Admission; owner: number; parent: string; identity: string; root: string; legacyRoot: string; children: Map<string, Child> }
+interface Scope { admission: Admission; owner: number; parent: string; identity: string; root: string; legacyRoot: string; artifactsRoot?: string; children: Map<string, Child> }
 interface Cursor { scope: Scope; child: Child; offset: number; identity: string }
 interface Dependencies {
   authorizeParent(path: unknown, harness: string): Promise<string>
@@ -43,7 +43,25 @@ export class OmpChildService {
     try { live = await this.dependencies.liveRoster(scope.parent, harness) } catch { /* Persisted children remain readable after runtime exit. */ }
     this.assertAdmission(scope.admission)
     const snapshots = isRecord(live) && Array.isArray(live.subagents) ? live.subagents.slice(0, MAX_CHILDREN) : []
-    const visit = async (directory: string, parentId: string | undefined, depth: number, claimedOnly: boolean): Promise<void> => {
+    // Pi writes <runId>_<agent>_meta.json once a run exits; a run folder without
+    // that meta file is still executing. OMP reports live status through the runtime.
+    const finished = new Map<string, { exitCode?: number; agent?: string }>()
+    if (scope.artifactsRoot) {
+      try {
+        const index = await opendir(scope.artifactsRoot)
+        for await (const entry of index) {
+          if (!entry.isFile() || !entry.name.endsWith('_meta.json')) continue
+          let parsed: unknown
+          try { parsed = JSON.parse(await readFile(join(scope.artifactsRoot, entry.name), 'utf8')) } catch { continue }
+          if (!isRecord(parsed) || typeof parsed.runId !== 'string') continue
+          finished.set(parsed.runId, {
+            exitCode: typeof parsed.exitCode === 'number' ? parsed.exitCode : undefined,
+            agent: typeof parsed.agent === 'string' && parsed.agent.trim() ? parsed.agent.trim().slice(0, 200) : undefined,
+          })
+        }
+      } catch { /* A project without subagent artifacts has no finished runs yet. */ }
+    }
+    const visit = async (directory: string, parentId: string | undefined, depth: number, claimedOnly: boolean, strict = false): Promise<void> => {
       if (depth > MAX_DEPTH) { truncated = true; return }
       try {
         await this.safeDirectory(scope, directory)
@@ -76,6 +94,8 @@ export class OmpChildService {
               const prefix = await readWindow(file, 0, Math.min(info.size, 64 * 1024), 'newer')
               this.assertAdmission(scope.admission)
               let title = child.name
+              let titled = false
+              let childName: string | undefined
               let task: string | undefined
               let claim: string | undefined
               let header = false
@@ -85,7 +105,8 @@ export class OmpChildService {
                 try { value = JSON.parse(line) } catch { continue }
                 if (!isRecord(value)) continue
                 if (firstType === undefined && typeof value.type === 'string') firstType = value.type
-                if (value.type === 'title' && typeof value.title === 'string' && value.title.trim()) title = value.title.slice(0, 200)
+                if (value.type === 'title' && typeof value.title === 'string' && value.title.trim()) { title = value.title.slice(0, 200); titled = true }
+                if (value.type === 'session_info' && typeof value.name === 'string' && value.name.trim()) childName = value.name.trim().replace(/^subagent-/, '').replace(/-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(-\d+)?$/i, '')
                 if (value.type === 'session') {
                   header = true
                   if (typeof value.parentSession === 'string') claim = value.parentSession
@@ -98,29 +119,44 @@ export class OmpChildService {
                 scope.children.delete(path)
                 continue
               }
-              // Current OMP keeps descendants beside their parent and names the
-              // parent in the session header; a listing without that claim
-              // belongs to another session and must not be adopted.
-              if (claimedOnly && !sameSessionPath(claim, scope.parent)) {
+              // Inside a run folder nobody vouched for (Pi's <runId>/run-0), the
+              // session header is the only proof that this file is a child of the
+              // open conversation; unrelated projects keep their stray files out.
+              if (strict && (!header || !sameSessionPath(claim, scope.parent))) {
                 scope.children.delete(path)
                 continue
               }
+              // Current OMP keeps descendants beside their parent and names the
+              // parent in the session header; a listing without that claim
+              // belongs to another session and must not be adopted.
+              if (claim && !sameSessionPath(claim, scope.parent)) {
+                scope.children.delete(path)
+                continue
+              }
+              if (childName && !titled) title = childName
               const snapshot = snapshots.find((value) => isRecord(value) && value.sessionFile === path)
-              const status = isRecord(snapshot) ? liveStatus(snapshot.status) : 'unknown'
+              let status: SessionStatus = isRecord(snapshot) ? liveStatus(snapshot.status) : 'unknown'
               if (isRecord(snapshot) && typeof snapshot.task === 'string') task = snapshot.task.slice(0, 1000)
               if (isRecord(snapshot) && typeof snapshot.agent === 'string' && title === child.name) title = snapshot.agent.slice(0, 200)
+              if (!isRecord(snapshot) && scope.artifactsRoot) {
+                // <legacyRoot>/<runId>/run-0/session.jsonl
+                const runId = basename(dirname(directory))
+                const meta = finished.get(runId)
+                status = meta ? (meta.exitCode === 0 || meta.exitCode === undefined ? 'complete' : 'failed') : 'running'
+                if (!titled && meta?.agent) title = meta.agent
+              }
               children.push({ id: child.handle, parentId, title, status, task, updatedAt: info.mtime.toISOString() })
               handles.set(basename(entry.name, '.jsonl'), child.handle)
             } finally { await file.close() }
           } catch { /* Ignore a disappeared, unreadable, or untrusted artifact. */ }
         }
         for (const path of nested) {
-          // In the claimed mode every directory is a candidate run folder; in the
-          // legacy layout only a directory named after a session file is one.
+          // Pi nests each run two levels deep (<runId>/run-0/session.jsonl) and
+          // gives the folder no sibling transcript to match, so the legacy walk
+          // descends everything and lets the session header decide ownership.
           const nestedParent = handles.get(basename(path))
-          if (!claimedOnly && !nestedParent) continue
           if (children.length >= MAX_CHILDREN) { truncated = true; break }
-          await visit(path, nestedParent ?? parentId, depth + 1, claimedOnly)
+          await visit(path, nestedParent ?? parentId, depth + 1, claimedOnly, strict || nestedParent === undefined)
         }
         if (claimedOnly) return
       } catch (error) {
@@ -131,7 +167,7 @@ export class OmpChildService {
     // did, and 19 still does); when that directory is absent, fall back to
     // siblings that name this session as their parent.
     if (await this.isDirectory(scope.legacyRoot)) await visit(scope.legacyRoot, undefined, 1, false)
-    else await visit(scope.root, undefined, 1, true)
+    else await visit(scope.root, undefined, 1, true, true)
     this.assertAdmission(scope.admission)
     // Bound retained handles too, while keeping IDs stable across ordinary refreshes.
     const found = new Set(children.map((child) => child.id))
@@ -215,7 +251,7 @@ export class OmpChildService {
       scope = undefined
     }
     if (!scope) {
-      scope = { admission, owner, parent, identity, root: dirname(parent), legacyRoot: parent.slice(0, -6), children: new Map() }
+      scope = { admission, owner, parent, identity, root: dirname(parent), legacyRoot: parent.slice(0, -6), artifactsRoot: harness === 'pi' ? join(dirname(parent), 'subagent-artifacts') : undefined, children: new Map() }
       this.scopes.set(key, scope)
       while (this.scopes.size > 64) {
         const oldest = this.scopes.keys().next().value

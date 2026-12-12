@@ -3,7 +3,7 @@ import { ActivityMessage, UserMessage } from '@/components/transcript/messages'
 import { SyntaxText } from '@/components/transcript/syntax'
 import { useI18n } from '@/lib/i18n'
 import { boundText } from '@/lib/render-bounds'
-import type { MessagePart, TranscriptMessage } from '@/types/api'
+import type { HarnessId, MessagePart, TranscriptMessage } from '@/types/api'
 
 type ToolCall = Extract<MessagePart, { type: 'toolCall' }>
 
@@ -18,10 +18,10 @@ function ChildTool({ call, result }: { call?: ToolCall; result?: Extract<Message
 }
 
 /** Read-only child activity keeps available reasoning and tool details alongside the reply. */
-export function ChildHistoryMessage({ message }: { message: TranscriptMessage }) {
+export function ChildHistoryMessage({ message, harness = 'omp' }: { message: TranscriptMessage; harness?: HarnessId }) {
   const { t } = useI18n()
   if (message.role === 'user') return <UserMessage message={message} />
-  if (message.role !== 'assistant') return <ActivityMessage message={message} harness="omp" />
+  if (message.role !== 'assistant') return <ActivityMessage message={message} harness={harness} />
   return <article className="child-history-message">
     <h3>{t('children.assistant')}</h3>
     {message.parts.map((part, index) => {
@@ -33,7 +33,7 @@ export function ChildHistoryMessage({ message }: { message: TranscriptMessage })
         return <ChildTool key={key} call={part} result={next?.type === 'toolResult' ? next : undefined} />
       }
       if (part.type === 'toolResult') return message.parts[index - 1]?.type === 'toolCall' ? null : <ChildTool key={key} result={part} />
-      return <ActivityMessage key={key} message={{ ...message, role: 'tool', parts: [part] }} harness="omp" />
+      return <ActivityMessage key={key} message={{ ...message, role: 'tool', parts: [part] }} harness={harness} />
     })}
   </article>
 }

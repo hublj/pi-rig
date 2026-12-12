@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorMessage } from '@/lib/errors'
-import type { PiRigApi, TranscriptMessage } from '@/types/api'
+import type { HarnessId, PiRigApi, TranscriptMessage } from '@/types/api'
 import type { ChildHistoryPage } from '@/types/subagents'
 
 export interface ChildHistoryState {
@@ -21,7 +21,7 @@ function mergeMessages(older: TranscriptMessage[], newer: TranscriptMessage[]): 
 }
 
 /** Only the selected child owns a history request; closing or switching retires every pending result. */
-export function useChildHistory(api: PiRigApi['subagents'] | undefined, parentFile: string | undefined, childId: string | undefined) {
+export function useChildHistory(api: PiRigApi['subagents'] | undefined, parentFile: string | undefined, childId: string | undefined, harness: HarnessId = 'omp') {
   const owner = parentFile && childId ? `${parentFile}\0${childId}` : undefined
   const [snapshot, setSnapshot] = useState<{ owner?: string; value: ChildHistoryState }>({ value: emptyHistory() })
   const loadEarlierRef = useRef<() => void>(() => undefined)
@@ -55,7 +55,7 @@ export function useChildHistory(api: PiRigApi['subagents'] | undefined, parentFi
       publish()
       try {
         const cursor = older ? current.olderCursor : current.newerCursor
-        const page = await api.history(parentFile, childId, cursor ? { cursor, direction: older ? 'older' : 'newer' } : undefined, 'omp')
+        const page = await api.history(parentFile, childId, cursor ? { cursor, direction: older ? 'older' : 'newer' } : undefined, harness)
         if (!alive) return
         applyPage(page, older)
       } catch (error) {
@@ -85,7 +85,7 @@ export function useChildHistory(api: PiRigApi['subagents'] | undefined, parentFi
       refreshRef.current = () => undefined
       latestRef.current = () => undefined
     }
-  }, [api, owner, parentFile, childId])
+  }, [api, owner, parentFile, childId, harness])
   return {
     state: snapshot.owner === owner ? snapshot.value : emptyHistory(),
     loadEarlier: useCallback(() => loadEarlierRef.current(), []),
