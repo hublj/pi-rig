@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseContextUsage, parseResponseGeneration, parseSessionUsage } from '../../src/lib/usage'
+import { mergeTokenUsage, parseContextUsage, parseResponseGeneration, parseResponseUsage, parseSessionUsage } from '../../src/lib/usage'
 
 const tokens = { input: 10, output: 5, cacheRead: 3, cacheWrite: 2, total: 20 }
 describe('harness context usage', () => {
@@ -33,6 +33,40 @@ describe('harness session usage', () => {
     expect(parseSessionUsage(null)).toBeNull()
   })
 })
+describe('harness response prompt-cache usage', () => {
+  const response = { role: 'assistant', usage: { input: 424, output: 859, cacheRead: 24_576, cacheWrite: 0, totalTokens: 25_859 } }
+
+  it('reads the provider breakdown, including its own total', () => {
+    expect(parseResponseUsage(response)).toEqual({ input: 424, output: 859, cacheRead: 24_576, cacheWrite: 0, total: 25_859 })
+  })
+
+  it('adds the parts up when the harness reports no total', () => {
+    expect(parseResponseUsage({ ...response, usage: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 } }))
+      .toEqual({ input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10 })
+  })
+
+  it('accepts a failed response that still recorded provider usage', () => {
+    expect(parseResponseUsage({ ...response, stopReason: 'error' })?.cacheRead).toBe(24_576)
+  })
+
+  it('rejects rows that are not assistant responses or miss a field', () => {
+    expect(parseResponseUsage({ ...response, role: 'user' })).toBeUndefined()
+    expect(parseResponseUsage({ role: 'assistant' })).toBeUndefined()
+    for (const field of ['input', 'output', 'cacheRead', 'cacheWrite']) {
+      expect(parseResponseUsage({ ...response, usage: { ...response.usage, [field]: undefined } })).toBeUndefined()
+      expect(parseResponseUsage({ ...response, usage: { ...response.usage, [field]: -1 } })).toBeUndefined()
+    }
+    expect(parseResponseUsage(null)).toBeUndefined()
+  })
+
+  it('sums the responses that make up one turn', () => {
+    const first = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10 }
+    const second = { input: 5, output: 6, cacheRead: 7, cacheWrite: 8, total: 26 }
+    expect(mergeTokenUsage(undefined, first)).toEqual(first)
+    expect(mergeTokenUsage(first, second)).toEqual({ input: 6, output: 8, cacheRead: 10, cacheWrite: 12, total: 36 })
+  })
+})
+
 describe('harness response generation timing', () => {
   const startedAt = Date.parse('2026-10-24T10:00:00.000Z')
   const response = { role: 'assistant', stopReason: 'stop', timestamp: startedAt, usage: { output: 400 } }

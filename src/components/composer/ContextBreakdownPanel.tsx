@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useDismissableLayer } from '@/hooks/useDismissableLayer'
 import { contextBreakdown, type ContextRow } from '@/lib/context-breakdown'
 import { useI18n } from '@/lib/i18n'
 import type { PrimeContextUsage, PromptPrefixSection, SessionUsage, TranscriptMessage } from '@/types/api'
+import { useAnchoredPanel } from './useAnchoredPanel'
 
 const PANEL_WIDTH = 320
 const PREFIX_LABEL_KEYS: Partial<Record<ContextRow['kind'], Parameters<ReturnType<typeof useI18n>['t']>[0]>> = {
@@ -13,14 +13,6 @@ const PREFIX_LABEL_KEYS: Partial<Record<ContextRow['kind'], Parameters<ReturnTyp
   'prefix-instructions': 'context.panel.prefixInstructions',
 }
 const PANEL_ESTIMATED_HEIGHT = 320
-const VIEWPORT_EDGE = 12
-
-interface Anchor {
-  left: number
-  width: number
-  top?: number
-  bottom?: number
-}
 
 /** A row's display name: translated for the fixed kinds, the harness's own name otherwise. */
 function rowLabel(row: ContextRow, t: ReturnType<typeof useI18n>['t']): string {
@@ -70,12 +62,10 @@ export function ContextBreakdownPanel({
   promptPrefix?: PromptPrefixSection[]
 }) {
   const { t } = useI18n()
-  const [open, setOpen] = useState(false)
-  const [anchor, setAnchor] = useState<Anchor | null>(null)
-  const triggerRef = useRef<HTMLSpanElement>(null)
-  const dialRef = useRef<HTMLSpanElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
-  const closeTimer = useRef<number | undefined>(undefined)
+  const { open, anchor, style, triggerRef, panelRef, reveal, dismiss, cancelClose, scheduleClose } = useAnchoredPanel<HTMLSpanElement>({
+    width: PANEL_WIDTH,
+    estimatedHeight: PANEL_ESTIMATED_HEIGHT,
+  })
 
   const breakdown = contextBreakdown(messages, contextUsage, modelContextWindow, promptPrefix)
   const usedTokens = breakdown.usedTokens
@@ -84,65 +74,11 @@ export function ContextBreakdownPanel({
   const contextWindow = breakdown.contextWindow ?? modelContextWindow ?? null
   const percent = usedTokens !== null && contextWindow ? Math.min(100, (usedTokens / contextWindow) * 100) : null
 
-  const updateAnchor = useCallback(() => {
-    const rect = (dialRef.current ?? triggerRef.current)?.getBoundingClientRect()
-    if (!rect) return
-    const viewportWidth = Number.isFinite(window.innerWidth) && window.innerWidth > 0 ? window.innerWidth : 1024
-    const viewportHeight = Number.isFinite(window.innerHeight) && window.innerHeight > 0 ? window.innerHeight : 768
-    const width = Math.min(PANEL_WIDTH, viewportWidth - VIEWPORT_EDGE * 2)
-    const left = Math.max(VIEWPORT_EDGE, Math.min(rect.right - width, viewportWidth - width - VIEWPORT_EDGE))
-    if (rect.top >= PANEL_ESTIMATED_HEIGHT + VIEWPORT_EDGE) {
-      setAnchor({ bottom: viewportHeight - rect.top + 8, left, width })
-      return
-    }
-    setAnchor({ left, top: rect.bottom + 8, width })
-  }, [])
-
-  const cancelClose = useCallback(() => {
-    if (closeTimer.current !== undefined) {
-      window.clearTimeout(closeTimer.current)
-      closeTimer.current = undefined
-    }
-  }, [])
-
-  const reveal = useCallback(() => {
-    cancelClose()
-    updateAnchor()
-    setOpen(true)
-  }, [cancelClose, updateAnchor])
-
-  const dismiss = useCallback(() => {
-    cancelClose()
-    setOpen(false)
-  }, [cancelClose])
-
-  const scheduleClose = useCallback(() => {
-    cancelClose()
-    closeTimer.current = window.setTimeout(() => setOpen(false), 120)
-  }, [cancelClose])
-
-  useEffect(() => () => cancelClose(), [cancelClose])
-
-  useLayoutEffect(() => {
-    if (!open) return
-    const reposition = () => updateAnchor()
-    window.addEventListener('resize', reposition)
-    window.addEventListener('scroll', reposition, true)
-    return () => {
-      window.removeEventListener('resize', reposition)
-      window.removeEventListener('scroll', reposition, true)
-    }
-  }, [open, updateAnchor])
-
   useDismissableLayer(
     open,
-    (target) => panelRef.current?.contains(target as Node) === true || dialRef.current?.contains(target as Node) === true,
+    (target) => panelRef.current?.contains(target as Node) === true || triggerRef.current?.contains(target as Node) === true,
     dismiss,
   )
-
-  const style = anchor
-    ? { left: anchor.left, width: anchor.width, ...(anchor.top === undefined ? {} : { top: anchor.top }), ...(anchor.bottom === undefined ? {} : { bottom: anchor.bottom }) }
-    : undefined
 
   const label = usedTokens === null
     ? t('cost.contextUnavailable')
@@ -153,7 +89,7 @@ export function ContextBreakdownPanel({
       <span
         role="meter"
         tabIndex={0}
-        ref={dialRef}
+        ref={triggerRef}
         aria-label={t('composer.context.usage')}
         aria-haspopup="dialog"
         aria-expanded={open}

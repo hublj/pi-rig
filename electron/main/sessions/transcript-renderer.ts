@@ -1,6 +1,6 @@
 import type { MessagePart, PromptPrefixSection, TranscriptGeneration, TranscriptMessage } from '../../../src/types/api'
 import { isCompactionReason } from '../../../src/lib/compaction-reason'
-import { parseResponseGeneration } from '../../../src/lib/usage'
+import { mergeTokenUsage, parseResponseGeneration, parseResponseUsage } from '../../../src/lib/usage'
 import { SESSION_FILE_MAX_RECORDS } from '../jsonl-limits'
 import { isRecord } from '../validation'
 import type { JsonRecord } from './metadata'
@@ -471,6 +471,8 @@ export async function renderTranscriptLines(lines: AsyncIterable<string>, isStre
         transcript.push(activeAssistant)
       }
       addGeneration(activeAssistant, parseResponseGeneration(message, entryTimestamp))
+      const responseUsage = parseResponseUsage(message)
+      if (responseUsage) activeAssistant.usage = mergeTokenUsage(activeAssistant.usage, responseUsage)
       failedTurn = providerErrorRow(message, safeId, completedAt)
       continue
     }

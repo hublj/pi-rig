@@ -1,4 +1,5 @@
 import type { HarnessId } from './harness'
+import type { SessionUsageTokens } from './runtime'
 export type SessionStatus = 'idle' | 'running' | 'waiting' | 'complete' | 'failed' | 'unknown'
 export interface SessionRecord {
   id: string
@@ -87,6 +88,12 @@ export interface TranscriptMessage {
   completedAt?: string | number
   /** Absent when the harness recorded no measurable response for this turn. */
   generation?: TranscriptGeneration
+  /**
+   * Prompt-cache accounting the provider reported for this turn, summed when a
+   * turn spans several responses. Absent when the harness records no usage, so
+   * the cache panel can tell "not measured" apart from "no cache hits".
+   */
+  usage?: SessionUsageTokens
   parts: MessagePart[]
   streaming?: boolean
   /**

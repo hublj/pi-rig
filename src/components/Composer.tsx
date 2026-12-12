@@ -1,4 +1,5 @@
 import { ContextBreakdownPanel } from './composer/ContextBreakdownPanel'
+import { CachePanel } from './composer/CachePanel'
 import { ComposerQueue } from './composer/ComposerQueue'
 import { ComposerAttachments } from './composer/ComposerAttachments'
 import { useComposerSuggestions } from '@/hooks/useComposerSuggestions'
@@ -440,6 +441,7 @@ export const Composer = memo(function Composer({
           </div>
           <div className="composer__actions">
             <ContextBreakdownPanel contextUsage={contextUsage} sessionUsage={sessionUsage} messages={messages} contextWindow={selectedModelWindow} promptPrefix={promptPrefix} />
+            <CachePanel messages={messages} sessionUsage={sessionUsage} onCompact={onCompact} compacting={Boolean(compacting)} disabled={loading || Boolean(submitting) || Boolean(disabled)} />
             {onCompact ? (
               <button
                 type="button"

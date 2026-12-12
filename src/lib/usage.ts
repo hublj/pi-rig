@@ -38,6 +38,36 @@ export function parseSessionUsage(raw: unknown): SessionUsage | null {
   return tokens ? { cost, tokens } : { cost }
 }
 
+/**
+ * One assistant response's prompt-cache accounting as the provider reported it:
+ * fresh input, generated output, tokens served from the cache, tokens written
+ * back to it. Harnesses name the total `totalTokens` (or `total`); when neither
+ * is present the parts add up. Absent when the response records no usage.
+ */
+export function parseResponseUsage(message: unknown): SessionUsageTokens | undefined {
+  if (!isRecord(message) || message.role !== 'assistant' || !isRecord(message.usage)) return undefined
+  const usage = message.usage
+  const input = tokenCount(usage.input)
+  const output = tokenCount(usage.output)
+  const cacheRead = tokenCount(usage.cacheRead)
+  const cacheWrite = tokenCount(usage.cacheWrite)
+  if (input === undefined || output === undefined || cacheRead === undefined || cacheWrite === undefined) return undefined
+  const reportedTotal = tokenCount(usage.totalTokens) ?? tokenCount(usage.total)
+  return { input, output, cacheRead, cacheWrite, total: reportedTotal ?? input + output + cacheRead + cacheWrite }
+}
+
+/** Sums one response's usage into a turn that may already hold earlier responses. */
+export function mergeTokenUsage(total: SessionUsageTokens | undefined, next: SessionUsageTokens): SessionUsageTokens {
+  if (!total) return next
+  return {
+    input: total.input + next.input,
+    output: total.output + next.output,
+    cacheRead: total.cacheRead + next.cacheRead,
+    cacheWrite: total.cacheWrite + next.cacheWrite,
+    total: total.total + next.total,
+  }
+}
+
 function epochMs(value: unknown): number | undefined {
   const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Date.parse(value) : NaN
   return Number.isFinite(parsed) ? parsed : undefined
