@@ -1320,6 +1320,7 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'children.parallel': '{count} 件',
   'children.runningCount': '{count} 件実行中',
   'children.doneCount': '{count} 件完了',
+  'children.failedCount': '{count} 件失敗',
   'children.working': '実行中',
   'children.thinkingNow': '考え中',
   'children.rosterLimited': '一覧の上限により一部の子エージェントは表示されていません。',

@@ -1283,6 +1283,7 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'children.parallel': '{count} 个',
   'children.runningCount': '{count} 个运行中',
   'children.doneCount': '{count} 个已完成',
+  'children.failedCount': '{count} 个失败',
   'children.working': '正在执行',
   'children.thinkingNow': '思考中',
   'children.rosterLimited': '部分子项超出名单限制。',

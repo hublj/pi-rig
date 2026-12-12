@@ -1348,6 +1348,7 @@ export const englishCatalog = {
   'children.parallel': '{count}',
   'children.runningCount': '{count} running',
   'children.doneCount': '{count} done',
+  'children.failedCount': '{count} failed',
   'children.working': 'Running',
   'children.thinkingNow': 'Thinking',
   'children.rosterLimited': 'Some children are outside the roster limit.',

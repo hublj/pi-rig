@@ -144,6 +144,15 @@ export class OmpChildService {
                 const meta = finished.get(runId)
                 status = meta ? (meta.exitCode === 0 || meta.exitCode === undefined ? 'complete' : 'failed') : 'running'
                 if (!titled && meta?.agent) title = meta.agent
+              } else if (status === 'unknown') {
+                // The live registry drops a child once its run ends, so the
+                // terminal record of its own transcript is the only evidence
+                // left. Without it every reopened session shows finished work
+                // as unknown; a file that merely exists still proves nothing,
+                // because an unanswered user turn and a pending tool call both
+                // look identical to an orphan.
+                status = await terminalStatus(file, info.size)
+                this.assertAdmission(scope.admission)
               }
               children.push({ id: child.handle, parentId, title, status, task, updatedAt: info.mtime.toISOString() })
               handles.set(basename(entry.name, '.jsonl'), child.handle)
@@ -312,6 +321,58 @@ function liveStatus(value: unknown): SessionStatus {  switch (value) {
     case 'failed': case 'aborted': return 'failed'
     default: return 'unknown'
   }
+}
+
+/** One backward read; enough for a final answer without buffering the file. */
+const TAIL_BYTES = 32 * 1024
+/** How far the tail scan walks back when the newest records are bookkeeping. */
+const TAIL_READS = 4
+/** Stop reasons that close an assistant run instead of handing work back to the loop. */
+const TERMINAL_STOP_REASONS = new Set(['stop', 'length', 'max_tokens', 'end_turn', 'stop_sequence', 'content_filter'])
+
+/**
+ * How a persisted child's run ended, read from the last message record in its
+ * transcript. Anything short of a terminal assistant message — a fresh user
+ * turn, a tool call still waiting for its result, an empty or half-written
+ * line — stays unknown rather than claiming a completion nobody witnessed.
+ */
+async function terminalStatus(file: FileHandle, size: number): Promise<SessionStatus> {
+  let end = size
+  for (let attempt = 0; attempt < TAIL_READS && end > 0; attempt += 1) {
+    const { lines, start } = await readTail(file, end, TAIL_BYTES)
+    for (let index = 0; index < lines.length; index += 1) {
+      let value: unknown
+      try { value = JSON.parse(lines[index]) } catch { continue }
+      if (!isRecord(value) || value.type !== 'message' || !isRecord(value.message)) continue
+      const stopReason = value.message.stopReason
+      if (typeof stopReason !== 'string' || !stopReason) return 'unknown'
+      if (stopReason === 'error' || stopReason === 'aborted' || stopReason === 'cancelled') return 'failed'
+      return value.message.role === 'assistant' && TERMINAL_STOP_REASONS.has(stopReason) ? 'complete' : 'unknown'
+    }
+    // A run ends with bookkeeping records after its last message, so keep
+    // walking back until a message record or the head of the file.
+    if (start >= end) break
+    end = start
+  }
+  return 'unknown'
+}
+
+/** Whole records from the end of a file, newest first, plus where the window began. */
+async function readTail(file: FileHandle, end: number, budget: number): Promise<{ lines: string[]; start: number }> {
+  const from = Math.max(0, end - budget)
+  const buffer = Buffer.alloc(end - from)
+  const { bytesRead } = await file.read(buffer, 0, buffer.length, from)
+  const data = buffer.subarray(0, bytesRead)
+  if (from > 0) {
+    // A window that opens mid-record cannot be parsed, so it starts after that line.
+    const boundary = data.indexOf(10)
+    // No break at all means the window sits inside one huge record: step the
+    // whole window back instead of retrying the same bytes.
+    if (boundary < 0) return { lines: [], start: from }
+    const lines = data.subarray(boundary + 1).toString('utf8').split('\n').filter(Boolean)
+    return { lines: lines.reverse(), start: lines.length ? from + boundary + 1 : from }
+  }
+  return { lines: data.toString('utf8').split('\n').filter(Boolean).reverse(), start: 0 }
 }
 
 async function readWindow(file: FileHandle, start: number, end: number, direction: 'older' | 'newer'): Promise<Window> {

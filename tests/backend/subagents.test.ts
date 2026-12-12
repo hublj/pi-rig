@@ -53,6 +53,25 @@ describe('authorized OMP child observation', () => {
     expect((await f.service.history(1, f.parent, f.id, undefined)).messages[0]?.parts).toEqual([{ type: 'text', text: 'Do the task' }])
   })
 
+  it('keeps a finished child readable as complete after the live roster is gone', async () => {
+    const f = await fixture()
+    f.liveRoster.mockRejectedValue(new Error('Runtime closed'))
+    // A run leaves bookkeeping records behind its last message, so the newest
+    // message is not necessarily the last line of the file.
+    const bookkeeping = JSON.stringify({ type: 'session_init', id: 'i', data: 'x'.repeat(40 * 1024) }) + '\n'
+    await appendFile(f.child, record('a', 'u', 'assistant', 'Done', { stopReason: 'stop' }) + bookkeeping)
+    expect(await f.service.list(1, f.parent)).toMatchObject({ children: [{ id: f.id, status: 'complete' }] })
+    await appendFile(f.child, record('e', 'a', 'assistant', 'Broke', { stopReason: 'error' }) + bookkeeping)
+    expect(await f.service.list(1, f.parent)).toMatchObject({ children: [{ status: 'failed' }] })
+    await appendFile(f.child, record('x', 'e', 'assistant', '', { stopReason: 'aborted' }) + bookkeeping)
+    expect(await f.service.list(1, f.parent)).toMatchObject({ children: [{ status: 'failed' }] })
+    // A fresh user turn or a tool call still waiting for its result proves nothing either way.
+    await appendFile(f.child, record('q', 'x', 'user', 'More work') + bookkeeping)
+    expect(await f.service.list(1, f.parent)).toMatchObject({ children: [{ status: 'unknown' }] })
+    await appendFile(f.child, record('p', 'q', 'assistant', [{ type: 'toolCall', id: 'c', name: 'bash', args: {} }], { stopReason: 'toolUse' }) + bookkeeping)
+    expect(await f.service.list(1, f.parent)).toMatchObject({ children: [{ status: 'unknown' }] })
+  })
+
   it('rechecks parent authorization for every list and history read', async () => {
     const f = await fixture()
     f.authorizeParent.mockRejectedValue(new TypeError('Revoked'))

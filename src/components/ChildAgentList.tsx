@@ -134,11 +134,14 @@ export function ChildAgentList({ roster, api, harness, shape = 'card', onOpen }:
   const { t } = useI18n()
   if (roster?.kind !== 'ready' || !roster.children.length || !api) return null
   const running = roster.children.filter((child) => child.status === 'running').length
-  const done = roster.children.length - running
+  const failed = roster.children.filter((child) => child.status === 'failed').length
+  const done = roster.children.filter((child) => child.status === 'complete').length
   const stat = <span className="child-agents__stat">
     {running ? <b>{t('children.runningCount', { count: running })}</b> : null}
-    {running && done ? ' · ' : null}
+    {running && (done || failed) ? ' · ' : null}
     {done ? <s>{t('children.doneCount', { count: done })}</s> : null}
+    {done && failed ? ' · ' : null}
+    {failed ? <em>{t('children.failedCount', { count: failed })}</em> : null}
   </span>
   // Badges are the quiet shape: one ring per child, the same click opens the pane.
   if (shape === 'badge' && onOpen) return <section className={`child-agents is-badges${running ? ' is-live' : ''}`} aria-label={t('children.roster')}>
