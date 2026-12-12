@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>子代理展示 · 横排 / 竖排 对比</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --sunken: #f6f6f7;
+    --raised: #ffffff;
+    --line: rgba(17, 17, 17, .08);
+    --line-strong: rgba(17, 17, 17, .14);
+    --trunk: rgba(17, 17, 17, .18);
+    --text: #1b1b1f;
+    --text-2: #5c5c66;
+    --text-3: #9a9aa3;
+    --prime: #7c5cff;
+    --ok: #16a34a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 20px -16px rgba(0, 0, 0, .28);
+    --gap: 8px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 24px;
+    background: rgba(255, 255, 255, .82);
+    backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  header h1 { margin: 0; font-size: 14px; font-weight: 600; }
+  header p { margin: 0; color: var(--text-3); font-size: 12px; }
+  header button {
+    margin-left: auto; padding: 7px 14px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line-strong); background: var(--raised); color: var(--text);
+    font-size: 12.5px; font-family: inherit;
+    transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+  }
+  header button:hover { background: #fafafa; box-shadow: var(--shadow); }
+  header button:active { transform: translateY(1px); }
+
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 24px 80px; }
+  .panel { margin-bottom: 44px; }
+  .panel-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .panel-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .panel-head span { color: var(--text-3); font-size: 12px; }
+  .panel-note { margin: 0 0 16px; color: var(--text-2); font-size: 12.5px; }
+  .panel-note b { color: var(--text); font-weight: 600; }
+
+  .convo { padding: 4px 0; }
+  .turn { display: flex; justify-content: flex-end; margin-bottom: 18px; }
+  .bubble { max-width: 78%; padding: 9px 14px; border-radius: 14px; background: var(--sunken); font-size: 13px; }
+  .reply { display: flex; gap: 10px; margin-bottom: 8px; }
+  .reply .mark {
+    flex: none; width: 24px; height: 24px; border-radius: 7px; margin-top: 2px;
+    display: grid; place-items: center; background: var(--sunken); color: var(--text-2);
+    font-size: 10px; font-weight: 600;
+  }
+  .reply p { margin: 0; font-size: 13.5px; }
+
+  .fleet { margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px; background: var(--sunken); }
+  .fleet .root {
+    display: flex; align-items: center; gap: 7px; padding: 6px 10px;
+    border-radius: 9px; background: var(--raised); box-shadow: var(--shadow);
+    font-size: 11.5px; color: var(--text-2); width: fit-content;
+  }
+  .fleet .root .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--prime); animation: pulse 1.8s ease-in-out infinite; }
+
+  /* ===== 横排（A） ===== */
+  .row-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .row-line .bar { width: 16px; height: 2px; border-radius: 2px; background: var(--line-strong); flex: none; }
+  .badges { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+
+  /* ===== 竖排（B / C）：左主 + 右侧树 ===== */
+  .tree { display: grid; grid-template-columns: auto 16px 1fr; align-items: center; }
+  .tree > .root { justify-self: start; }
+  .tree > .link { height: 2px; border-radius: 2px; background: var(--line-strong); }
+  .nodes { position: relative; display: grid; gap: var(--gap); padding-left: 14px; min-width: 0; }
+
+  /* 每个节点自己贡献一段树干，首尾各收在中心点上 */
+  .nodes > .node { position: relative; }
+  .nodes > .node::after {
+    content: ""; position: absolute; left: -14px;
+    top: calc(var(--gap) / -2); bottom: calc(var(--gap) / -2);
+    width: 2px; border-radius: 2px; background: var(--trunk);
+  }
+  .nodes > .node:first-child::after { top: 50%; }
+  .nodes > .node:last-child::after { bottom: 50%; }
+  .nodes > .node:only-child::after { content: none; }
+  .nodes > .node::before {
+    content: ""; position: absolute; left: -14px; top: calc(50% - 1px);
+    width: 14px; height: 2px; background: var(--trunk);
+  }
+
+  /* 圆徽章 */
+  .badge {
+    position: relative; width: 38px; height: 38px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--raised); box-shadow: var(--shadow);
+    font-size: 11px; font-weight: 600; color: var(--text-3);
+    transition: transform .2s ease, box-shadow .2s ease, color .2s ease;
+  }
+  .badge::before {
+    content: ""; position: absolute; inset: -3px; border-radius: 50%;
+    border: 2px solid transparent; transition: border-color .3s ease;
+  }
+  .badge.is-run { color: var(--text); }
+  .badge.is-run::before {
+    border-color: rgba(124, 92, 255, .22); border-top-color: var(--prime);
+    animation: spin .85s linear infinite;
+  }
+  .badge.is-done::before { border-color: rgba(22, 163, 74, .35); }
+  .badge.is-done::after {
+    content: ""; position: absolute; right: -1px; bottom: -1px;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--ok); border: 2px solid var(--sunken);
+  }
+  .badge:hover { transform: translateY(-2px) scale(1.04); }
+
+  /* 竖长卡 */
+  .agent-card {
+    width: 100%; max-width: 300px; padding: 9px 11px; border-radius: 10px;
+    background: var(--raised); box-shadow: var(--shadow);
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  .agent-card:hover { transform: translateY(-1px); box-shadow: 0 8px 22px -14px rgba(0, 0, 0, .45); }
+  .agent-card .row { display: flex; align-items: center; gap: 6px; }
+  .agent-card .name { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .agent-card .state { margin-left: auto; font-size: 10.5px; color: var(--text-3); flex: none; }
+  .agent-card .task { margin-top: 3px; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .agent-card .led { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--line-strong); }
+  .agent-card.is-run .led { background: var(--prime); animation: pulse 1.6s ease-in-out infinite; }
+  .agent-card.is-run .state { color: var(--prime); }
+  .agent-card.is-done .led { background: var(--ok); }
+  .agent-card.is-done { background: #fcfcfd; }
+
+  footer { margin-top: 8px; color: var(--text-3); font-size: 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(124, 92, 255, .34); }
+    62% { box-shadow: 0 0 0 6px rgba(124, 92, 255, 0); }
+  }
+  @media (max-width: 720px) {
+    .tree { grid-template-columns: 1fr; row-gap: 10px; }
+    .tree > .link { display: none; }
+    .nodes { padding-left: 0; }
+    .nodes > .node::before, .nodes > .node::after { content: none; }
+    .agent-card { max-width: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>子代理：横排 / 竖排</h1>
+  <p>三个子代理，先跑再完成</p>
+  <button type="button" data-replay>重放</button>
+</header>
+
+<main>
+  <!-- ===== A：横排（上一版） ===== -->
+  <section class="panel">
+    <div class="panel-head"><h2>A · 圆 · 横排</h2><span>上一版，保留对比</span></div>
+    <p class="panel-note">主和子压在同一条线上，看起来像<b>并列的标签</b>。</p>
+    <div class="convo">
+      <div class="turn"><div class="bubble">派三个子代理：看目录、跑测试、查依赖</div></div>
+      <div class="reply"><div class="mark">Pi</div><p>好，三路同时开。</p></div>
+      <div class="fleet">
+        <div class="row-line">
+          <div class="root"><i class="dot"></i><span>Pi</span><span>3 个</span></div>
+          <div class="bar"></div>
+          <div class="badges">
+            <div class="badge is-run" data-agent title="scout"><span>01</span></div>
+            <div class="badge is-run" data-agent title="tester"><span>02</span></div>
+            <div class="badge is-run" data-agent title="deps"><span>03</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== B：长卡竖排（左主） ===== -->
+  <section class="panel">
+    <div class="panel-head"><h2>B · 长卡 · 竖排</h2><span>主在左，子从上往下</span></div>
+    <p class="panel-note">竖着才像<b>一棵树</b>：一个在派，几个往下接。每张卡都有一行摘要，知道它在干什么。</p>
+    <div class="convo">
+      <div class="turn"><div class="bubble">派三个子代理：看目录、跑测试、查依赖</div></div>
+      <div class="reply"><div class="mark">Pi</div><p>好，我分三路往下跑。</p></div>
+      <div class="fleet">
+        <div class="tree">
+          <div class="root"><i class="dot"></i><span>Pi</span><span>3 个</span></div>
+          <div class="link"></div>
+          <div class="nodes">
+            <div class="node"><div class="agent-card is-run" data-agent>
+              <div class="row"><i class="led"></i><span class="name">scout</span><span class="state">运行中</span></div>
+              <div class="task"><span>侦察 D:/a 的目录结构</span></div>
+            </div></div>
+            <div class="node"><div class="agent-card is-run" data-agent>
+              <div class="row"><i class="led"></i><span class="name">tester</span><span class="state">运行中</span></div>
+              <div class="task"><span>跑一遍前端测试</span></div>
+            </div></div>
+            <div class="node"><div class="agent-card is-run" data-agent>
+              <div class="row"><i class="led"></i><span class="name">deps</span><span class="state">运行中</span></div>
+              <div class="task"><span>查依赖版本冲突</span></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== C：圆徽章竖排 ===== -->
+  <section class="panel">
+    <div class="panel-head"><h2>C · 圆 · 竖排</h2><span>最省地方的一种</span></div>
+    <p class="panel-note">竖排的圆只占一条窄带，适合四五个以上；但没有摘要，只能靠悬停。</p>
+    <div class="convo">
+      <div class="turn"><div class="bubble">派三个子代理：看目录、跑测试、查依赖</div></div>
+      <div class="reply"><div class="mark">Pi</div><p>好，我分三路往下跑。</p></div>
+      <div class="fleet">
+        <div class="tree">
+          <div class="root"><i class="dot"></i><span>Pi</span><span>3 个</span></div>
+          <div class="link"></div>
+          <div class="nodes">
+            <div class="node"><div class="badge is-run" data-agent title="scout"><span>01</span></div></div>
+            <div class="node"><div class="badge is-run" data-agent title="tester"><span>02</span></div></div>
+            <div class="node"><div class="badge is-run" data-agent title="deps"><span>03</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>三版都只用中性灰，紫色只给“正在跑”的那一个。</footer>
+</main>
+
+<script>
+  var nodes = document.querySelectorAll('[data-agent]');
+  var timers = [];
+
+  function setState(node, done) {
+    node.classList.toggle('is-run', !done);
+    node.classList.toggle('is-done', done);
+    var label = node.querySelector('.state');
+    if (label) label.textContent = done ? '已完成' : '运行中';
+  }
+
+  function replay() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    [].forEach.call(nodes, function (node) { setState(node, false); });
+    [].forEach.call(nodes, function (node, index) {
+      timers.push(setTimeout(function () { setState(node, true); }, 2000 + index * 650));
+    });
+  }
+
+  document.querySelector('[data-replay]').addEventListener('click', replay);
+</script>
+</body>
+</html>
