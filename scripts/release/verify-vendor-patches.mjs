@@ -11,11 +11,6 @@ const VENDOR = join(ROOT, 'vendor')
 const EMPTY_CONFIG_PATH = process.platform === 'win32' ? 'NUL' : '/dev/null'
 export const PACKAGES = [
   {
-    base: 'prime-agent-0.7.0.tgz',
-    output: 'prime-agent-0.7.0-gooeypi.2.tgz',
-    patch: 'patches/prime-agent-0.7.0-gooeypi.2.patch',
-  },
-  {
     base: 'prime-agent-ai-0.7.0.tgz',
     output: 'prime-agent-ai-0.7.0-gooeypi.1.tgz',
     patch: 'patches/prime-agent-ai-0.7.0-gooeypi.1.patch',

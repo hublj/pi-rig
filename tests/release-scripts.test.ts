@@ -1676,10 +1676,6 @@ describe('post-package verification helpers', () => {
     for (const platform of ['mac', 'linux', 'win']) {
       expect(packageJson.build[platform].files.slice(0, packageJson.build.files.length)).toEqual(packageJson.build.files)
     }
-    // Pin the app to the zeromq range prime-agent uses so the packaged addon
-    // and the agent's runtime expectations cannot drift apart silently.
-    const primeAgent = JSON.parse(readFileSync(new URL('../node_modules/prime-agent/package.json', import.meta.url), 'utf8'))
-    expect(packageJson.dependencies.zeromq).toBe(primeAgent.dependencies.zeromq)
   })
 
   test('accepts bounded ZeroMQ ABI fallbacks per architecture', () => {
@@ -1763,7 +1759,7 @@ describe('post-package verification helpers', () => {
 describe('cross-platform packaging repair', () => {
   const fixtureContext = {
     appOutDir: join('/tmp', 'app-out'),
-    packager: { appInfo: { productFilename: 'PiRig', sanitizedName: 'Prime-Work' } },
+    packager: { appInfo: { productFilename: 'PiRig', sanitizedName: 'PiRig' } },
   }
 
   test('computes the hardened executable path per platform', () => {
@@ -2147,17 +2143,7 @@ describe('vendored supply-chain pins', () => {
     const packagedInputs = JSON.stringify({ files: build.files, extraResources: build.extraResources, mac: build.mac?.files, linux: build.linux?.files, win: build.win?.files })
     expect(packagedInputs).not.toContain('vendor/npm-')
     expect(packagedInputs).not.toContain('vendor/**')
-    expect(build.files).toEqual([
-      'out/**/*',
-      'package.json',
-      '!**/node_modules/prime-agent/docs/**',
-      '!**/node_modules/prime-agent/dist/bundle/**',
-      '!**/node_modules/prime-agent/dist/modes/**',
-      '!**/node_modules/prime-agent/**/*.map',
-      '!**/node_modules/prime-agent/**/*.d.ts',
-      '!**/node_modules/@earendil-works/pi-tui/**',
-      '!**/node_modules/koffi/**',
-    ])
+    expect(build.files).toEqual(['out/**/*', 'package.json', '!**/node_modules/koffi/**'])
   })
 })
 
@@ -2203,7 +2189,7 @@ describe('vendor patch verification', () => {
   test('rejects a CRLF patch checkout with a re-checkout hint instead of rewriting it', () => {
     const root = mkdtempSync(join(tmpdir(), 'pirig-crlf-patch-'))
     const release = join(root, 'scripts', 'release')
-    const patch = 'prime-agent-0.7.0-gooeypi.2.patch'
+    const patch = 'prime-agent-ai-0.7.0-gooeypi.1.patch'
     mkdirSync(release, { recursive: true })
     mkdirSync(join(root, 'vendor', 'patches'), { recursive: true })
     try {
@@ -2211,7 +2197,7 @@ describe('vendor patch verification', () => {
       copyFileSync('scripts/release/verify-vendor-patches.mjs', join(release, 'verify-vendor-patches.mjs'))
       copyFileSync('scripts/release/dependency-pins.json', join(release, 'dependency-pins.json'))
       writeFileSync(join(release, 'lib.mjs'), `export * from ${JSON.stringify(new URL('../scripts/release/lib.mjs', import.meta.url).href)}\n`)
-      copyFileSync('vendor/prime-agent-0.7.0.tgz', join(root, 'vendor', 'prime-agent-0.7.0.tgz'))
+      copyFileSync('vendor/prime-agent-ai-0.7.0.tgz', join(root, 'vendor', 'prime-agent-ai-0.7.0.tgz'))
       writeFileSync(join(root, 'vendor', 'patches', patch), readFileSync(join('vendor', 'patches', patch), 'utf8').replaceAll('\n', '\r\n'))
 
       const result = spawnSync(process.execPath, [join(release, 'verify-vendor-patches.mjs')], { encoding: 'utf8' })

@@ -55,15 +55,14 @@ The release toolchain bootstraps the `packageManager`-pinned npm from the exact 
 
 This check authenticates the archive bytes against the reviewed Git history; it does not independently authenticate the extracted installation tree. The checked-out bootstrap code, invoking Node.js/npm processes, configured writable prefix, and local filesystem remain trusted. An attacker controlling any of those inputs can subvert installation or mutate files after verification. The provenance record in `vendor/npm-12.0.2.md` binds the vendored bytes to the npm registry metadata and upstream release tag. An npm upgrade must update the repository toolchain metadata, archive, provenance record, and artifact pin together under security-sensitive review.
 
-Prime harness dependencies are vendored under [`vendor/`](../vendor/) and
+Pi harness dependencies are vendored under [`vendor/`](../vendor/) and
 installed through local `file:` specifiers and npm overrides. The installed
-`prime-agent` and `prime-agent-ai` archives include PiRig-maintained patches;
-they are not byte-for-byte copies of the upstream releases. Their
-[Prime Agent](../vendor/prime-agent-0.7.0-gooeypi.2.md) and
-[AI package](../vendor/prime-agent-ai-0.7.0-gooeypi.1.md) provenance records name
+`prime-agent-ai` archive includes PiRig-maintained patches; it is not a
+byte-for-byte copy of the upstream release. Its
+[AI package](../vendor/prime-agent-ai-0.7.0-gooeypi.1.md) provenance record names
 the trusted base archive, source patch, and patched artifact. Run
 `npm run vendor:verify-patches` to verify those relationships and installed
-contracts. The original base archives remain pinned as reference artifacts.
+contracts. The original base archive remains pinned as a reference artifact.
 
 Git history and [`dependency-pins.json`](../scripts/release/dependency-pins.json)
 form the integrity boundary. Changes to vendor bytes, their patches, lockfile
@@ -74,4 +73,4 @@ Because Dependabot cannot parse these tarball specifiers, advisory coverage come
 
 Some advisories have no patched release to move to, and a gate that fails every run stops carrying information: a genuinely new advisory would look exactly like the standing one. `scripts/release/audit-exceptions.json` therefore records the accepted advisories, each with the package it affects, a reason, and a mandatory expiry date. The audit fails on any advisory not on that list, on an accepted advisory whose expiry has passed (so acceptance cannot quietly become permanent), and on a stale exception that no longer matches anything (so a suppression cannot outlive the advisory it covered). `tests/release-scripts.test.ts` additionally fails once a checked-in expiry is in the past, surfacing it in ordinary CI rather than only in the weekly job. Adding or extending an exception is a security-sensitive review item: prefer upgrading, overriding, or vendoring a patched copy first. Longer term, the tarballs should move to a registry (private npm or GitHub Packages) or an immutable, versioned bucket behind a custom domain so that version-to-content bindings cannot change out from under the lockfile.
 
-Silent re-anchoring is guarded by `scripts/release/dependency-pins.json`: every non-registry dependency's `resolved` location and `integrity` hash from the lockfile is mirrored there, executable bootstrap artifacts carry strict version/path/source/size/license/integrity metadata, and tests in `tests/release-scripts.test.ts` hash the actual `vendor/*.tgz` bytes — including the two upstream base tarballs kept only for provenance, which are pinned in the same file under `reference-artifacts` and fail coverage checks if any vendored tarball is left unpinned. A regenerated lockfile or a swapped tarball therefore cannot pass CI without a matching, reviewable pin-file change in the same commit. To upgrade Prime Agent deliberately: obtain and verify the new tarballs against the publisher, replace them in `vendor/`, update `package.json`/`package-lock.json`, and mirror the new values into the pin file together.
+Silent re-anchoring is guarded by `scripts/release/dependency-pins.json`: every non-registry dependency's `resolved` location and `integrity` hash from the lockfile is mirrored there, executable bootstrap artifacts carry strict version/path/source/size/license/integrity metadata, and tests in `tests/release-scripts.test.ts` hash the actual `vendor/*.tgz` bytes — including the upstream base tarball kept only for provenance, which is pinned in the same file under `reference-artifacts` and fails coverage checks if any vendored tarball is left unpinned. A regenerated lockfile or a swapped tarball therefore cannot pass CI without a matching, reviewable pin-file change in the same commit. To upgrade the Pi AI package deliberately: obtain and verify the new tarballs against the publisher, replace them in `vendor/`, update `package.json`/`package-lock.json`, and mirror the new values into the pin file together.

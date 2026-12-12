@@ -52,15 +52,11 @@
     "electron-updater": "^6.8.9",
     "js-yaml": "^5.3.0",
     "node-pty": "^1.1.0",
-    "prime-agent": "file:vendor/prime-agent-0.7.0-gooeypi.2.tgz",
     "prime-agent-ai": "file:vendor/prime-agent-ai-0.7.0-gooeypi.1.tgz",
     "rrule": "^2.8.1",
     "zeromq": "^6.1.2"
   },
   "overrides": {
-    "@earendil-works/pi-agent-core": "file:vendor/prime-agent-core-0.7.0.tgz",
-    "@earendil-works/pi-ai": "$prime-agent-ai",
-    "@earendil-works/pi-tui": "file:vendor/prime-agent-tui-0.7.0.tgz",
     "basic-ftp": "^6.2.3",
     "extract-zip": "npm:@electron-internal/extract-zip@1.0.5"
   },
@@ -101,12 +97,6 @@
     "files": [
       "out/**/*",
       "package.json",
-      "!**/node_modules/prime-agent/docs/**",
-      "!**/node_modules/prime-agent/dist/bundle/**",
-      "!**/node_modules/prime-agent/dist/modes/**",
-      "!**/node_modules/prime-agent/**/*.map",
-      "!**/node_modules/prime-agent/**/*.d.ts",
-      "!**/node_modules/@earendil-works/pi-tui/**",
       "!**/node_modules/koffi/**"
     ],
     "mac": {
@@ -132,12 +122,6 @@
       "files": [
         "out/**/*",
         "package.json",
-        "!**/node_modules/prime-agent/docs/**",
-        "!**/node_modules/prime-agent/dist/bundle/**",
-        "!**/node_modules/prime-agent/dist/modes/**",
-        "!**/node_modules/prime-agent/**/*.map",
-        "!**/node_modules/prime-agent/**/*.d.ts",
-        "!**/node_modules/@earendil-works/pi-tui/**",
         "!**/node_modules/koffi/**",
         "!**/node_modules/zeromq/build/linux/**",
         "!**/node_modules/zeromq/build/win32/**",
@@ -164,12 +148,6 @@
       "files": [
         "out/**/*",
         "package.json",
-        "!**/node_modules/prime-agent/docs/**",
-        "!**/node_modules/prime-agent/dist/bundle/**",
-        "!**/node_modules/prime-agent/dist/modes/**",
-        "!**/node_modules/prime-agent/**/*.map",
-        "!**/node_modules/prime-agent/**/*.d.ts",
-        "!**/node_modules/@earendil-works/pi-tui/**",
         "!**/node_modules/koffi/**",
         "!**/node_modules/zeromq/build/darwin/**",
         "!**/node_modules/zeromq/build/win32/**",
@@ -198,12 +176,6 @@
       "files": [
         "out/**/*",
         "package.json",
-        "!**/node_modules/prime-agent/docs/**",
-        "!**/node_modules/prime-agent/dist/bundle/**",
-        "!**/node_modules/prime-agent/dist/modes/**",
-        "!**/node_modules/prime-agent/**/*.map",
-        "!**/node_modules/prime-agent/**/*.d.ts",
-        "!**/node_modules/@earendil-works/pi-tui/**",
         "!**/node_modules/koffi/**",
         "!**/node_modules/zeromq/build/darwin/**",
         "!**/node_modules/zeromq/build/linux/**",

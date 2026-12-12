@@ -418,22 +418,13 @@ describe('OMP discovery candidates', () => {
     expect(candidates.some((candidate) => candidate.includes('resources'))).toBe(false)
   })
 
-  it('discovers only the official Pi npm command shim alongside native Windows executables', () => {
+  it('discovers the official Pi npm command shim alongside native Windows executables', () => {
     const candidates = harnessExecutableCandidates(HARNESSES.pi, {
       Path: 'C:\\Windows', APPDATA: 'C:\\Users\\Ada\\AppData\\Roaming', LOCALAPPDATA: 'C:\\Users\\Ada\\AppData\\Local',
     }, 'win32', undefined, 'C:\\Users\\Ada')
     expect(candidates).toContain('C:\\Users\\Ada\\AppData\\Roaming\\npm\\pi.exe')
     expect(candidates).toContain('C:\\Users\\Ada\\AppData\\Roaming\\npm\\pi.cmd')
     expect(candidates.some((candidate) => candidate.endsWith('omp.cmd') || candidate.endsWith('prime-agent.cmd'))).toBe(false)
-  })
-
-  it('discovers the official Prime Agent npm command shim alongside native Windows executables', () => {
-    const candidates = harnessExecutableCandidates(HARNESSES.omp, {
-      Path: 'C:\\Windows', APPDATA: 'C:\\Users\\Ada\\AppData\\Roaming', LOCALAPPDATA: 'C:\\Users\\Ada\\AppData\\Local',
-    }, 'win32', undefined, 'C:\\Users\\Ada')
-    expect(candidates).toContain('C:\\Users\\Ada\\AppData\\Roaming\\npm\\prime-agent.exe')
-    expect(candidates).toContain('C:\\Users\\Ada\\AppData\\Roaming\\npm\\prime-agent.cmd')
-    expect(candidates.some((candidate) => candidate.endsWith('omp.cmd') || candidate.endsWith('pi.cmd'))).toBe(false)
   })
 
   it('resolves the official Windows Pi npm shim to Node without invoking a shell', () => {
@@ -456,29 +447,9 @@ describe('OMP discovery candidates', () => {
     expect(invocation.env.Path).toContain('C:\\Users\\Ada\\AppData\\Roaming\\npm')
   })
 
-  it('resolves the official Windows Prime Agent npm shim to Node without invoking a shell', () => {
-    const shim = 'C:\\Users\\Ada\\AppData\\Roaming\\npm\\prime-agent.cmd'
-    const entrypoint = 'C:\\Users\\Ada\\AppData\\Roaming\\npm\\node_modules\\prime-agent\\dist\\bundle\\cli.js'
-    const node = 'C:\\Program Files\\nodejs\\node.exe'
-    const accessible = new Set([entrypoint.toLowerCase(), node.toLowerCase()])
-    const invocation = prepareExecutableSpawn(shim, ['--version'], {
-      Path: 'C:\\Windows',
-      ProgramFiles: 'C:\\Program Files',
-      USERPROFILE: 'C:\\Users\\Ada',
-    }, {
-      platform: 'win32',
-      home: 'C:\\Users\\Ada',
-      canAccess: (candidate) => accessible.has(candidate.toLowerCase()),
-    })
-
-    expect(invocation.file).toBe(node)
-    expect(invocation.args).toEqual([entrypoint, '--version'])
-    expect(invocation.env.Path).toContain('C:\\Users\\Ada\\AppData\\Roaming\\npm')
-  })
-
   it('resolves a project-local node_modules/.bin shim to its sibling package entrypoint', () => {
-    const shim = 'C:\\repo\\node_modules\\.bin\\prime-agent.cmd'
-    const entrypoint = 'C:\\repo\\node_modules\\prime-agent\\dist\\bundle\\cli.js'
+    const shim = 'C:\\repo\\node_modules\\.bin\\pi.cmd'
+    const entrypoint = 'C:\\repo\\node_modules\\@earendil-works\\pi-coding-agent\\dist\\cli.js'
     const node = 'C:\\Program Files\\nodejs\\node.exe'
     const accessible = new Set([entrypoint.toLowerCase(), node.toLowerCase()])
     const invocation = prepareExecutableSpawn(shim, ['--version'], {
@@ -514,36 +485,19 @@ describe('OMP discovery candidates', () => {
       home: 'C:\\Users\\Ada',
       canAccess: () => false,
     })).toThrow(/official Pi installation/)
-    expect(() => prepareExecutableSpawn('C:\\Tools\\prime-agent.cmd', ['--version'], {}, {
-      platform: 'win32',
-      home: 'C:\\Users\\Ada',
-      canAccess: () => false,
-    })).toThrow(/official Prime Agent installation/)
-  })
-
-  it('does not recognize a prime-agent.cmd outside an npm prefix', () => {
-    const shim = 'C:\\Users\\Ada\\AppData\\Local\\Programs\\prime-agent-win\\bin\\prime-agent.cmd'
-    const expectedOutsideEntrypoint = 'C:\\Users\\Ada\\AppData\\Local\\Programs\\prime-agent-win\\packages\\coding-agent\\dist\\bundle\\cli.js'
-    const node = 'C:\\Program Files\\nodejs\\node.exe'
-    const accessible = new Set([expectedOutsideEntrypoint.toLowerCase(), node.toLowerCase()])
-    expect(() => prepareExecutableSpawn(shim, ['--version'], {}, {
-      platform: 'win32',
-      home: 'C:\\Users\\Ada',
-      canAccess: (candidate) => accessible.has(candidate.toLowerCase()),
-    })).toThrow(/official Prime Agent installation/)
   })
 
   it('never resolves a command-shim interpreter through relative environment roots', () => {
     const inspected: string[] = []
-    expect(() => prepareExecutableSpawn('C:\\cli\\prime-agent.cmd', [], { ProgramFiles: 'relative', LOCALAPPDATA: 'relative', USERPROFILE: 'C:\\Users\\Ada', Path: '' }, {
+    expect(() => prepareExecutableSpawn('C:\\cli\\pi.cmd', [], { ProgramFiles: 'relative', LOCALAPPDATA: 'relative', USERPROFILE: 'C:\\Users\\Ada', Path: '' }, {
       platform: 'win32', canAccess: (path, mode) => { inspected.push(path); return mode === 0 || path.startsWith('relative') },
     })).toThrow(/Node.js was not found/)
     expect(inspected.every((path) => isAbsolutePathForPlatform(path, 'win32'))).toBe(true)
   })
 
-  it('reports when Node.js is missing for the official Prime Agent npm command shim', () => {
-    const shim = 'C:\\Users\\Ada\\AppData\\Roaming\\npm\\prime-agent.cmd'
-    const entrypoint = 'C:\\Users\\Ada\\AppData\\Roaming\\npm\\node_modules\\prime-agent\\dist\\bundle\\cli.js'
+  it('reports when Node.js is missing for the official Pi npm command shim', () => {
+    const shim = 'C:\\Users\\Ada\\AppData\\Roaming\\npm\\pi.cmd'
+    const entrypoint = 'C:\\Users\\Ada\\AppData\\Roaming\\npm\\node_modules\\@earendil-works\\pi-coding-agent\\dist\\cli.js'
     expect(() => prepareExecutableSpawn(shim, ['--version'], {
       Path: 'C:\\Windows',
       ProgramFiles: 'C:\\Program Files',
@@ -552,7 +506,7 @@ describe('OMP discovery candidates', () => {
       platform: 'win32',
       home: 'C:\\Users\\Ada',
       canAccess: (candidate, mode) => mode === 0 && candidate.toLowerCase() === entrypoint.toLowerCase(),
-    })).toThrow(/Node\.js was not found for the Prime Agent/)
+    })).toThrow(/Node\.js was not found for the Pi/)
   })
 
   it('keeps E2E discovery hermetic when a fixture executable disappears', async () => {
@@ -561,10 +515,9 @@ describe('OMP discovery candidates', () => {
     await expect(nvmHarnessExecutableCandidates(HARNESSES.pi, env, 'darwin', '/fixture/home')).resolves.toEqual([])
   })
 
-  it('adds official standalone-node locations for Pi and Prime on Linux', () => {
+  it('adds official standalone-node locations for Pi and OMP on Linux', () => {
     const env = { PATH: '/usr/bin', XDG_DATA_HOME: '/data' }
     expect(harnessExecutableCandidates(HARNESSES.pi, env, 'linux', undefined, '/home/ada')).toContain('/data/pi-node/current/bin/pi')
-    expect(harnessExecutableCandidates(HARNESSES.omp, env, 'linux', undefined, '/home/ada')).toContain('/data/prime-agent-node/current/bin/prime-agent')
     expect(harnessExecutableCandidates(HARNESSES.omp, env, 'linux', undefined, '/home/ada')).toContain('/home/linuxbrew/.linuxbrew/bin/omp')
   })
 

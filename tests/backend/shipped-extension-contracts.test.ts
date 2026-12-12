@@ -2,7 +2,6 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ExtensionAPI } from 'prime-agent'
 import { EXTENSION_INJECTIONS, SHIPPED_EXTENSION_FILENAMES, type ExtensionInjection } from '../../electron/main/extension-manifest'
 import type { OmpExtensionApi } from '../../assets/extensions/omp-work-browser'
 import type { PiFastModeExtensionApi } from '../../assets/extensions/pi-work-fast-mode'
@@ -14,27 +13,7 @@ interface Fixture {
   registrations: Registration[]
 }
 
-type PrimeFixtureApi = Pick<ExtensionAPI, 'registerTool'> & HostEvents
 type PiFixtureApi = PiFastModeExtensionApi & Omit<OmpExtensionApi, 'typebox'> & HostEvents
-
-function primeHost(): Fixture {
-  const registrations: Registration[] = []
-  const target: PrimeFixtureApi = {
-    registerTool: (tool) => { registrations.push({ kind: 'tool', name: tool.name }) },
-    on: (event) => { registrations.push({ kind: 'event', name: event }) },
-    getAllTools: () => [],
-    appendEntry: () => undefined,
-  }
-  const api = new Proxy(target, {
-    get(object, property, receiver) {
-      // Model the absent optional shim that shipped files probe before using their dynamic-import fallback.
-      if (property === 'typebox') return undefined
-      if (!(property in object)) throw new Error(`Prime fixture does not inject ${String(property)}`)
-      return Reflect.get(object, property, receiver)
-    },
-  })
-  return { api, registrations }
-}
 
 interface HostEvents {
   on(event: string, handler: (event: unknown) => unknown): void
@@ -179,7 +158,6 @@ describe('shipped extension contracts', () => {
       api.typebox!.Type.Object({})
     }
     expect(() => badExtension(ompHost().api as OmpExtensionApi)).not.toThrow()
-    expect(() => badExtension(primeHost().api as OmpExtensionApi)).toThrow()
     expect(() => badExtension(piHost().api as OmpExtensionApi)).toThrow()
   })
 
