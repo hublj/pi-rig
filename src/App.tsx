@@ -8,7 +8,7 @@ import { useCheckoutCatalog } from '@/hooks/useCheckoutCatalog'
 import { useGitStatus } from '@/hooks/useGitStatus'
 import { useSessionAttention } from '@/hooks/useSessionAttention'
 import { useBrowserPreviewState } from '@/hooks/useBrowserPreviewState'
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Sidebar } from '@/components/Sidebar'
 import { TitleToolbar } from '@/components/TitleToolbar'
 import { ChangesCard } from '@/components/ChangesCard'
@@ -35,6 +35,7 @@ import { useBrowserAnnotations } from '@/hooks/useBrowserAnnotations'
 import { ConversationDock, SessionWorkspace } from '@/components/SessionWorkspace'
 import { ChildAgentList } from '@/components/ChildAgentList'
 import { useChildWorkspace } from '@/hooks/useChildWorkspace'
+import { useChildFleet } from '@/hooks/useChildFleet'
 import { useExtensionUi } from '@/hooks/useExtensionUi'
 import { useHarnessRefresh } from '@/hooks/useHarnessRefresh'
 import { INSPECTOR_DEFAULT, INSPECTOR_MIN, TERMINAL_DEFAULT, TERMINAL_MIN, usePanelLayout } from '@/hooks/usePanelLayout'
@@ -171,6 +172,18 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
   })
   const sidebarVisible = settingsState.sidebarOpen && !layout.sidebarSuppressed
   const childHistory = useChildWorkspace({ bridge, parent: activeSession, harness: activeHarness, visible: view === 'session', rosterVisible: view === 'session', compact: layout.compactLayout, setSidebarOpen: settingsState.setSidebarOpen })
+  const childFleet = useChildFleet(childHistory.roster, workspace.messages, workspace.viewKey)
+  // Each child card rides with the message it was dispatched from, so a finished
+  // fleet scrolls away with its turn instead of parking above the composer.
+  const childCards = useMemo(() => {
+    const api = bridge?.subagents
+    if (!childFleet || !api) return undefined
+    const cards = new Map<string, ReactNode>()
+    for (const [messageId, children] of childFleet.byMessage) {
+      cards.set(messageId, <ChildAgentList roster={{ ...childFleet.roster, children }} api={api} harness={activeHarness} />)
+    }
+    return cards
+  }, [activeHarness, bridge?.subagents, childFleet])
   const inspectorVisible = settingsState.inspectorOpen && !layout.inspectorSuppressed && !childHistory.isOpen
   const extension = useExtensionUi({
     bridge, askUserTimeoutMs: settingsState.settings.askUserTimeoutMs, activeRuntimeId: workspace.runtime?.runtimeId, runtimeSessionsRef: workspace.runtimeSessionsRef,
@@ -445,7 +458,7 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
       <div className="workbench__content"><SessionWorkspace layout={layout} childPane={null} hidden={view !== 'session'}>
         <div ref={layout.sessionWorkspaceRef} className="conversation-column">
           {view === 'session' ? <main className="conversation-pane">
-            <Suspense fallback={<LoadingPanel label="app.loading.conversation" />}><Transcript key={workspace.viewKey} messages={workspace.messages} harness={activeHarness} loading={workspace.loadingSession} active={busy || activeSession?.status === 'running'} showReasoning={settingsState.settings.showReasoningSummaries} showTools={settingsState.settings.showToolCalls} onSuggestion={(prompt) => { void sendPrompt(prompt).catch(() => undefined) }} suggestionsDisabled={!activeProject || workspace.loadingSession || submitting} bottomDockHasChanges={Boolean(git.files.length && settingsState.settings.showFileChangesPopup && !changesCardDismissed)} queuedMessageCount={queuedMessages.length + harnessQueuedMessageCount} onOpenSessionReference={openSessionReference} trailing={<ChildAgentList roster={childHistory.roster} api={bridge?.subagents} harness={activeHarness} />} /></Suspense>
+            <Suspense fallback={<LoadingPanel label="app.loading.conversation" />}><Transcript key={workspace.viewKey} messages={workspace.messages} harness={activeHarness} loading={workspace.loadingSession} active={busy || activeSession?.status === 'running'} showReasoning={settingsState.settings.showReasoningSummaries} showTools={settingsState.settings.showToolCalls} onSuggestion={(prompt) => { void sendPrompt(prompt).catch(() => undefined) }} suggestionsDisabled={!activeProject || workspace.loadingSession || submitting} bottomDockHasChanges={Boolean(git.files.length && settingsState.settings.showFileChangesPopup && !changesCardDismissed)} queuedMessageCount={queuedMessages.length + harnessQueuedMessageCount} onOpenSessionReference={openSessionReference} childCards={childCards} trailing={<ChildAgentList roster={childFleet?.tail.length ? { ...childFleet.roster, children: childFleet.tail } : undefined} api={bridge?.subagents} harness={activeHarness} />} /></Suspense>
             <ConversationDock>
               {git.files.length && settingsState.settings.showFileChangesPopup && !changesCardDismissed ? <ChangesCard git={git} onOpenChanges={openChanges} onClose={() => setChangesCardDismissed(true)} /> : null}
               <Composer key={workspaceViewKey} draftKey={composerDraftScope(activeProject?.id, workspace.activeSessionId)} busy={busy} submitting={submitting} loading={workspace.loadingSession} disabled={!activeProject} messageEnterAction={settingsState.settings.messageEnterAction} model={provider.model} effort={provider.effort} modelsByProvider={provider.modelsByProvider} providers={provider.catalog?.providers ?? EMPTY_PROVIDERS} reasoningLevels={provider.reasoningLevels} fast={provider.fast} fastSupported={Boolean(provider.selectedModel?.fastModeSupported)} fastAvailable={workspace.runtime?.fastModeAvailable !== false} checkoutCatalog={checkoutCatalog} checkoutLabel={git.branch ?? activeProject?.gitBranch ?? activeProject?.name} checkoutsLoading={checkoutsLoading} onExecuteCheckout={bridge && activeProject && !activeProject.inferred && checkoutCatalog ? executeCheckout : undefined} harness={activeHarness} imageInputSupported={Boolean(provider.selectedModel?.input.includes('image'))} contextUsage={workspace.runtime?.contextUsage} sessionUsage={workspace.runtime?.sessionUsage} messages={workspace.messages} promptPrefix={workspace.runtime?.promptPrefix} executingModel={workspace.runtime?.executingModel} skills={pluginSkills.skills} sessions={mentionableSessions} annotations={browserAnnotations.annotations} terminalSelection={terminalSelection} getTerminalContext={getTerminalContext} queuedMessages={trayPrompts} harnessQueuedMessageCount={harnessQueuedMessageCount} onDeleteQueuedMessage={removeQueuedMessage} onEditQueuedMessage={removeQueuedMessage} sendSignal={browserAnnotations.sendSignal} onModelChange={provider.changeModel} onEffortChange={provider.changeEffort} onFastChange={provider.changeFast} onSend={sendPrompt} onStop={stopRuntime} onCompact={() => { void sendPrompt(compactPromptFor(settingsState.settings.compactKeepTurns), [], 'queue').catch(() => undefined) }} compacting={Boolean(workspace.runtime?.isCompacting)} onRemoveAnnotation={browserAnnotations.remove} onClearAnnotations={browserAnnotations.clear} onClearTerminalSelection={clearTerminalSelection} />
