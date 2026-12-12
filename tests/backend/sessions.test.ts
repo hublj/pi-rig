@@ -1,9 +1,8 @@
 import { Readable } from 'node:stream'
 import { SESSION_FILE_RECORD_LIMIT_BYTES } from '../../electron/main/jsonl-limits'
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, chmodSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync, type Stats } from 'node:fs'
+import { appendFileSync, chmodSync, createReadStream, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync, type Stats } from 'node:fs'
 import { lstat, readdir, realpath, stat } from 'node:fs/promises'
-import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -11,7 +10,7 @@ import { AgentRpcManager } from '../../electron/main/agent-rpc'
 import { ProjectService } from '../../electron/main/projects'
 import { SessionService, type SessionServiceOptions } from '../../electron/main/sessions'
 import { boundedSessionDiscoveryNames, SessionMetadataCatalog, type SessionCatalogIo } from '../../electron/main/sessions/catalog'
-import { applyLiveMetadata, createSessionMetadataReader, ingestMessageActivity, statusFrom, METADATA_VERIFY_TAIL_BYTES, type SessionMetadata } from '../../electron/main/sessions/metadata'
+import { createSessionMetadataReader, ingestMessageActivity, METADATA_VERIFY_TAIL_BYTES, type SessionMetadata } from '../../electron/main/sessions/metadata'
 import { JsonStateStore } from '../../electron/main/store'
 import { waitUntil } from '../helpers/wait'
 
@@ -26,7 +25,7 @@ function setup(
   const root = join(dir, 'sessions'); mkdirSync(root)
   const project = join(dir, 'project'); mkdirSync(project)
   const store = new JsonStateStore(join(dir, 'state.json'))
-  const service = new SessionService(store, null, maxSessionFiles, options)
+  const service = new SessionService(store, maxSessionFiles, options)
   Object.defineProperty(service, 'sessionRoot', { value: root })
   return { root, project, service, store }
 }
@@ -55,79 +54,6 @@ function metadata(filePath: string, projectPath: string, id: string): SessionMet
 }
 
 describe('live session metadata', () => {
-  const liveMetadata = (): SessionMetadata => ({
-    id: 'session', filePath: '/sessions/session.jsonl', projectPath: '/project', title: 'Untitled session',
-    createdAt: '2025-01-01T00:00:00.000Z', updatedAt: '2025-01-01T00:00:00.000Z',
-    status: 'unknown', depth: 0, pinned: false,
-  })
-
-  it.each([
-    [undefined, 'crash', 'user', undefined, 'failed'],
-    [undefined, 'archived', 'user', 'error', 'complete'],
-    ['completed', undefined, 'user', 'error', 'complete'],
-    ['needs_input', undefined, 'assistant', undefined, 'waiting'],
-    [undefined, undefined, 'assistant', 'error', 'failed'],
-    [undefined, undefined, 'assistant', undefined, 'complete'],
-    [undefined, undefined, 'toolResult', undefined, 'complete'],
-    [undefined, undefined, 'user', undefined, 'idle'],
-    [undefined, undefined, undefined, undefined, 'unknown'],
-  ])('derives status with precedence (%s, %s, %s, %s)', (task, lifecycle, role, stop, expected) => {
-    expect(statusFrom(task, lifecycle, role, stop)).toBe(expected)
-  })
-
-  it.each([
-    [{ workerState: 'failed', isStreaming: true }, 'failed'],
-    [{ lifecycle: 'archived' }, 'complete'],
-    [{ taskState: 'completed' }, 'complete'],
-    [{ taskState: 'needs_input' }, 'waiting'],
-  ])('derives live status from %o', (live, expected) => {
-    const record = liveMetadata()
-    applyLiveMetadata(record, live)
-    expect(record.status).toBe(expected)
-  })
-
-  it('copies valid live metadata without accepting invalid depth or stale timestamps', () => {
-    const record = liveMetadata()
-    applyLiveMetadata(record, { thinkingLevel: 'high', sessionName: '  ', rlmDepth: 2, modified: '2026-01-01T00:00:00Z', model: { id: 'model', provider: 'provider' } })
-    expect(record).toMatchObject({ title: 'Untitled session', thinkingLevel: 'high', depth: 2, updatedAt: '2026-01-01T00:00:00.000Z', model: 'model', provider: 'provider' })
-    for (const rlmDepth of [-1, 1.5]) applyLiveMetadata(record, { rlmDepth, modified: 'invalid' })
-    applyLiveMetadata(record, { modified: '2025-01-01T00:00:00Z' })
-    expect(record).toMatchObject({ depth: 2, updatedAt: '2026-01-01T00:00:00.000Z' })
-  })
-
-  it('does not show stale inactive daemon work as running', () => {
-    const record = liveMetadata()
-    applyLiveMetadata(record, { lifecycle: 'live', isSessionActive: false, activity: 'working', isStreaming: true })
-    expect(record.status).toBe('idle')
-  })
-
-  it('keeps active and legacy busy daemon sessions running', () => {
-    const active = liveMetadata()
-    const legacy = liveMetadata()
-    applyLiveMetadata(active, { lifecycle: 'live', isSessionActive: true, activity: 'working' })
-    applyLiveMetadata(legacy, { lifecycle: 'live', isStreaming: true })
-    expect(active.status).toBe('running')
-    expect(legacy.status).toBe('running')
-  })
-
-  it('keeps an idle parent running while its RLM children are working', () => {
-    const record = liveMetadata()
-    applyLiveMetadata(record, { lifecycle: 'live', isSessionActive: false, isStreaming: false, hasRunningRlmChildren: true })
-    expect(record.status).toBe('running')
-    applyLiveMetadata(record, { lifecycle: 'live', isSessionActive: false, isStreaming: false, hasRunningRlmChildren: false })
-    expect(record.status).toBe('idle')
-  })
-
-  it('uses Rust Prime 0.10 hasRunningSubagents when the parent itself is inactive', () => {
-    const record = liveMetadata()
-    // v0.10.0 crates/pa-types/src/daemon/agent_roster.rs, subagents-running fixture.
-    applyLiveMetadata(record, { activeSessionId: 'a1', lifecycle: 'live', activity: 'working', isSessionActive: false, hasRunningSubagents: true })
-    expect(record.status).toBe('running')
-    expect(record.hasRunningRlmChildren).toBe(true)
-    applyLiveMetadata(record, { lifecycle: 'live', activity: 'idle', isSessionActive: false, hasRunningSubagents: false })
-    expect(record.status).toBe('idle')
-  })
-
   it('preserves the working-child status when the PiRig parent runtime is idle', async () => {
     const { root, project, service } = setup(undefined, {
       metadataReader: async (path) => ({ ...metadata(path, project, 'parent'), status: 'running', hasRunningRlmChildren: true }),
@@ -162,7 +88,7 @@ describe('SessionService catalog scaling', () => {
     const file = join(root, 'new-session.jsonl')
     writeSession(file, project, 'new-session')
     const catalog = (service as unknown as { catalog: SessionMetadataCatalog }).catalog
-    const invalidate = vi.spyOn(catalog, 'invalidateLiveCatalog')
+    const invalidate = vi.spyOn(catalog, 'invalidate')
     expect(await service.list(project, false, true)).toMatchObject([{ id: 'new-session' }])
     expect(invalidate).toHaveBeenCalledOnce()
   })
@@ -267,7 +193,7 @@ describe('SessionService catalog scaling', () => {
       unread: false,
       preview: '',
     }))
-    const catalog = new SessionMetadataCatalog(() => root, null, maxSessionFiles, readMetadata, io)
+    const catalog = new SessionMetadataCatalog(() => root, maxSessionFiles, readMetadata, io)
 
     const records = await catalog.all()
 
@@ -300,7 +226,6 @@ describe('SessionService catalog scaling', () => {
     }
     const catalog = new SessionMetadataCatalog(
       () => root,
-      null,
       20,
       async (filePath) => metadata(filePath, '/project', filePath.slice(filePath.lastIndexOf('/') + 1)),
       io,
@@ -503,7 +428,7 @@ describe('SessionService user-message ordering', () => {
     ])
 
     appendFileSync(olderUser, `${JSON.stringify({ type: 'message', id: 'follow-up', parentId: 'late-assistant', timestamp: '2025-05-01T00:00:00.000Z', message: { role: 'user', content: 'new follow-up' } })}\n`)
-    const refreshed = new SessionService(store, null)
+    const refreshed = new SessionService(store)
     Object.defineProperty(refreshed, 'sessionRoot', { value: root })
     expect((await refreshed.list()).map((record) => record.id)).toEqual(['older-user', 'newer-user'])
   })
@@ -567,205 +492,7 @@ describe('retained metadata parse state', () => {
   })
 })
 
-describe('SessionMetadataCatalog live synchronization', () => {
-  it('keeps live overlays when a known-file reconcile refreshes JSONL metadata', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-live-reconcile-')); dirs.push(dir)
-    const root = join(dir, 'sessions'); mkdirSync(root)
-    const project = join(dir, 'project'); mkdirSync(project)
-    const file = join(root, 'live.jsonl')
-    writeSession(file, project, 'live-v0')
-    const executable = join(dir, 'prime-agent.cjs')
-    writeFileSync(executable, `#!/usr/bin/env node
-process.stdout.write(JSON.stringify({ sessions: [{ sessionFile: ${JSON.stringify(file)}, isStreaming: true }] }))
-`)
-    chmodSync(executable, 0o755)
-    const reader = createSessionMetadataReader()
-    const catalog = new SessionMetadataCatalog(() => root, executable, 20, reader)
-    expect(await catalog.all()).toMatchObject([{ id: 'live-v0', status: 'running' }])
-
-    writeSession(file, project, 'live-v1', '2025-02-01T00:00:00.000Z')
-    await expect(catalog.reconcileKnownChanges(['live.jsonl'])).resolves.toMatchObject({ kind: 'reconciled' })
-
-    expect(await catalog.all()).toMatchObject([{ id: 'live-v1', status: 'running' }])
-  })
-
-  it('does not join an in-flight scan owned by the previous executable', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-scan-executable-race-')); dirs.push(dir)
-    const root = join(dir, 'sessions'); mkdirSync(root)
-    const project = join(dir, 'project'); mkdirSync(project)
-    const file = join(root, 'scan.jsonl')
-    writeSession(file, project, 'scan')
-    const firstStarted = join(dir, 'first-started')
-    const firstRelease = join(dir, 'first-release')
-    const makeExecutable = (name: string, streaming: boolean, wait = false) => {
-      const executable = join(dir, name)
-      writeFileSync(executable, `#!/usr/bin/env node
-const fs = require('node:fs')
-${wait ? `fs.writeFileSync(${JSON.stringify(firstStarted)}, '')
-const deadline = Date.now() + 5000
-while (!fs.existsSync(${JSON.stringify(firstRelease)}) && Date.now() < deadline) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10)` : ''}
-process.stdout.write(JSON.stringify({ sessions: [{ sessionFile: ${JSON.stringify(file)}, isStreaming: ${JSON.stringify(streaming)} }] }))
-`)
-      chmodSync(executable, 0o755)
-      return executable
-    }
-    const firstExecutable = makeExecutable('first-agent.cjs', false, true)
-    const secondExecutable = makeExecutable('second-agent.cjs', true)
-    let executable = firstExecutable
-    const catalog = new SessionMetadataCatalog(
-      () => root,
-      () => executable,
-      20,
-      async (filePath) => metadata(filePath, project, 'scan'),
-    )
-
-    const stale = catalog.all()
-    await waitUntil(() => existsSync(firstStarted))
-    executable = secondExecutable
-    const current = catalog.all()
-    await expect(current).resolves.toMatchObject([{ status: 'running' }])
-    writeFileSync(firstRelease, '')
-    await expect(stale).resolves.toMatchObject([{ status: 'idle' }])
-  })
-
-  it('does not reuse the previous executable cache after runtime discovery changes', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-catalog-executable-')); dirs.push(dir)
-    const root = join(dir, 'sessions'); mkdirSync(root)
-    const project = join(dir, 'project'); mkdirSync(project)
-    const firstFile = join(root, 'first.jsonl')
-    const secondFile = join(root, 'second.jsonl')
-    writeSession(firstFile, project, 'first')
-    writeSession(secondFile, project, 'second')
-    const makeExecutable = (name: string, sessionFile: string) => {
-      const executable = join(dir, name)
-      writeFileSync(executable, `#!/usr/bin/env node\nprocess.stdout.write(JSON.stringify({ sessions: [{ sessionFile: ${JSON.stringify(sessionFile)}, isStreaming: true }] }))\n`)
-      chmodSync(executable, 0o755)
-      return executable
-    }
-    const firstExecutable = makeExecutable('first-agent.cjs', firstFile)
-    const secondExecutable = makeExecutable('second-agent.cjs', secondFile)
-    let executable = firstExecutable
-    const catalog = new SessionMetadataCatalog(
-      () => root,
-      () => executable,
-      20,
-      async (filePath) => metadata(filePath, project, filePath === firstFile ? 'first' : 'second'),
-    )
-
-    expect((await catalog.liveSessions()).has(realpathSync(firstFile))).toBe(true)
-    executable = secondExecutable
-    const refreshed = await catalog.liveSessions()
-    expect(refreshed.has(realpathSync(firstFile))).toBe(false)
-    expect(refreshed.has(realpathSync(secondFile))).toBe(true)
-  })
-
-  it('canonicalizes daemon session paths and never regresses the JSONL update time', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-live-catalog-')); dirs.push(dir)
-    const root = join(dir, 'sessions'); mkdirSync(root)
-    const project = join(dir, 'project'); mkdirSync(project)
-    const file = join(root, 'live.jsonl')
-    writeSession(file, project, 'live', '2025-02-01T00:00:00.000Z')
-    const executable = join(dir, 'prime-agent.cjs')
-    writeFileSync(executable, `#!/usr/bin/env node
-if (process.argv[2] === 'list') {
-  process.stdout.write(JSON.stringify({ sessions: [{ sessionFile: ${JSON.stringify(file)}, isStreaming: true, modified: '2024-01-01T00:00:00.000Z' }] }))
-  process.exit(0)
-}
-process.exit(2)
-`)
-    chmodSync(executable, 0o755)
-    const service = new SessionService(new JsonStateStore(join(dir, 'state.json')), executable)
-    Object.defineProperty(service, 'sessionRoot', { value: root })
-
-    const record = (await service.list())[0]
-    expect(record?.filePath).toBe(realpathSync(file))
-    expect(record?.status).toBe('running')
-    expect(record?.updatedAt).toBe('2025-02-01T00:00:00.000Z')
-  })
-
-  it('rate limits the live-catalog CLI spawn independently of change events', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-catalog-throttle-')); dirs.push(dir)
-    const root = join(dir, 'sessions'); mkdirSync(root)
-    const project = join(dir, 'project'); mkdirSync(project)
-    const file = join(root, 'burst.jsonl')
-    writeSession(file, project, 'burst')
-    const spawnLog = join(dir, 'spawns.log')
-    writeFileSync(spawnLog, '')
-    const executable = join(dir, 'prime-agent.cjs')
-    writeFileSync(executable, `#!/usr/bin/env node
-require('node:fs').appendFileSync(${JSON.stringify(spawnLog)}, 'spawn\\n')
-process.stdout.write(JSON.stringify({ sessions: [{ sessionFile: ${JSON.stringify(file)}, isStreaming: true }] }))
-process.exit(0)
-`)
-    chmodSync(executable, 0o755)
-    const catalog = new SessionMetadataCatalog(
-      () => root,
-      executable,
-      20,
-      async (filePath) => metadata(filePath, project, 'burst'),
-    )
-    const spawnCount = () => readFileSync(spawnLog, 'utf8').split('\n').filter(Boolean).length
-
-    expect((await catalog.all())[0]?.status).toBe('running')
-    expect(spawnCount()).toBe(1)
-    // A burst of change events within the throttle window serves the previous
-    // live snapshot instead of respawning the CLI.
-    for (let round = 0; round < 5; round += 1) {
-      appendFileSync(file, `${JSON.stringify({ type: 'message', id: `burst-${round}`, message: { role: 'user', content: 'burst' } })}\n`)
-      catalog.invalidateLiveCatalog()
-      expect((await catalog.all())[0]?.status).toBe('running')
-    }
-    expect(spawnCount()).toBe(1)
-
-    // Once the minimum spawn interval elapses, the next stale read respawns.
-    const throttleHarness = catalog as unknown as { lastCatalogSpawn: { executable: string; at: number } }
-    throttleHarness.lastCatalogSpawn.at = Date.now() - 60_000
-    catalog.invalidateLiveCatalog()
-    await catalog.all()
-    expect(spawnCount()).toBe(2)
-  })
-
-  it('keeps a live-catalog result that finished after a mid-spawn invalidation as the throttle fallback', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-catalog-churn-')); dirs.push(dir)
-    const root = join(dir, 'sessions'); mkdirSync(root)
-    const project = join(dir, 'project'); mkdirSync(project)
-    const file = join(root, 'churn.jsonl')
-    writeSession(file, project, 'churn')
-    const spawnLog = join(dir, 'spawns.log')
-    writeFileSync(spawnLog, '')
-    const executable = join(dir, 'prime-agent.cjs')
-    writeFileSync(executable, `#!/usr/bin/env node
-const fs = require('node:fs')
-fs.appendFileSync(${JSON.stringify(spawnLog)}, 'spawn\\n')
-const spawn = fs.readFileSync(${JSON.stringify(spawnLog)}, 'utf8').split('\\n').filter(Boolean).length
-setTimeout(() => {
-  process.stdout.write(JSON.stringify({ sessions: [{ sessionFile: ${JSON.stringify(file)}, sessionName: 'live-v' + spawn }] }))
-}, 200)
-`)
-    chmodSync(executable, 0o755)
-    const catalog = new SessionMetadataCatalog(
-      () => root,
-      executable,
-      20,
-      async (filePath) => metadata(filePath, project, 'churn'),
-    )
-    const spawnCount = () => readFileSync(spawnLog, 'utf8').split('\n').filter(Boolean).length
-
-    expect((await catalog.all())[0]?.title).toBe('live-v1')
-    const throttleHarness = catalog as unknown as { lastCatalogSpawn: { at: number } }
-    throttleHarness.lastCatalogSpawn.at = Date.now() - 60_000
-    catalog.invalidateLiveCatalog()
-    const busy = catalog.all()
-    // A watcher flush lands while the CLI is still running.
-    await waitUntil(() => spawnCount() === 2)
-    catalog.invalidateLiveCatalog()
-
-    expect((await busy)[0]?.title).toBe('live-v2')
-    // Inside the spawn throttle window the newest finished fetch is served,
-    // not the snapshot from before the churn started.
-    expect((await catalog.all())[0]?.title).toBe('live-v2')
-    expect(spawnCount()).toBe(2)
-  })
+describe('SessionMetadataCatalog scan freshness', () => {
 
   it('does not let an in-flight pre-append scan satisfy a post-invalidation refresh', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'prime-work-scan-race-')); dirs.push(dir)
@@ -777,7 +504,6 @@ setTimeout(() => {
     const releases: Array<(value: SessionMetadata) => void> = []
     const catalog = new SessionMetadataCatalog(
       () => root,
-      null,
       20,
       async () => new Promise<SessionMetadata>((resolveMetadata) => releases.push(resolveMetadata)),
     )
@@ -785,7 +511,7 @@ setTimeout(() => {
     const stale = catalog.all()
     await waitUntil(() => releases.length === 1)
     appendFileSync(file, `${JSON.stringify({ type: 'message', id: 'new', message: { role: 'user', content: 'new' } })}\n`)
-    catalog.invalidateLiveCatalog()
+    catalog.invalidate()
     const refreshed = catalog.all()
     await waitUntil(() => releases.length === 2)
     releases[1](metadata(canonical, project, 'new'))
@@ -1438,7 +1164,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
       const runtime = await manager.start({ cwd: project })
       expect(runtime.sessionFile).toBe(realpathSync(file))
 
-      const service = new SessionService(new JsonStateStore(join(dir, 'state.json')), null)
+      const service = new SessionService(new JsonStateStore(join(dir, 'state.json')))
       Object.defineProperty(service, 'sessionRoot', { value: realRoot })
       service.bindRuntimeHooks({
         get: (path) => manager.getForSession(path),
@@ -1526,64 +1252,5 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     expect(renameFile).not.toHaveBeenCalled()
   })
 
-  it('does not call renameFile for Prime when a CLI path exists', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-rename-cli-')); dirs.push(dir)
-    const root = join(dir, 'sessions'); mkdirSync(root)
-    const project = join(dir, 'project'); mkdirSync(project)
-    const file = join(root, 'prime.jsonl')
-    writeSession(file, project, 'omp')
-    const renameFile = vi.fn(() => true)
-    const store = new JsonStateStore(join(dir, 'state.json'))
-    const service = new SessionService(store, process.execPath, undefined, { renameFile })
-    Object.defineProperty(service, 'sessionRoot', { value: root })
-    service.bindRuntimeHooks({
-      get: () => undefined,
-      stop: async () => undefined,
-      rename: async () => false,
-    })
-
-    await expect(service.rename(file, 'Prime title')).rejects.toThrow(/could not rename this session/)
-    expect(renameFile).not.toHaveBeenCalled()
-  })
-
-  it('reports bounded ANSI-free CLI rename failures', async () => {
-    const { root, project, service } = setup()
-    const executable = join(root, 'rename.cjs')
-    writeFileSync(executable, `#!/usr/bin/env node
-process.stderr.write('\\u001b[31m' + 'failure '.repeat(100) + '\\u001b[0m')
-process.exit(1)
-`)
-    chmodSync(executable, 0o755)
-    Object.defineProperty(service, 'primeAgentPath', { value: executable })
-    const file = join(root, 'rename.jsonl')
-    writeSession(file, project, 'rename')
-    const error = await service.rename(file, 'Title').catch((failure: unknown) => failure)
-    expect(error).toBeInstanceOf(Error)
-    expect(error).toMatchObject({ message: `Prime Agent could not rename this session: ${'failure '.repeat(100).trim().slice(0, 500)}` })
-  })
-
-  it('never passes an option-shaped session id to the Prime rename CLI', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'prime-work-rename-argv-')); dirs.push(dir)
-    const root = join(dir, 'sessions'); mkdirSync(root)
-    const project = join(dir, 'project'); mkdirSync(project)
-    const marker = join(dir, 'cli-invoked')
-    const executable = join(dir, 'prime-agent.cjs')
-    writeFileSync(executable, `#!/usr/bin/env node
-require('node:fs').appendFileSync(${JSON.stringify(marker)}, process.argv.slice(2).join(' ') + '\\n')
-process.exit(0)
-`)
-    chmodSync(executable, 0o755)
-    const headerId = join(root, 'header.jsonl')
-    writeSession(headerId, project, '--evil')
-    const basenameId = join(root, '-x.jsonl')
-    writeFileSync(basenameId, `${JSON.stringify({ type: 'session', cwd: project, timestamp: '2025-01-01T00:00:00.000Z' })}\n`)
-    const service = new SessionService(new JsonStateStore(join(dir, 'state.json')), executable, undefined, {})
-    Object.defineProperty(service, 'sessionRoot', { value: root })
-    service.bindRuntimeHooks({ get: () => undefined, stop: async () => undefined, rename: async () => false })
-
-    await expect(service.rename(headerId, 'Title')).rejects.toThrow(/session id/)
-    await expect(service.rename(basenameId, 'Title')).rejects.toThrow(/session id/)
-    expect(existsSync(marker)).toBe(false)
-  })
 })
 

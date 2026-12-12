@@ -5,12 +5,11 @@ import { homedir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
 import type { HarnessId, SessionChangeEvent, SessionRecord, TranscriptMessage } from '../../src/types/api'
 import { comparePaths, createAdmissionQueue, createSingleFlight, mapLimit, type AdmissionQueue } from './lib/async'
-import { resolveExecutable, runProcess, type ExecutableSource } from './process-utils'
 import { SessionMetadataCatalog, type SessionCatalogIo, type SessionNameTimestamp } from './sessions/catalog'
 import { createSessionMetadataReader, type SessionMetadata, type SessionMetadataReader } from './sessions/metadata'
 import { readTranscript } from './sessions/transcript'
 import type { JsonStateStore } from './store'
-import { isPathWithin, requireBoolean, requireExistingDirectory, requireId, requireString, stripAnsi } from './validation'
+import { isPathWithin, requireBoolean, requireExistingDirectory, requireString } from './validation'
 
 interface RuntimeSessionState { isStreaming: boolean; isCompacting?: boolean }
 
@@ -51,7 +50,7 @@ const watchSessionDirectory: SessionWatchFactory = (path, options, listener) => 
   (eventType, filename) => listener(eventType, filename),
 )
 
-const authorizePrimeSessionPath: SessionPathAuthorizer = (root, path) => isPathWithin(root, path) && path.endsWith('.jsonl')
+const authorizeJsonlSessionPath: SessionPathAuthorizer = (root, path) => isPathWithin(root, path) && path.endsWith('.jsonl')
 
 export interface SessionServiceOptions {
   /** Harness stamped on every record and change event this service emits; defaults to 'omp'. */
@@ -111,8 +110,7 @@ export class SessionService {
 
   constructor(
     private readonly store: JsonStateStore,
-    private readonly primeAgentPath: ExecutableSource,
-    private readonly maxSessionFiles = MAX_SESSION_FILES,
+    maxSessionFiles = MAX_SESSION_FILES,
     options: SessionServiceOptions = {},
   ) {
     const transcriptLimit = options.maxConcurrentTranscriptReads ?? MAX_CONCURRENT_TRANSCRIPT_READS
@@ -130,11 +128,10 @@ export class SessionService {
     this.recursiveWatch = options.recursiveWatch === true
     this.metadataReader = options.metadataReader ?? createSessionMetadataReader()
     this.transcriptReader = options.transcriptReader ?? readTranscript
-    this.isSessionPathAuthorized = options.isSessionPathAuthorized ?? authorizePrimeSessionPath
+    this.isSessionPathAuthorized = options.isSessionPathAuthorized ?? authorizeJsonlSessionPath
     this.watchDirectory = options.watchDirectory ?? watchSessionDirectory
     this.catalog = new SessionMetadataCatalog(
       () => this.sessionRoot,
-      primeAgentPath,
       maxSessionFiles,
       (filePath, knownStat) => this.readMetadata(filePath, knownStat),
       options.catalogIo,
@@ -184,9 +181,9 @@ export class SessionService {
     // A caller reconciling a just-created session cannot rely on fs.watch:
     // recursive delivery varies by platform and an event may still be queued.
     // Non-forced lists still enumerate/stat files and reuse unchanged metadata.
-    // Force also advances the scan revision and invalidates the live overlay.
+    // Force also advances the scan revision and drops the prepared view.
     if (force) {
-      this.catalog.invalidateLiveCatalog()
+      this.catalog.invalidate()
       // A session created in a dormant bucket can enter the bounded watcher set.
       if (this.recursiveWatch && this.sessionWatcher) this.refreshBucketWatchers(this.sessionWatcher)
     }
@@ -255,19 +252,9 @@ export class SessionService {
     const safeTitle = requireString(title, 'title', { min: 1, max: 200, trim: true })
     if (safeTitle.startsWith('-') || /[\r\n]/.test(safeTitle)) throw new TypeError('title contains invalid characters')
     if (await this.renameRuntimeSession(safePath, safeTitle)) return true
-    const primeAgentPath = resolveExecutable(this.primeAgentPath)
-    // Harnesses without the Prime CLI use their own file-level rename hook.
-    if (!primeAgentPath) return this.renameFile?.(safePath, safeTitle) ?? false
-    const selector = (await this.readMetadata(safePath)).id
-    // File-derived identifiers must not be interpreted as CLI options.
-    const sessionId = requireId(selector, 'session id')
-    if (sessionId.startsWith('-')) throw new TypeError('session id is invalid')
-    const result = await runProcess(primeAgentPath, ['rename', sessionId, safeTitle, '--json'], { timeoutMs: 30_000 })
-    if (result.code === 0 && !result.timedOut && !result.outputExceeded) return true
-    if (result.timedOut) throw new Error('Prime Agent timed out while renaming this session')
-    if (result.outputExceeded) throw new Error('Prime Agent produced too much output while renaming this session')
-    const detail = stripAnsi(result.stderr || result.stdout).trim().slice(0, 500)
-    throw new Error(detail ? `Prime Agent could not rename this session: ${detail}` : `Prime Agent could not rename this session (exit ${result.code})`)
+    // A harness with a live runtime renames through `set_session_name`; offline
+    // it renames the session file itself.
+    return this.renameFile?.(safePath, safeTitle) ?? false
   }
 
   async archive(filePath: unknown, archivedValue: unknown = true): Promise<boolean> {
@@ -482,7 +469,7 @@ export class SessionService {
     } else {
       // Missing/invalid names, watcher errors, and admission overflow leave
       // the changed catalog membership unknowable, so retain the full-scan path.
-      this.catalog.invalidateLiveCatalog()
+      this.catalog.invalidate()
       paths = await this.resolveChangedSessionPaths(names)
       if (paths.length !== names.length) catalogOnly = true
     }

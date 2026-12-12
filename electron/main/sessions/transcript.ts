@@ -64,14 +64,14 @@ export interface TranscriptDialect {
   renderEntry?(entry: JsonRecord, safeId: string): TranscriptMessage | undefined
 }
 
-const primeTranscriptDialect: TranscriptDialect = {
+const defaultTranscriptDialect: TranscriptDialect = {
   isRenderable: (entry) => entry.type === 'message' || entry.type === 'compaction'
     || (entry.type === 'custom_message' && entry.display === true),
 }
 
 export type TranscriptFileReader = (filePath: string, isStreaming: boolean) => Promise<TranscriptMessage[]>
 
-export function createTranscriptReader(dialect: TranscriptDialect = primeTranscriptDialect): TranscriptFileReader {
+export function createTranscriptReader(dialect: TranscriptDialect = defaultTranscriptDialect): TranscriptFileReader {
   return (filePath, isStreaming) => readTranscriptWithDialect(dialect, filePath, isStreaming)
 }
 
@@ -82,7 +82,7 @@ async function readTranscriptWithDialect(dialect: TranscriptDialect, filePath: s
   return renderTranscriptLines(strictJsonLines(createReadStream(filePath), SESSION_FILE_RECORD_LIMIT_BYTES), isStreaming, dialect)
 }
 
-export async function renderTranscriptLines(lines: AsyncIterable<string>, isStreaming = false, dialect: TranscriptDialect = primeTranscriptDialect): Promise<TranscriptMessage[]> {
+export async function renderTranscriptLines(lines: AsyncIterable<string>, isStreaming = false, dialect: TranscriptDialect = defaultTranscriptDialect): Promise<TranscriptMessage[]> {
   const renderer = await import('./transcript-renderer')
   return renderer.renderTranscriptLines(lines, isStreaming, dialect)
 }

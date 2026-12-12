@@ -342,40 +342,26 @@ describe('waitForProcessExit', () => {
   }, 10_000)
 })
 
-describe('Prime Agent discovery candidates', () => {
+describe('harness executable discovery candidates', () => {
   it('uses native executable names and absolute paths for every supported desktop platform', () => {
-    expect(HARNESSES.omp.executableName('darwin')).toBe('prime-agent')
-    expect(HARNESSES.omp.executableName('linux')).toBe('prime-agent')
-    expect(HARNESSES.omp.executableName('win32')).toBe('prime-agent.exe')
-    expect(isAbsolutePathForPlatform('/opt/prime-agent', 'linux')).toBe(true)
-    expect(isAbsolutePathForPlatform('C:\\Tools\\prime-agent.exe', 'win32')).toBe(true)
-    expect(isAbsolutePathForPlatform('prime-agent.exe', 'win32')).toBe(false)
+    expect(HARNESSES.omp.executableName('darwin')).toBe('omp')
+    expect(HARNESSES.omp.executableName('linux')).toBe('omp')
+    expect(HARNESSES.omp.executableName('win32')).toBe('omp.exe')
+    expect(isAbsolutePathForPlatform('/opt/omp', 'linux')).toBe(true)
+    expect(isAbsolutePathForPlatform('C:\\Tools\\omp.exe', 'win32')).toBe(true)
+    expect(isAbsolutePathForPlatform('omp.exe', 'win32')).toBe(false)
   })
 
   it('accepts explicit Windows binaries and searches the Windows PATH without speculative install locations', () => {
     const candidates = harnessExecutableCandidates(HARNESSES.omp, {
-      PRIME_AGENT_BINARY: 'C:\\Tools\\prime-agent.exe',
-      Path: 'C:\\Program Files\\Prime Agent;D:\\bin',
+      OMP_BINARY: 'C:\\Tools\\omp.exe',
+      Path: 'C:\\Tools;C:\\Program Files\\omp;D:\\bin',
       LOCALAPPDATA: 'C:\\Users\\Ada\\AppData\\Local',
     }, 'win32')
-    expect(candidates).toContain('C:\\Tools\\prime-agent.exe')
-    expect(candidates).toContain('C:\\Program Files\\Prime Agent\\prime-agent.exe')
-    expect(candidates).toContain('D:\\bin\\prime-agent.exe')
-    expect(candidates).not.toContain('C:\\Users\\Ada\\AppData\\Local\\Programs\\Prime Agent\\prime-agent.exe')
-  })
-})
-
-describe('Windows Rust Prime discovery', () => {
-  it('finds the official payload without invoking its command shim', () => {
-    const home = 'C:\\Users\\Ada'
-    const candidates = harnessExecutableCandidates(HARNESSES.omp, { Path: 'C:\\Windows' }, 'win32', undefined, home)
-    expect(candidates).toContain('C:\\Users\\Ada\\.local\\share\\prime-agent\\prime-agent.exe')
-    expect(harnessExecutableCandidates(HARNESSES.omp, { PRIME_AGENT_RUST_PREFIX: 'D:\\Prime', Path: 'C:\\Windows' }, 'win32', undefined, home))
-      .toContain('D:\\Prime\\share\\prime-agent\\prime-agent.exe')
-    expect(harnessExecutableCandidates(HARNESSES.omp, { PRIME_AGENT_RUST_PREFIX: 'relative', Path: 'C:\\Windows' }, 'win32', undefined, home))
-      .not.toContain('relative\\share\\prime-agent\\prime-agent.exe')
-    expect(harnessExecutableCandidates(HARNESSES.omp, { PRIME_WORK_E2E_HIDE_WINDOWS: '1', Path: 'C:\\Windows' }, 'win32', undefined, home))
-      .not.toContain('C:\\Users\\Ada\\.local\\share\\prime-agent\\prime-agent.exe')
+    expect(candidates).toContain('C:\\Tools\\omp.exe')
+    expect(candidates).toContain('C:\\Program Files\\omp\\omp.exe')
+    expect(candidates).toContain('D:\\bin\\omp.exe')
+    expect(candidates).not.toContain('C:\\Users\\Ada\\AppData\\Local\\Programs\\omp\\omp.exe')
   })
 })
 

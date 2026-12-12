@@ -59,7 +59,7 @@ function setup(maxSessionFiles?: number): { root: string; project: string; servi
   const root = join(dir, 'sessions'); mkdirSync(root)
   const project = join(dir, 'project'); mkdirSync(project)
   const store = new JsonStateStore(join(dir, 'state.json'))
-  const service = new SessionService(store, null, maxSessionFiles, ompSessionServiceOptions(root))
+  const service = new SessionService(store, maxSessionFiles, ompSessionServiceOptions(root))
   return { root, project, service }
 }
 
@@ -329,7 +329,7 @@ describe('OMP session watcher startup', () => {
       return watcher
     }
     const store = new JsonStateStore(join(dir, 'state.json'))
-    const service = new SessionService(store, null, undefined, { ...ompSessionServiceOptions(root), watchDirectory })
+    const service = new SessionService(store, undefined, { ...ompSessionServiceOptions(root), watchDirectory })
     const events: Array<{ filePath?: string; harness?: string }> = []
     const unsubscribe = service.onDidChange((event) => events.push(event))
     try {

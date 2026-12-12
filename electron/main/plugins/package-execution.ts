@@ -60,15 +60,15 @@ export function validatePackageSource(value: unknown, options: { allowOmpMarketp
   throw new TypeError('Package source must be npm:, git:, a protocol URL, or an existing absolute path')
 }
 
-export async function executePackageInstall(primeAgentPath: string, source: string, localCwd?: string): Promise<ProcessOutcome> {
+export async function executePackageInstall(cliPath: string, source: string, localCwd?: string): Promise<ProcessOutcome> {
   const args = localCwd ? ['package', 'install', '--local', source] : ['package', 'install', source]
-  const result = await runProcess(primeAgentPath, args, { cwd: localCwd, timeoutMs: 10 * 60_000, maxBytes: 8 * 1024 * 1024 })
+  const result = await runProcess(cliPath, args, { cwd: localCwd, timeoutMs: 10 * 60_000, maxBytes: 8 * 1024 * 1024 })
   return processOutcome(result, stripAnsi(`${result.stdout}${result.stderr}`).trim())
 }
 
-export async function executePackageRemove(primeAgentPath: string, source: string, localCwd?: string): Promise<ProcessOutcome> {
+export async function executePackageRemove(cliPath: string, source: string, localCwd?: string): Promise<ProcessOutcome> {
   const args = localCwd ? ['package', 'remove', '--local', source] : ['package', 'remove', source]
-  const result = await runProcess(primeAgentPath, args, { cwd: localCwd, timeoutMs: 10 * 60_000, maxBytes: 8 * 1024 * 1024 })
+  const result = await runProcess(cliPath, args, { cwd: localCwd, timeoutMs: 10 * 60_000, maxBytes: 8 * 1024 * 1024 })
   return processOutcome(result, stripAnsi(`${result.stdout}${result.stderr}`).trim())
 }
 

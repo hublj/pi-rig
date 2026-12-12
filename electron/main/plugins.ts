@@ -141,7 +141,7 @@ export class PluginService {
 
   private async discover(safeProjectPath: string | undefined, ownerKey: string, revision: number): Promise<PluginCatalog> {
     const [result, builtInSkills, piMcpState] = await Promise.all([
-      Promise.resolve().then(() => this.discoverCatalog(this.agentDir, safeProjectPath, resolveExecutable(this.agentPath), this.harness)),
+      Promise.resolve().then(() => this.discoverCatalog(this.agentDir, safeProjectPath, this.harness)),
       Promise.resolve().then(() => this.builtInSkills()),
       Promise.resolve().then(() => this.harness === 'pi' ? this.piMcpAdapterState() : undefined),
     ])
