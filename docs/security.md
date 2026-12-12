@@ -59,7 +59,7 @@ Prime harness dependencies are vendored under [`vendor/`](../vendor/) and
 installed through local `file:` specifiers and npm overrides. The installed
 `prime-agent` and `prime-agent-ai` archives include PiRig-maintained patches;
 they are not byte-for-byte copies of the upstream releases. Their
-[Prime Agent](../vendor/prime-agent-0.7.0-gooeypi.1.md) and
+[Prime Agent](../vendor/prime-agent-0.7.0-gooeypi.2.md) and
 [AI package](../vendor/prime-agent-ai-0.7.0-gooeypi.1.md) provenance records name
 the trusted base archive, source patch, and patched artifact. Run
 `npm run vendor:verify-patches` to verify those relationships and installed

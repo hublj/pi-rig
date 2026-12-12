@@ -2203,7 +2203,7 @@ describe('vendor patch verification', () => {
   test('rejects a CRLF patch checkout with a re-checkout hint instead of rewriting it', () => {
     const root = mkdtempSync(join(tmpdir(), 'pirig-crlf-patch-'))
     const release = join(root, 'scripts', 'release')
-    const patch = 'prime-agent-0.7.0-gooeypi.1.patch'
+    const patch = 'prime-agent-0.7.0-gooeypi.2.patch'
     mkdirSync(release, { recursive: true })
     mkdirSync(join(root, 'vendor', 'patches'), { recursive: true })
     try {
