@@ -229,7 +229,10 @@ export class RpcRuntime {
       return { type: 'response', command: 'extension_ui_response', success: true }
     }
     if (command.type === 'compact') return this.compact(command)
-    const response = await this.request(command, 60_000)
+    // The harness answers commands one at a time, so an abort queued behind a
+    // long turn can wait far longer than the generic budget. Give it the same
+    // short window as stop: whatever it cannot cancel, stop escalates.
+    const response = await this.request(command, command.type === 'abort' ? 5_000 : 60_000)
     if (command.type === 'abort') this.pendingUi.clear()
     if (command.type === 'get_state') this.updateFromState(response.data)
     if (['set_model', 'cycle_model', 'set_thinking_level', 'cycle_thinking_level'].includes(String(command.type))) {

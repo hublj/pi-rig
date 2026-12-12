@@ -135,11 +135,13 @@ describe('workspace runtime abort ownership', () => {
   ])('leaves current state unchanged when its runtime owner is $label', async ({ owner }) => {
     const command = deferred<unknown>()
     const fixture = stopRuntimeFixture(command)
+    // Ownership is judged when stop is pressed: the abort no longer blocks the
+    // local settle, so a turn that has already moved on is left alone.
+    fixture.setOwner(owner)
     const stopping = fixture.actions.stopRuntime()
     const ownedRuntime = fixture.runtime()
     const ownedMessages = fixture.messages()
 
-    fixture.setOwner(owner)
     command.resolve({})
     await stopping
 
@@ -196,6 +198,7 @@ describe('workspace MCP command policy', () => {
       bridge: { agent: { start: agentStart, command: agentCommand } },
       sessions: [],
       workspace: { workspaceRef: { current: { project: { harness } } } },
+      submissionAdmissionRef: { current: { active: false, run: async (task: () => Promise<void>) => { await task(); return true } } },
       provider: {},
       settingsState: { settings: { activeHarness: harness } },
       setToast,
