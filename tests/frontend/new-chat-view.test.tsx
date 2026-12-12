@@ -189,13 +189,13 @@ describe('new chat view in App', () => {
 })
 
 
-it('opens an OMP child history beside the same parent transcript and composer', async () => {
+it('opens an OMP child history inside the parent transcript without touching the composer', async () => {
   const harness = installBridge([{ ...project, harness: 'omp' }], [{ ...started, harness: 'omp' }])
   harness.bridge.subagents.list.mockResolvedValue({ supported: true, children: [{ id: 'child-one', title: 'Review Git', status: 'running', updatedAt: started.updatedAt, task: 'Inspect staging.' }], truncated: false })
   harness.bridge.subagents.history.mockResolvedValue({ messages: [{ id: 'child-message', role: 'assistant', parts: [{ type: 'text', text: 'Child history result.' }] }], newerCursor: 'tail', reset: false, truncated: false })
   await import('../../src/components/Transcript')
   await act(async () => root.render(<App />))
-  const child = await waitFor(() => container.querySelector<HTMLButtonElement>('.child-session-row'))
+  const child = await waitFor(() => container.querySelector<HTMLButtonElement>('.child-agent__head'))
   const textarea = await waitFor(() => container.querySelector<HTMLTextAreaElement>('.conversation-pane textarea'))
   const transcript = await waitFor(() => container.querySelector('.conversation-pane .transcript'))
   const parent = container.querySelector('.session-row-wrap.is-selected')
@@ -205,17 +205,18 @@ it('opens an OMP child history beside the same parent transcript and composer', 
   })
   const parentReads = harness.bridge.sessions.read.mock.calls.length
   await act(async () => child.click())
-  await waitFor(() => container.querySelector('.child-history-pane')?.textContent?.includes('Child history result.'))
+  await waitFor(() => container.querySelector('.child-agent__body')?.textContent?.includes('Child history result.'))
   expect(container.querySelector('.conversation-pane .transcript')).toBe(transcript)
   expect(container.querySelector('.conversation-pane textarea')).toBe(textarea)
   expect(textarea.value).toBe('Keep this parent draft')
   expect(container.querySelector('.session-row-wrap.is-selected')).toBe(parent)
   expect(container.querySelectorAll('textarea')).toHaveLength(1)
+  expect(container.querySelector('.child-history-pane')).toBeNull()
   expect(harness.bridge.agent.start).not.toHaveBeenCalled()
   expect(harness.bridge.agent.command).not.toHaveBeenCalled()
   expect(harness.bridge.sessions.read).toHaveBeenCalledTimes(parentReads)
   expect(harness.bridge.subagents.history).toHaveBeenCalledWith(started.filePath, 'child-one', undefined, 'omp')
-  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Close child history"]')!.click())
-  expect(container.querySelector('.child-history-pane')).toBeNull()
+  await act(async () => child.click())
+  expect(container.querySelector('.child-agent__body')).toBeNull()
   expect(textarea.value).toBe('Keep this parent draft')
 })
