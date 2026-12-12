@@ -1228,6 +1228,8 @@ export const englishCatalog = {
   'transcript.role.agent': 'agent',
   'transcript.role.user': 'user',
   'transcript.copyMessage': '{action} {role} message',
+  'transcript.quote': 'Quote',
+  'transcript.quoteMessage': 'Quote the selection or {role} message',
   'transcript.openSession': 'Open session {label}',
   'transcript.pageAnnotations': { one: '{count} page annotation', other: '{count} page annotations' },
   'transcript.pageAnnotations.title': 'Page annotations',

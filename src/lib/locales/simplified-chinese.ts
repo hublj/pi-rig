@@ -1177,6 +1177,8 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'transcript.role.agent': '智能体',
   'transcript.role.user': '用户',
   'transcript.copyMessage': '{action} {role}消息',
+  'transcript.quote': '引用',
+  'transcript.quoteMessage': '引用选中内容或{role}消息',
   'transcript.openSession': '打开会话 {label}',
   'transcript.pageAnnotations': { one: '{count} 条页面注释', other: '{count} 条页面注释' },
   'transcript.pageAnnotations.title': '页面注释',

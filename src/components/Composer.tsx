@@ -3,6 +3,7 @@ import { CachePanel } from './composer/CachePanel'
 import { ComposerQueue } from './composer/ComposerQueue'
 import { ComposerAttachments } from './composer/ComposerAttachments'
 import { useComposerSuggestions } from '@/hooks/useComposerSuggestions'
+import { COMPOSER_INSERT_EVENT } from '@/lib/composer-insert'
 import { HARNESS_AGENT_NAMES, HARNESS_SHORT_NAMES } from '@/lib/harness'
 import { THINKING_LEVEL_KEYS } from '@/lib/thinking-levels'
 import { rpcRequestFrameBytes, RPC_WRITE_FRAME_LIMIT_BYTES } from '@/lib/rpc-frame'
@@ -192,6 +193,26 @@ export const Composer = memo(function Composer({
     return () => {
       mountedRef.current = false
     }
+  }, [])
+
+  // A quoted passage from the transcript arrives as a window event; append it
+  // below whatever is already typed and leave the caret on the new line.
+  useEffect(() => {
+    const insert = (event: Event): void => {
+      const detail = (event as CustomEvent<{ text?: unknown }>).detail
+      const text = typeof detail?.text === 'string' ? detail.text.trim() : ''
+      if (!text) return
+      setValue((current) => (current.trim() ? `${current.trimEnd()}\n\n${text}\n` : `${text}\n`))
+      requestAnimationFrame(() => {
+        const textarea = textareaRef.current
+        if (!textarea) return
+        textarea.focus()
+        const end = textarea.value.length
+        textarea.setSelectionRange(end, end)
+      })
+    }
+    window.addEventListener(COMPOSER_INSERT_EVENT, insert)
+    return () => window.removeEventListener(COMPOSER_INSERT_EVENT, insert)
   }, [])
 
 

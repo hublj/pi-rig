@@ -1,6 +1,6 @@
 import { scanAtMentions } from '@/lib/at-mentions'
-import { Fragment, memo, useMemo, useId, useState, type ReactNode } from 'react'
-import { Check, ChevronDown, ChevronRight, Copy, FileText, Target } from 'lucide-react'
+import { Fragment, memo, useMemo, useId, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { Check, ChevronDown, ChevronRight, Copy, FileText, Quote, Target } from 'lucide-react'
 import type { HarnessId, MessagePart, TranscriptMessage } from '@/types/api'
 import { splitAnnotationBlock } from '@/lib/browser-annotations'
 import { splitCapabilityRouting } from '@/lib/capability-mentions'
@@ -8,6 +8,8 @@ import { splitFileAttachmentBlock, type TextFileAttachment } from '@/lib/file-at
 import { routedSessionReferences, splitSessionRouting, type RoutedSessionReference } from '@/lib/session-mentions'
 import { splitTerminalContextBlock } from '@/lib/terminal-context'
 import { useCopyFeedback } from '@/hooks/useCopyFeedback'
+import { requestComposerInsert } from '@/lib/composer-insert'
+import { quoteBlock } from '@/lib/quote'
 import { boundText } from '@/lib/render-bounds'
 import { HARNESS_SHORT_NAMES } from '@/lib/harness'
 import { isSystemReport } from '@/lib/system-rows'
@@ -116,10 +118,25 @@ function MessageActions({ message, text: suppliedText }: { message: TranscriptMe
 
   if (!text) return null
 
+  // A selection inside this message wins; with nothing selected the whole
+  // message is quoted so the button always does something useful.
+  const quote = (event: ReactMouseEvent<HTMLButtonElement>): void => {
+    const messageElement = event.currentTarget.closest('.message')
+    const selection = window.getSelection()
+    const selected = selection && !selection.isCollapsed && messageElement && selection.anchorNode && messageElement.contains(selection.anchorNode)
+      ? selection.toString()
+      : ''
+    const block = quoteBlock(selected || text)
+    if (block) requestComposerInsert(block)
+  }
+
   return (
     <div className="message-actions">
       <button type="button" disabled={!text} aria-label={t('transcript.copyMessage', { action: t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy'), role: t(roleKey) })} onClick={() => void copy(text)}>
         {copied ? <Check size={12} /> : <Copy size={12} />} {t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy')}
+      </button>
+      <button type="button" aria-label={t('transcript.quoteMessage', { role: t(roleKey) })} title={t('transcript.quoteMessage', { role: t(roleKey) })} onClick={quote}>
+        <Quote size={12} /> {t('transcript.quote')}
       </button>
     </div>
   )

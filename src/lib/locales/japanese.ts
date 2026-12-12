@@ -1202,6 +1202,8 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'transcript.role.agent': 'エージェント',
   'transcript.role.user': 'ユーザー',
   'transcript.copyMessage': '{role} のメッセージを {action}',
+  'transcript.quote': '引用',
+  'transcript.quoteMessage': '選択範囲または {role} のメッセージを引用',
   'transcript.openSession': 'セッション {label} を開く',
   'transcript.pageAnnotations': '{count} 件のページ注釈',
   'transcript.pageAnnotations.title': 'ページ注釈',
