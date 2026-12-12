@@ -242,7 +242,7 @@ export const UserMessage = memo(function UserMessage({ message, onOpenSessionRef
   const { t } = useI18n()
   const copyableText = message.parts.filter((part) => part.type === 'text').map((part) => parseUserPrompt(part.text).sessions.text).filter(Boolean).join('\n')
   return (
-    <article className="message message--user">
+    <article className="message message--user" data-turn-id={message.id}>
       <div className="user-bubble">
         {message.parts.map((part, index) => (part.type === 'text' ? <UserText key={index} text={part.text} onOpenSessionReference={onOpenSessionReference} /> : part.type === 'image' ? <ImageAttachment key={`user-${index}`} part={part} /> : null))}
       </div>

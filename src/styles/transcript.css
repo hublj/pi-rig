@@ -5,10 +5,6 @@
 .transcript.has-docked-changes.has-queued-messages { padding-bottom: max(405px, calc(var(--dock-h, 0px) + 26px)); }
 .conversation-pane .changes-card { margin: 0; box-shadow: 0 4px 18px color-mix(in srgb, #000 12%, transparent); }
 .transcript__inner { position: relative; min-height: 100%; padding: 0 24px; }
-/* Turn ruler: one hairline down the column's left margin with a tick per user
-   turn, so a long conversation has a visible index to scroll against. The line
-   fades at both ends instead of stopping abruptly. */
-.transcript__inner::before { content: ''; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 1px; background: var(--border-strong); opacity: .45; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%); }
 .transcript__show-earlier { min-height: 30px; display: block; margin: 16px auto 26px; padding: 0 11px; border: 1px solid var(--border); border-radius: 7px; color: var(--text-secondary); background: var(--surface-raised); font-size: 11px; }
 .transcript__show-earlier:hover { color: var(--text); background: var(--surface-hover); }
 .transcript-loading { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 40px; color: var(--text-tertiary); }
@@ -19,9 +15,18 @@
 .prompt-suggestions button { min-height: 31px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); background: var(--surface-raised); }
 .prompt-suggestions button:hover { color: var(--text); background: var(--surface-hover); }
 .message { width: 100%; margin-bottom: 26px; }
-.message--user { position: relative; display: flex; flex-direction: column; align-items: flex-end; padding-left: 14%; }
-.message--user::before { content: ''; position: absolute; left: -17px; top: 13px; width: 9px; height: 1px; border-radius: 1px; background: var(--border-strong); transition: width .16s ease, background .16s ease; }
-.message--user:hover::before { width: 13px; background: var(--prime); }
+.message--user { display: flex; flex-direction: column; align-items: flex-end; padding-left: 14%; }
+/* Turn navigator: sticky rail on the column's left margin. The line fades at
+   both ends; each tick is a button whose hover preview names the turn it jumps to. */
+.turn-rail { position: sticky; top: 0; height: 0; z-index: 3; }
+.turn-rail__track { position: relative; width: 22px; }
+.turn-rail__line { position: absolute; left: 7px; top: 4px; bottom: 4px; width: 1px; background: var(--border-strong); opacity: .45; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
+.turn-rail__tick { position: absolute; left: 0; width: 22px; height: 18px; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.turn-rail__tick::before { content: ''; position: absolute; left: 7px; top: 9px; width: 9px; height: 1px; border-radius: 1px; background: var(--border-strong); transition: width .16s ease, background .16s ease; }
+.turn-rail__tick:hover::before, .turn-rail__tick:focus-visible::before { width: 15px; background: var(--prime); }
+.turn-rail__tick::after { content: attr(data-excerpt); position: absolute; left: 26px; top: 1px; z-index: 6; width: 236px; display: none; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; color: var(--text-secondary); background: var(--surface-raised); box-shadow: var(--shadow-popover); font-size: 11.5px; line-height: 1.5; white-space: normal; text-align: left; pointer-events: none; }
+.turn-rail__tick.is-low::after { top: auto; bottom: 1px; }
+.turn-rail__tick:hover::after, .turn-rail__tick:focus-visible::after { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .message__steer-state { margin-top: 5px; color: var(--text-tertiary); font-size: 11px; }
 .message__steer-state.is-read { color: var(--success); }
 .message--steer-read { display: flex; align-items: center; gap: 10px; margin: -5px 0 21px; color: var(--text-tertiary); font-size: 10.5px; }
