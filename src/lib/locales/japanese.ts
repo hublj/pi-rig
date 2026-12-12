@@ -282,7 +282,7 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'composer.cache.chip': 'プロンプトキャッシュ {rate}',
   'composer.cache.title': 'プロンプトキャッシュ',
   'composer.cache.titleWithTotals': 'プロンプト {prompt} トークン中 {read} がキャッシュ',
-  'composer.cache.session': 'このセッション',
+  'composer.cache.session': 'セッション全体',
   'composer.cache.turns': '直近のターン',
   'composer.cache.turn': '{count} ターン目',
   'composer.cache.latest': '最新 {rate}',

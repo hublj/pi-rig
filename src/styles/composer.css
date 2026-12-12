@@ -283,10 +283,14 @@
 .cache-panel__section { display: flex; align-items: baseline; justify-content: space-between; padding-top: 7px; border-top: 1px solid var(--border); color: var(--text-tertiary); }
 .cache-panel__latest { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .cache-panel__turns { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.cache-panel__turn { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; }
-.cache-panel__turn-index { flex: 0 0 auto; color: var(--text-tertiary); }
-.cache-panel__turn-rate { flex: 0 0 52px; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
-.cache-panel__turn-tokens { margin-left: auto; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.cache-panel__turn { display: grid; gap: 1px; padding: 3px 0; }
+.cache-panel__turn + .cache-panel__turn { border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+.cache-panel__turn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cache-panel__turn-index { color: var(--text-tertiary); }
+.cache-panel__turn-rate { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cache-panel__turn-body { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.cache-panel__turn-label { min-width: 0; flex: 1 1 auto; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.cache-panel__turn-tokens { flex: 0 0 auto; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .cache-panel__empty { margin: 0; color: var(--text-tertiary); }
 .cache-panel__compact { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 26px; margin-top: 2px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); background: transparent; font-size: 11px; cursor: pointer; }
 .cache-panel__compact:hover:not(:disabled) { color: var(--text-primary); border-color: color-mix(in srgb, var(--prime) 40%, var(--border)); }

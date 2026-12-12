@@ -273,7 +273,7 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'composer.cache.chip': '提示词缓存 {rate}',
   'composer.cache.title': '提示词缓存',
   'composer.cache.titleWithTotals': '提示词 {prompt} 个 token，其中 {read} 来自缓存',
-  'composer.cache.session': '本会话',
+  'composer.cache.session': '全程',
   'composer.cache.turns': '最近每轮',
   'composer.cache.turn': '第 {count} 轮',
   'composer.cache.latest': '本轮 {rate}',

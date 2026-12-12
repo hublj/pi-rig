@@ -120,11 +120,16 @@ export function CachePanel({
                   <ul className="cache-panel__turns">
                     {turns.map((turn) => (
                       <li key={turn.id} className="cache-panel__turn">
-                        <span className="cache-panel__turn-index">{t('composer.cache.turn', { count: turn.turn })}</span>
-                        <span className="cache-panel__turn-rate">{percentText(turn.hitRate)}</span>
-                        <span className="cache-panel__turn-tokens">
-                          {formatTokens(turn.tokens.cacheRead)} / {formatTokens(promptTokens(turn.tokens))}
-                        </span>
+                        <div className="cache-panel__turn-head">
+                          <span className="cache-panel__turn-index">{t('composer.cache.turn', { count: turn.turn })}</span>
+                          <span className="cache-panel__turn-rate">{percentText(turn.hitRate)}</span>
+                        </div>
+                        <div className="cache-panel__turn-body">
+                          <span className="cache-panel__turn-label" title={turn.label}>{turn.label ?? '—'}</span>
+                          <span className="cache-panel__turn-tokens">
+                            {formatTokens(turn.tokens.cacheRead)} / {formatTokens(promptTokens(turn.tokens))}
+                          </span>
+                        </div>
                       </li>
                     ))}
                   </ul>

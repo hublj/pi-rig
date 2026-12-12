@@ -296,7 +296,7 @@ export const englishCatalog = {
   'composer.cache.chip': 'Prompt cache {rate}',
   'composer.cache.title': 'Prompt cache',
   'composer.cache.titleWithTotals': '{read} of {prompt} prompt tokens served from cache',
-  'composer.cache.session': 'This session',
+  'composer.cache.session': 'Whole session',
   'composer.cache.turns': 'Recent turns',
   'composer.cache.turn': 'Turn {count}',
   'composer.cache.latest': 'Latest {rate}',

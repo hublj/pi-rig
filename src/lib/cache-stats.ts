@@ -16,11 +16,17 @@ export interface CacheTurn {
   id: string
   /** 1-based position among the turns that reported usage. */
   turn: number
-  /** Completion time when the transcript records one. */
+  /** What started the turn: the user message, flattened and shortened. */
+  label?: string
+  /** When the turn's first response landed, when the transcript records it. */
   at?: number
   tokens: SessionUsageTokens
   hitRate: number | null
+  /** How many assistant responses the turn's totals add up. */
+  responses: number
 }
+
+const MAX_TURN_LABEL_CHARS = 48
 
 function timestampOf(message: TranscriptMessage): number | undefined {
   for (const value of [message.completedAt, message.timestamp]) {
@@ -33,13 +39,56 @@ function timestampOf(message: TranscriptMessage): number | undefined {
   return undefined
 }
 
-/** The most recent turns that reported usage, newest first. */
+/** The user message that opened a turn, flattened to one readable line. */
+function turnLabel(message: TranscriptMessage): string | undefined {
+  for (const part of message.parts) {
+    if (part.type !== 'text') continue
+    const text = part.text.replace(/\s+/gu, ' ').trim()
+    if (!text) continue
+    return text.length > MAX_TURN_LABEL_CHARS ? `${text.slice(0, MAX_TURN_LABEL_CHARS)}…` : text
+  }
+  return undefined
+}
+
+/**
+ * Turns as a person counts them: one user message and every response it drew,
+ * with each turn's responses summed into one cache reading. A turn is labelled
+ * with what started it so the panel reads as "which turn was that".
+ */
 export function cacheTurns(messages: readonly TranscriptMessage[], limit = 6): CacheTurn[] {
   const turns: CacheTurn[] = []
+  let current: CacheTurn | undefined
+  let pendingLabel: string | undefined
+  let pendingAt: number | undefined
+
   for (const message of messages) {
+    if (message.role === 'user') {
+      current = undefined
+      pendingLabel = turnLabel(message)
+      pendingAt = timestampOf(message)
+      continue
+    }
     if (!message.usage) continue
-    turns.push({ id: message.id, turn: turns.length + 1, at: timestampOf(message), tokens: message.usage, hitRate: cacheHitRate(message.usage) })
+    if (!current) {
+      current = {
+        id: message.id,
+        turn: turns.length + 1,
+        label: pendingLabel,
+        at: pendingAt ?? timestampOf(message),
+        tokens: message.usage,
+        hitRate: cacheHitRate(message.usage),
+        responses: 1,
+      }
+      turns.push(current)
+      pendingLabel = undefined
+      pendingAt = undefined
+      continue
+    }
+    current.tokens = mergeTokenUsage(current.tokens, message.usage)
+    current.hitRate = cacheHitRate(current.tokens)
+    current.responses += 1
   }
+
   return turns.slice(-limit).reverse()
 }
 
