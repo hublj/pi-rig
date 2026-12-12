@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppUpdates } from '../../src/hooks/useAppUpdates'
 import { translate, setFormattingLocaleForTests } from '../../src/lib/i18n'
-import type { AppUpdateState, LocalePreference, PrimeWorkApi } from '../../src/types/api'
+import type { AppUpdateState, LocalePreference, PiRigApi } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -29,7 +29,7 @@ afterEach(async () => {
 
 const reportError = () => undefined
 
-function Probe({ bridge, locale = 'en', onAct }: { bridge: PrimeWorkApi | null; locale?: LocalePreference; onAct(act: () => Promise<void>): void }) {
+function Probe({ bridge, locale = 'en', onAct }: { bridge: PiRigApi | null; locale?: LocalePreference; onAct(act: () => Promise<void>): void }) {
   const updates = useAppUpdates(bridge, reportError, locale)
   onAct(updates.act)
   return <span data-phase={updates.state.phase}>{updates.state.message ?? updates.state.version ?? ''}</span>
@@ -46,7 +46,7 @@ describe('useAppUpdates', () => {
         downloadAndInstall: vi.fn(async () => true),
         onChanged: (callback: (state: AppUpdateState) => void) => { push = callback; return () => undefined },
       },
-    } as unknown as PrimeWorkApi
+    } as unknown as PiRigApi
     let action!: () => Promise<void>
 
     await act(async () => { root.render(<Probe bridge={bridge} onAct={(next) => { action = next }} />) })

@@ -146,9 +146,9 @@ const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(function 
   const publishActiveContext = () => {
     const terminal = terminalRef.current
     const terminalId = terminalIdRef.current
-    if (!visibleRef.current || !terminal || !terminalId || !window.prime) return
+    if (!visibleRef.current || !terminal || !terminalId || !window.pirig) return
     const content = readTerminalBufferTail(terminal.buffer.active)
-    window.prime.terminal.setActiveContext(terminalId, { label: labelRef.current, content: content.text, truncated: content.truncated })
+    window.pirig.terminal.setActiveContext(terminalId, { label: labelRef.current, content: content.text, truncated: content.truncated })
   }
 
   const scheduleActiveContext = () => {
@@ -162,7 +162,7 @@ const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(function 
   useEffect(() => {
     if (!visible) {
       const terminalId = terminalIdRef.current
-      if (terminalId && window.prime) window.prime.terminal.clearActiveContext(terminalId)
+      if (terminalId && window.pirig) window.pirig.terminal.clearActiveContext(terminalId)
       return
     }
     requestAnimationFrame(() => {
@@ -174,12 +174,12 @@ const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(function 
 
   useEffect(() => {
     const terminalId = terminalIdRef.current
-    if (!terminalId || !sessionPath || !window.prime) return
-    void window.prime.terminal.bindSession(terminalId, sessionPath).then(() => scheduleActiveContext()).catch(() => undefined)
+    if (!terminalId || !sessionPath || !window.pirig) return
+    void window.pirig.terminal.bindSession(terminalId, sessionPath).then(() => scheduleActiveContext()).catch(() => undefined)
   }, [sessionPath])
 
   useEffect(() => {
-    const bridge = window.prime
+    const bridge = window.pirig
     const container = containerRef.current
     if (!container) return
     const terminal = new Terminal({

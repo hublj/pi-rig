@@ -1,7 +1,7 @@
-import type { PrimeCompactionReason } from '../types/api'
+import type { CompactionReason } from '../types/api'
 
 // Keyed by the type, so adding a reason there fails to compile until it is listed here.
-const COMPACTION_REASONS: Record<PrimeCompactionReason, true> = {
+const COMPACTION_REASONS: Record<CompactionReason, true> = {
   manual: true,
   threshold: true,
   overflow: true,
@@ -11,7 +11,7 @@ const COMPACTION_REASONS: Record<PrimeCompactionReason, true> = {
 }
 
 /** Recognizes a compaction reason from live events and persisted compaction outcomes alike. */
-export function isCompactionReason(value: unknown): value is PrimeCompactionReason {
+export function isCompactionReason(value: unknown): value is CompactionReason {
   return typeof value === 'string' && Object.hasOwn(COMPACTION_REASONS, value)
 }
 

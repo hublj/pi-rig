@@ -3,7 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useWorkspaceRuntime } from '../../src/hooks/useWorkspaceRuntime'
-import type { PrimeWorkApi, ProjectRecord, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
+import type { PiRigApi, ProjectRecord, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
 
 const project: ProjectRecord = { id: 'inferred', harness: 'omp', name: 'Project', path: '/work', folders: ['/work'], primaryFolder: '/work', pinned: false, createdAt: '', lastOpenedAt: '', sessionCount: 0 }
 const session: SessionRecord = { id: 'session', harness: 'omp', filePath: '/sessions/a.jsonl', projectPath: '/work', title: 'A', createdAt: '', updatedAt: '', status: 'idle', depth: 0 }
@@ -11,7 +11,7 @@ const runtime: RuntimeInfo = { runtimeId: 'a', harness: 'omp', cwd: '/work', ses
 let latest: ReturnType<typeof useWorkspaceRuntime>
 let root: Root
 let container: HTMLDivElement
-function Probe({ bridge = null, initialSession, sessions = [], reportError = () => {}, onRuntimeSnapshot }: { bridge?: PrimeWorkApi | null; initialSession?: SessionRecord; sessions?: SessionRecord[]; reportError?: (error: unknown) => void; onRuntimeSnapshot?: (snapshot: RuntimeInfo) => void }) {
+function Probe({ bridge = null, initialSession, sessions = [], reportError = () => {}, onRuntimeSnapshot }: { bridge?: PiRigApi | null; initialSession?: SessionRecord; sessions?: SessionRecord[]; reportError?: (error: unknown) => void; onRuntimeSnapshot?: (snapshot: RuntimeInfo) => void }) {
   latest = useWorkspaceRuntime({ bridge, harness: 'omp', initialProject: project, initialSession, sessions, initialMessages: [], reportError, onRuntimeSnapshot })
   return null
 }
@@ -51,7 +51,7 @@ describe('workspace runtime ownership', () => {
     let resolve!: (snapshots: RuntimeInfo[]) => void
     const list = vi.fn(() => new Promise<RuntimeInfo[]>((done) => { resolve = done }))
     const observer = vi.fn()
-    const bridge = { sessions: { read: async () => [] }, agent: { list } } as unknown as PrimeWorkApi
+    const bridge = { sessions: { read: async () => [] }, agent: { list } } as unknown as PiRigApi
     await act(async () => root.render(createElement(Probe, { bridge, initialSession: session, sessions: [session], onRuntimeSnapshot: observer })))
     let discovery!: Promise<void>
     act(() => { discovery = latest.reconcileRuntime(0) })
@@ -154,7 +154,7 @@ describe('workspace runtime ownership', () => {
   it('does not restart history when the error callback changes and reports to the latest callback', async () => {
     let fail!: (error: unknown) => void
     const read = vi.fn(() => new Promise<TranscriptMessage[]>((_resolve, reject) => { fail = reject }))
-    const bridge = { sessions: { read } } as unknown as PrimeWorkApi
+    const bridge = { sessions: { read } } as unknown as PiRigApi
     const first = vi.fn()
     const next = vi.fn()
     act(() => root.render(createElement(Probe, { bridge, initialSession: session, sessions: [session], reportError: first })))
@@ -168,7 +168,7 @@ describe('workspace runtime ownership', () => {
   it.each(['agent_start', 'turn_start'])('keeps initial history while buffering a live %s', async (type) => {
     let finish!: (messages: TranscriptMessage[]) => void
     const read = vi.fn(() => new Promise<TranscriptMessage[]>((resolve) => { finish = resolve }))
-    const bridge = { sessions: { read } } as unknown as PrimeWorkApi
+    const bridge = { sessions: { read } } as unknown as PiRigApi
     act(() => root.render(createElement(Probe, { bridge, initialSession: session, sessions: [session] })))
     act(() => {
       latest.reconcileTranscriptForEvent(runtime.runtimeId, { type })

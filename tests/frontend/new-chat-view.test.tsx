@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import { DEFAULT_SETTINGS } from '../../src/lib/data'
-import type { AppMeta, PrimeModelCatalog, PrimeModelDescriptor, PrimeWorkApi, ProjectRecord, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
+import type { AppMeta, PrimeModelCatalog, PrimeModelDescriptor, PiRigApi, ProjectRecord, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -108,7 +108,7 @@ function installBridge(projects: ProjectRecord[], initialCatalog: SessionRecord[
     },
     git: { status: vi.fn(async () => ({ isRepo: false, files: [] })) },
   }
-  Object.defineProperty(window, 'prime', { configurable: true, value: bridge as unknown as PrimeWorkApi })
+  Object.defineProperty(window, 'pirig', { configurable: true, value: bridge as unknown as PiRigApi })
   return {
     bridge,
     /** Starts the runtime, whose session file the catalog then lists. */
@@ -131,7 +131,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
-  Object.defineProperty(window, 'prime', { configurable: true, value: undefined })
+  Object.defineProperty(window, 'pirig', { configurable: true, value: undefined })
   vi.restoreAllMocks()
 })
 

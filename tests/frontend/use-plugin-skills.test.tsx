@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 import { usePluginSkills } from '../../src/hooks/usePluginSkills'
-import type { HarnessId, PluginCatalog, PrimeWorkApi, SkillRecord } from '../../src/types/api'
+import type { HarnessId, PluginCatalog, PiRigApi, SkillRecord } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const skill: SkillRecord = { id: 'skill', name: 'Skill', kind: 'skill', location: 'project', enabled: true, description: '' }
@@ -11,7 +11,7 @@ it('retains the catalog during same-scope session changes and clears it for a ne
   const host = document.createElement('div'); document.body.append(host); const root = createRoot(host)
   const requests: Array<(catalog: PluginCatalog) => void> = []
   const list = vi.fn(() => new Promise<PluginCatalog>((resolve) => requests.push(resolve)))
-  const bridge = { plugins: { list } } as unknown as PrimeWorkApi
+  const bridge = { plugins: { list } } as unknown as PiRigApi
   const reportError = vi.fn()
   let current!: ReturnType<typeof usePluginSkills>
   function Probe({ generation, harness = 'omp', scope = '/project' }: { generation: number; harness?: HarnessId; scope?: string }) {

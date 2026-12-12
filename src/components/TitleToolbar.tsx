@@ -27,7 +27,7 @@ const windowsMenus: ReadonlyArray<{ name: ApplicationMenuName; label: MessageKey
 
 function openApplicationMenu(menu: ApplicationMenuName, event: MouseEvent<HTMLButtonElement>): void {
   const rect = event.currentTarget.getBoundingClientRect()
-  void window.prime?.app.popupMenu?.(menu, rect.left, rect.bottom).catch(() => undefined)
+  void window.pirig?.app.popupMenu?.(menu, rect.left, rect.bottom).catch(() => undefined)
 }
 
 interface TitleToolbarProps {

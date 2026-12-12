@@ -224,7 +224,7 @@ export function FilesPanel({
     setSkipped(0)
     setTruncated(false)
     setVisibleLimit(1_000)
-    const bridge = window.prime
+    const bridge = window.pirig
     if (!project || !bridge) return
     setLoading(true)
     try {
@@ -279,7 +279,7 @@ export function FilesPanel({
       else next.delete(id)
       return next
     })
-    const bridge = window.prime
+    const bridge = window.pirig
     if (!opening || node.children.length > 0 || recursiveListing.current || loadedDirectories.current.has(id) || loadingDirectories.current.has(id) || !bridge || !project) return
     const token = loadToken.current
     loadingDirectories.current.add(id)

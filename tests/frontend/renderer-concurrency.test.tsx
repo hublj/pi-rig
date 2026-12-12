@@ -13,7 +13,7 @@ import { useExtensionUi } from '../../src/hooks/useExtensionUi'
 import { usePluginSkills } from '../../src/hooks/usePluginSkills'
 import { useWorkspaceRuntime } from '../../src/hooks/useWorkspaceRuntime'
 import { DEFAULT_SETTINGS } from '../../src/lib/data'
-import type { AppSettings, PluginCatalog, PrimeWorkApi, ProjectRecord, RuntimeInfo, SessionRecord, SkillRecord, TranscriptMessage } from '../../src/types/api'
+import type { AppSettings, PluginCatalog, PiRigApi, ProjectRecord, RuntimeInfo, SessionRecord, SkillRecord, TranscriptMessage } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -80,7 +80,7 @@ describe('settings queue reconciliation', () => {
       .mockImplementationOnce(() => second.promise)
     const bridge = {
       settings: { get: async () => DEFAULT_SETTINGS, update },
-    } as unknown as PrimeWorkApi
+    } as unknown as PiRigApi
     const external = vi.fn(async () => ({ settings: { ...DEFAULT_SETTINGS, sidebarOpen: false, terminalOpen: true, activeHarness: 'pi' as const } }))
     const reportError = vi.fn()
     let state!: ReturnType<typeof useAppSettings>
@@ -114,7 +114,7 @@ describe('settings queue reconciliation', () => {
     const persisted = deferred<AppSettings>()
     const bridge = {
       settings: { get: () => persisted.promise },
-    } as unknown as PrimeWorkApi
+    } as unknown as PiRigApi
     const reportError = vi.fn()
     let state!: ReturnType<typeof useAppSettings>
     function SettingsProbe() {
@@ -138,7 +138,7 @@ describe('settings queue reconciliation', () => {
     let persisted = DEFAULT_SETTINGS
     const bridge = {
       settings: { get: async () => persisted, update },
-    } as unknown as PrimeWorkApi
+    } as unknown as PiRigApi
     const errors: unknown[] = []
     const reportError = (error: unknown) => { errors.push(error) }
     let state!: ReturnType<typeof useAppSettings>
@@ -169,7 +169,7 @@ describe('settings queue reconciliation', () => {
     const save = deferred<AppSettings>()
     const bridge = {
       settings: { get: async () => DEFAULT_SETTINGS, update: () => save.promise },
-    } as unknown as PrimeWorkApi
+    } as unknown as PiRigApi
     const reportError = vi.fn()
     let state!: ReturnType<typeof useAppSettings>
     function SettingsProbe() {
@@ -194,7 +194,7 @@ describe('settings queue reconciliation', () => {
     const update = vi.fn(async (patch: Partial<AppSettings>) => ({ ...DEFAULT_SETTINGS, ...patch }))
     const bridge = {
       settings: { get: async () => DEFAULT_SETTINGS, update },
-    } as unknown as PrimeWorkApi
+    } as unknown as PiRigApi
     const reportError = vi.fn()
     let state!: ReturnType<typeof useAppSettings>
     function SettingsProbe() {
@@ -222,7 +222,7 @@ describe('transcript read ownership', () => {
     const read = vi.fn()
       .mockResolvedValueOnce([message('loaded')])
       .mockImplementationOnce(() => staleRead.promise)
-    const bridge = { sessions: { read } } as unknown as PrimeWorkApi
+    const bridge = { sessions: { read } } as unknown as PiRigApi
     let state!: ReturnType<typeof useWorkspaceRuntime>
     function WorkspaceProbe() {
       state = useWorkspaceRuntime({
@@ -259,7 +259,7 @@ describe('transcript read ownership', () => {
       .mockResolvedValueOnce([prompt])
       // Session files record no compaction trigger.
       .mockResolvedValueOnce([prompt, { id: 'compact-1', role: 'system', parts: [{ type: 'compaction', status: 'done', ...result }] }])
-    const bridge = { sessions: { read } } as unknown as PrimeWorkApi
+    const bridge = { sessions: { read } } as unknown as PiRigApi
     const reportError = vi.fn()
     let state!: ReturnType<typeof useWorkspaceRuntime>
     function WorkspaceProbe() {
@@ -292,7 +292,7 @@ describe('transcript read ownership', () => {
     const read = vi.fn()
       .mockResolvedValueOnce([message('loaded:')])
       .mockImplementationOnce(() => staleRead.promise)
-    const bridge = { sessions: { read } } as unknown as PrimeWorkApi
+    const bridge = { sessions: { read } } as unknown as PiRigApi
     const reportError = vi.fn()
     let state!: ReturnType<typeof useWorkspaceRuntime>
     function WorkspaceProbe() {
@@ -325,7 +325,7 @@ describe('transcript read ownership', () => {
 
   it('clears prompt admission on transport_error and runtime_exit so reconciliation recovers', async () => {
     const read = vi.fn().mockResolvedValue([message('loaded:')])
-    const bridge = { sessions: { read } } as unknown as PrimeWorkApi
+    const bridge = { sessions: { read } } as unknown as PiRigApi
     const reportError = vi.fn()
     let state!: ReturnType<typeof useWorkspaceRuntime>
     function WorkspaceProbe() {
@@ -353,7 +353,7 @@ describe('transcript read ownership', () => {
 
   it('starts an admitted load even when the session catalog record has diverged', async () => {
     const read = vi.fn().mockResolvedValue([message('loaded:')])
-    const bridge = { sessions: { read } } as unknown as PrimeWorkApi
+    const bridge = { sessions: { read } } as unknown as PiRigApi
     const reportError = vi.fn()
     const renamedRecord: SessionRecord = { ...session, id: 'two', filePath: '/sessions/two-renamed.jsonl', title: 'Two' }
     const activatedSession: SessionRecord = { ...session, id: 'two', filePath: '/sessions/two.jsonl', title: 'Two' }
@@ -380,7 +380,7 @@ describe('transcript read ownership', () => {
 
 describe('agent event frame queue', () => {
   function mountWorkspace(read: ReturnType<typeof vi.fn>) {
-    const bridge = { sessions: { read } } as unknown as PrimeWorkApi
+    const bridge = { sessions: { read } } as unknown as PiRigApi
     const reportError = vi.fn()
     let state!: ReturnType<typeof useWorkspaceRuntime>
     function WorkspaceProbe() {
@@ -474,7 +474,7 @@ describe('agent event git refresh timer', () => {
       const unsubscribe = vi.fn()
       const bridge = {
         agent: { onEvent: (callback: typeof handler) => { handler = callback; return unsubscribe } },
-      } as unknown as PrimeWorkApi
+      } as unknown as PiRigApi
       const refreshGit = vi.fn(async () => undefined)
       function AgentEventsProbe() {
         useAgentEvents({
@@ -538,7 +538,7 @@ describe('bootstrap critical path', () => {
         },
         app: { getMeta: async () => ({ version: '1', platform: 'darwin', arch: 'arm64', primeAvailable: true }) },
         schedules: { list: async () => [] },
-      } as unknown as PrimeWorkApi
+      } as unknown as PiRigApi
       const runtimeIdRef = { current: runtime.runtimeId as string | null }
       const runtimeSessionsRef = { current: new Map([[runtime.runtimeId, session.filePath]]) }
       const workspaceRef = { current: { generation: 0, project, session, cwd: project.path, sessionFile: session.filePath } }
@@ -627,7 +627,7 @@ describe('bootstrap critical path', () => {
       agent: { list: () => runtimes.promise },
       app: { getMeta: async () => ({ version: '1', platform: 'darwin', arch: 'arm64', primeAvailable: true }) },
       schedules: { list: async () => [] },
-    } as unknown as PrimeWorkApi
+    } as unknown as PiRigApi
     const workspaceRef = { current: { generation: 0 } as { generation: number; project?: ProjectRecord; session?: SessionRecord; cwd?: string; sessionFile?: string } }
     const activated: Array<{ project?: ProjectRecord; session?: SessionRecord }> = []
     const attached: RuntimeInfo[] = []
@@ -670,7 +670,7 @@ describe('bootstrap critical path', () => {
       agent: { list: () => runtimes.promise },
       app: { getMeta: async () => ({ version: '1', platform: 'darwin', arch: 'arm64', primeAvailable: true }) },
       schedules: { list: async () => [] },
-    } as unknown as PrimeWorkApi
+    } as unknown as PiRigApi
     const runtimeSessionsRef = { current: new Map<string, string>() }
     const workspaceRef = { current: { generation: 0 } }
     const setProjects = vi.fn()
@@ -704,7 +704,7 @@ describe('bootstrap critical path', () => {
 
 describe('extension UI runtime ownership', () => {
   it('retains a background request and surfaces it when that runtime activates', async () => {
-    const bridge = { agent: { command: vi.fn().mockResolvedValue({}) } } as unknown as PrimeWorkApi
+    const bridge = { agent: { command: vi.fn().mockResolvedValue({}) } } as unknown as PiRigApi
     const runtimeIdRef = { current: 'active' as string | null }
     const runtimeSessionsRef = { current: new Map<string, string>() }
     const setSessions = vi.fn()
@@ -732,7 +732,7 @@ describe('extension UI runtime ownership', () => {
 
   it('groups ask_user question requests and responds to every pending question', async () => {
     const command = vi.fn().mockResolvedValue({})
-    const bridge = { agent: { command } } as unknown as PrimeWorkApi
+    const bridge = { agent: { command } } as unknown as PiRigApi
     const runtimeSessionsRef = { current: new Map<string, string>() }
     const setSessions = vi.fn()
     const setRuntime = vi.fn()
@@ -775,7 +775,7 @@ describe('extension UI runtime ownership', () => {
   it('stops the agent when an ask_user questionnaire is dismissed', async () => {
     const command = vi.fn().mockResolvedValue({})
     const stop = vi.fn().mockResolvedValue(true)
-    const bridge = { agent: { command, stop } } as unknown as PrimeWorkApi
+    const bridge = { agent: { command, stop } } as unknown as PiRigApi
     const runtimeSessionsRef = { current: new Map<string, string>() }
     const setSessions = vi.fn()
     const setRuntime = vi.fn()
@@ -805,7 +805,7 @@ describe('extension UI runtime ownership', () => {
     try {
       const command = vi.fn().mockResolvedValue({})
       const stop = vi.fn().mockResolvedValue(true)
-      const bridge = { agent: { command, stop } } as unknown as PrimeWorkApi
+      const bridge = { agent: { command, stop } } as unknown as PiRigApi
       const runtimeSessionsRef = { current: new Map<string, string>() }
       const setSessions = vi.fn()
       const setRuntime = vi.fn()
@@ -843,7 +843,7 @@ describe('extension UI runtime ownership', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     try {
       const command = vi.fn().mockResolvedValue({})
-      const bridge = { agent: { command } } as unknown as PrimeWorkApi
+      const bridge = { agent: { command } } as unknown as PiRigApi
       let state!: ReturnType<typeof useExtensionUi>
       function ExtensionProbe({ timeout }: { timeout: number }) {
         state = useExtensionUi({ bridge, activeRuntimeId: 'runtime', askUserTimeoutMs: timeout, runtimeSessionsRef: { current: new Map() }, setSessions: vi.fn(), setRuntime: vi.fn(), reportError: vi.fn() })
@@ -870,7 +870,7 @@ describe('extension UI runtime ownership', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     try {
       const command = vi.fn().mockResolvedValue({})
-      const bridge = { agent: { command } } as unknown as PrimeWorkApi
+      const bridge = { agent: { command } } as unknown as PiRigApi
       let state!: ReturnType<typeof useExtensionUi>
       function ExtensionProbe({ activeRuntimeId }: { activeRuntimeId: string }) {
         state = useExtensionUi({ bridge, activeRuntimeId, askUserTimeoutMs: 0, runtimeSessionsRef: { current: new Map() }, setSessions: vi.fn(), setRuntime: vi.fn(), reportError: vi.fn() })
@@ -895,7 +895,7 @@ describe('extension UI runtime ownership', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     try {
       const command = vi.fn().mockResolvedValue({})
-      const bridge = { agent: { command } } as unknown as PrimeWorkApi
+      const bridge = { agent: { command } } as unknown as PiRigApi
       const runtimeSessionsRef = { current: new Map<string, string>() }
       let state!: ReturnType<typeof useExtensionUi>
       function ExtensionProbe({ activeRuntimeId }: { activeRuntimeId: string }) {
@@ -933,7 +933,7 @@ describe('extension UI runtime ownership', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     try {
       const command = vi.fn().mockResolvedValue({})
-      const bridge = { agent: { command } } as unknown as PrimeWorkApi
+      const bridge = { agent: { command } } as unknown as PiRigApi
       const runtimeSessionsRef = { current: new Map<string, string>() }
       let state!: ReturnType<typeof useExtensionUi>
       function ExtensionProbe({ activeRuntimeId }: { activeRuntimeId: string }) {
@@ -976,7 +976,7 @@ describe('extension UI runtime ownership', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     try {
       const command = vi.fn().mockResolvedValue({})
-      const bridge = { agent: { command } } as unknown as PrimeWorkApi
+      const bridge = { agent: { command } } as unknown as PiRigApi
       const runtimeSessionsRef = { current: new Map<string, string>() }
       let state!: ReturnType<typeof useExtensionUi>
       function ExtensionProbe({ activeRuntimeId }: { activeRuntimeId: string }) {
@@ -1023,7 +1023,7 @@ describe('extension UI runtime ownership', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     try {
       const command = vi.fn().mockResolvedValue({})
-      const bridge = { agent: { command } } as unknown as PrimeWorkApi
+      const bridge = { agent: { command } } as unknown as PiRigApi
       const runtimeSessionsRef = { current: new Map<string, string>() }
       let state!: ReturnType<typeof useExtensionUi>
       function ExtensionProbe() {
@@ -1060,7 +1060,7 @@ describe('extension UI runtime ownership', () => {
 
   it('closes a questionnaire the harness cancels and turns away its late questions', async () => {
     const command = vi.fn().mockResolvedValue({})
-    const bridge = { agent: { command } } as unknown as PrimeWorkApi
+    const bridge = { agent: { command } } as unknown as PiRigApi
     const runtimeSessionsRef = { current: new Map<string, string>([['runtime', session.filePath]]) }
     let state!: ReturnType<typeof useExtensionUi>
     function ExtensionProbe() {
@@ -1098,7 +1098,7 @@ describe('extension UI runtime ownership', () => {
 
   it('closes a confirm or editor dialog the harness cancels', async () => {
     const command = vi.fn().mockResolvedValue({})
-    const bridge = { agent: { command } } as unknown as PrimeWorkApi
+    const bridge = { agent: { command } } as unknown as PiRigApi
     const runtimeSessionsRef = { current: new Map<string, string>([['runtime', session.filePath]]) }
     let state!: ReturnType<typeof useExtensionUi>
     function ExtensionProbe() {
@@ -1126,7 +1126,7 @@ describe('extension UI runtime ownership', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     try {
       const command = vi.fn().mockResolvedValue({})
-      const bridge = { agent: { command } } as unknown as PrimeWorkApi
+      const bridge = { agent: { command } } as unknown as PiRigApi
       const runtimeSessionsRef = { current: new Map<string, string>() }
       let state!: ReturnType<typeof useExtensionUi>
       function ExtensionProbe({ activeRuntimeId }: { activeRuntimeId: string }) {
@@ -1158,7 +1158,7 @@ describe('extension UI runtime ownership', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     try {
       const command = vi.fn().mockResolvedValue({})
-      const bridge = { agent: { command } } as unknown as PrimeWorkApi
+      const bridge = { agent: { command } } as unknown as PiRigApi
       const runtimeSessionsRef = { current: new Map<string, string>() }
       let state!: ReturnType<typeof useExtensionUi>
       function ExtensionProbe({ activeRuntimeId }: { activeRuntimeId: string }) {
@@ -1194,7 +1194,7 @@ describe('plugin request ownership', () => {
     const requests = Array.from({ length: 4 }, () => deferred<PluginCatalog>())
     const list = vi.fn()
     for (const request of requests) list.mockImplementationOnce(() => request.promise)
-    const bridge = { plugins: { list } } as unknown as PrimeWorkApi
+    const bridge = { plugins: { list } } as unknown as PiRigApi
     const reportError = vi.fn()
     const skill = (id: string): SkillRecord => ({ id, name: id, description: id, kind: 'skill', location: 'project', enabled: true })
     let state!: ReturnType<typeof usePluginSkills>
@@ -1226,7 +1226,7 @@ describe('plugin request ownership', () => {
 
 it('cancels recognized malformed dialogs instead of leaving the harness waiting', async () => {
   const command = vi.fn().mockResolvedValue({})
-  const bridge = { agent: { command } } as unknown as PrimeWorkApi
+  const bridge = { agent: { command } } as unknown as PiRigApi
   let state!: ReturnType<typeof useExtensionUi>
   function ExtensionProbe() {
     state = useExtensionUi({ bridge, activeRuntimeId: 'runtime', runtimeSessionsRef: { current: new Map() }, setSessions: vi.fn(), setRuntime: vi.fn(), reportError: vi.fn() })
@@ -1249,7 +1249,7 @@ it('sends questionnaire answers concurrently and releases only failed response i
     if (payload.type === 'extension_ui_response' && !('cancelled' in payload)) return payload.id === 'q1' ? first.promise : second.promise
     return Promise.resolve({})
   })
-  const bridge = { agent: { command } } as unknown as PrimeWorkApi
+  const bridge = { agent: { command } } as unknown as PiRigApi
   const reportError = vi.fn()
   const runtimeSessionsRef = { current: new Map<string, string>() }
   let state!: ReturnType<typeof useExtensionUi>
@@ -1273,7 +1273,7 @@ it('sends questionnaire answers concurrently and releases only failed response i
 it('returns false for rolled-back persistence and true only for a saved settings update', async () => {
   const failure = new Error('disk unavailable')
   const update = vi.fn().mockRejectedValueOnce(failure).mockResolvedValueOnce({ ...DEFAULT_SETTINGS, browserHome: 'https://saved.example/' })
-  const bridge = { settings: { get: async () => DEFAULT_SETTINGS, update } } as unknown as PrimeWorkApi
+  const bridge = { settings: { get: async () => DEFAULT_SETTINGS, update } } as unknown as PiRigApi
   const reportError = vi.fn()
   let state!: ReturnType<typeof useAppSettings>
   function SettingsProbe() { state = useAppSettings({ bridge, reportError }); return null }
@@ -1287,7 +1287,7 @@ it('returns false for rolled-back persistence and true only for a saved settings
 
 it.each([false, true])('restores only unanswered questionnaire members with authoritative settled indexes (late=%s)', async (late) => {
   const command = vi.fn().mockResolvedValue({})
-  const bridge = { agent: { command } } as unknown as PrimeWorkApi
+  const bridge = { agent: { command } } as unknown as PiRigApi
   const runtimeSessionsRef = { current: new Map<string, string>() }
   const setSessions = vi.fn(), setRuntime = vi.fn(), reportError = vi.fn()
   let state!: ReturnType<typeof useExtensionUi>
@@ -1314,7 +1314,7 @@ it.each([false, true])('restores only unanswered questionnaire members with auth
 
 it('does not infer completion from a partial snapshot and completes only after the later live member arrives', async () => {
   const command = vi.fn().mockResolvedValue({})
-  const bridge = { agent: { command } } as unknown as PrimeWorkApi
+  const bridge = { agent: { command } } as unknown as PiRigApi
   const runtimeSessionsRef = { current: new Map<string, string>() }
   const setSessions = vi.fn(), setRuntime = vi.fn(), reportError = vi.fn()
   let state!: ReturnType<typeof useExtensionUi>
@@ -1329,7 +1329,7 @@ it('does not infer completion from a partial snapshot and completes only after t
 
 it('rehydrates ordinary dialogs idempotently and retires an authoritative empty snapshot without another response', async () => {
   const command = vi.fn().mockResolvedValue({})
-  const bridge = { agent: { command } } as unknown as PrimeWorkApi
+  const bridge = { agent: { command } } as unknown as PiRigApi
   const runtimeSessionsRef = { current: new Map<string, string>() }
   const setSessions = vi.fn(), setRuntime = vi.fn(), reportError = vi.fn()
   let state!: ReturnType<typeof useExtensionUi>
@@ -1351,7 +1351,7 @@ it('keeps the agent subscription and scheduled Git refresh while page visibility
     let deliver!: (payload: { runtimeId: string; event: Record<string, unknown> }) => void
     const subscribe = vi.fn((listener: typeof deliver) => { deliver = listener; return vi.fn() })
     const refreshGit = vi.fn(async () => undefined)
-    const options = { bridge: { agent: { onEvent: subscribe } } as unknown as PrimeWorkApi,
+    const options = { bridge: { agent: { onEvent: subscribe } } as unknown as PiRigApi,
       runtimeIdRef: { current: 'runtime' }, runtimeSessionsRef: { current: new Map([['runtime', session.filePath]]) },
       workspaceRef: { current: { generation: 0, sessionFile: session.filePath } },
       setSessions: vi.fn(), setRuntime: vi.fn(), dropPendingSteers: vi.fn(), detachRuntime: vi.fn(), queueAgentEvent: vi.fn(), reconcileTranscriptForEvent: vi.fn(),

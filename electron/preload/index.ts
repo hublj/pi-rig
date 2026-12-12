@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AgentBrowserActivityEvent, AgentBrowserPointerEvent, AgentBrowserState, AppUpdateState, PrimeEventEnvelope, PrimeWorkApi, ProviderAuthEvent, ScheduleChangeEvent, SessionChangeEvent, TerminalDataEvent, TerminalExitEvent } from '../../src/types/api'
+import type { AgentBrowserActivityEvent, AgentBrowserPointerEvent, AgentBrowserState, AppUpdateState, PrimeEventEnvelope, PiRigApi, ProviderAuthEvent, ScheduleChangeEvent, SessionChangeEvent, TerminalDataEvent, TerminalExitEvent } from '../../src/types/api'
 
 function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
   if (typeof callback !== 'function') throw new TypeError('callback must be a function')
@@ -27,7 +27,7 @@ function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
   })
 }
 
-const api: PrimeWorkApi = {
+const api: PiRigApi = {
   app: {
     getMeta: () => invoke('app:get-meta'),
     refreshHarnesses: () => invoke('app:refresh-harnesses'),
@@ -162,4 +162,4 @@ const api: PrimeWorkApi = {
 }
 
 for (const domain of Object.values(api)) Object.freeze(domain)
-contextBridge.exposeInMainWorld('prime', Object.freeze(api))
+contextBridge.exposeInMainWorld('pirig', Object.freeze(api))

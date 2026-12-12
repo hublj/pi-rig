@@ -75,7 +75,7 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
   }, [git.files, scope, selectedPath])
 
   useEffect(() => {
-    if (!cwd || !activeSelectedPath || !window.prime) {
+    if (!cwd || !activeSelectedPath || !window.pirig) {
       setDiff(activeSelectedPath ? `diff --git a/${activeSelectedPath} b/${activeSelectedPath}
 --- a/${activeSelectedPath}
 +++ b/${activeSelectedPath}
@@ -91,21 +91,21 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
     const selection = JSON.stringify([cwd, activeSelectedPath, scope])
     if (diffSelectionRef.current !== selection) setLoading(true)
     diffSelectionRef.current = selection
-    window.prime.git.diff(cwd, activeSelectedPath, scope === 'staged').then((value) => { if (!cancelled) setDiff(value.text) }).catch(() => { if (!cancelled) setDiff(t('inspector.changes.loadFailed')) }).finally(() => { if (!cancelled) setLoading(false) })
+    window.pirig.git.diff(cwd, activeSelectedPath, scope === 'staged').then((value) => { if (!cancelled) setDiff(value.text) }).catch(() => { if (!cancelled) setDiff(t('inspector.changes.loadFailed')) }).finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [cwd, activeSelectedPath, scope, git])
 
   const mutate = async (kind: 'stage' | 'unstage' | 'restore', paths: string[]): Promise<boolean> => {
-    if (readOnly || mutationPendingRef.current || !cwd || !window.prime) return false
+    if (readOnly || mutationPendingRef.current || !cwd || !window.pirig) return false
     mutationPendingRef.current = true
     setMutating(true)
     setActionError('')
     try {
       const ok = kind === 'stage'
-        ? await window.prime.git.stage(cwd, paths)
+        ? await window.pirig.git.stage(cwd, paths)
         : kind === 'unstage'
-          ? await window.prime.git.unstage(cwd, paths)
-          : await window.prime.git.restore(cwd, paths)
+          ? await window.pirig.git.unstage(cwd, paths)
+          : await window.pirig.git.restore(cwd, paths)
       if (!ok) throw new Error(t(MUTATE_ERROR_KEYS[kind], { count: paths.length }))
       await onRefreshGit()
       return true
@@ -124,12 +124,12 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
   }
 
   const commit = async () => {
-    if (readOnly || mutationPendingRef.current || !cwd || !commitMessage.trim() || !window.prime) return
+    if (readOnly || mutationPendingRef.current || !cwd || !commitMessage.trim() || !window.pirig) return
     mutationPendingRef.current = true
     setMutating(true)
     setActionError('')
     try {
-      const result = await window.prime.git.commit(cwd, commitMessage.trim())
+      const result = await window.pirig.git.commit(cwd, commitMessage.trim())
       if (!result.ok) throw new Error(result.output || t('inspector.changes.commitFailed'))
       setCommitOpen(false); setCommitMessage(''); await onRefreshGit()
     } catch (error) { setActionError(errorMessage(error)) } finally {
@@ -139,12 +139,12 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
   }
 
   const runRemote = async (kind: 'fetch' | 'pull' | 'push') => {
-    if (readOnly || remoteBusy || !cwd || !window.prime) return
+    if (readOnly || remoteBusy || !cwd || !window.pirig) return
     setRemoteBusy(kind)
     setRemoteResult(null)
     setActionError('')
     try {
-      const result: ProcessOutcome = kind === 'fetch' ? await window.prime.git.fetch(cwd) : kind === 'pull' ? await window.prime.git.pull(cwd) : await window.prime.git.push(cwd)
+      const result: ProcessOutcome = kind === 'fetch' ? await window.pirig.git.fetch(cwd) : kind === 'pull' ? await window.pirig.git.pull(cwd) : await window.pirig.git.push(cwd)
       setRemoteResult({ ok: result.ok, text: result.output })
       await onRefreshGit()
     } catch (error) {
@@ -155,21 +155,21 @@ export function ChangesPanel({ cwd, git, readOnly = false, onGrantProject, onRef
   }
 
   const openHistory = async () => {
-    if (!cwd || !window.prime) return
+    if (!cwd || !window.pirig) return
     setHistoryOpen(true)
     setHistoryLoading(true)
     setHistoryError('')
     setSelectedHash(null)
     setCommitDiff('')
-    try { setCommits((await window.prime.git.log(cwd)).commits) }
+    try { setCommits((await window.pirig.git.log(cwd)).commits) }
     catch (error) { setHistoryError(errorMessage(error)) } finally { setHistoryLoading(false) }
   }
 
   const selectCommit = async (hash: string) => {
-    if (!cwd || !window.prime) return
+    if (!cwd || !window.pirig) return
     setSelectedHash(hash)
     setCommitDiff(t('inspector.changes.history.loading'))
-    try { setCommitDiff((await window.prime.git.showCommit(cwd, hash)).text) }
+    try { setCommitDiff((await window.pirig.git.showCommit(cwd, hash)).text) }
     catch (error) { setCommitDiff(errorMessage(error)) }
   }
 

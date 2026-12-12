@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorMessage } from '@/lib/errors'
-import type { AutomationScheduleRecord, HarnessId, PrimeWorkApi } from '@/types/api'
+import type { AutomationScheduleRecord, HarnessId, PiRigApi } from '@/types/api'
 import { useStableCallback } from './useStableCallback'
 
 interface AutomationsOptions {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   harness: HarnessId
   initialSchedules?: AutomationScheduleRecord[]
   reportError(error: unknown): void

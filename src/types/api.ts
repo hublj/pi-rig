@@ -95,7 +95,7 @@ export interface TerminalActiveContext { label: string; content: string; truncat
 
 
 
-export interface PrimeWorkApi {
+export interface PiRigApi {
   app: { getMeta(): Promise<AppMeta>; refreshHarnesses(): Promise<{ meta: AppMeta; settings: AppSettings }>; openExternal(url: string): Promise<boolean>; revealPath(path: string): Promise<boolean>; openLogFolder(): Promise<boolean>; popupMenu(menu: ApplicationMenuName, x: number, y: number): Promise<boolean>; setTitleBarTheme(theme: Exclude<ThemeMode, 'system'>): Promise<boolean>; onOpenSettings(callback: () => void): () => void; onHarnessesChanged(callback: () => void): () => void }
   updates: {
     getState(): Promise<AppUpdateState>
@@ -202,7 +202,7 @@ export interface PrimeWorkApi {
   }
 }
 
-declare global { interface Window { prime?: PrimeWorkApi } }
+declare global { interface Window { pirig?: PiRigApi } }
 
 export * from './api/harness'
 

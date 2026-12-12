@@ -774,7 +774,7 @@ test.describe('PiRig desktop smoke', () => {
     })
     expect(updateMenu.found).toBe(true)
     expect(updateMenu.parentId).toBe(updateMenu.platform === 'darwin' ? undefined : 'help')
-    await expect(page.evaluate(() => window.prime!.updates.getState())).resolves.toMatchObject({ phase: 'unsupported' })
+    await expect(page.evaluate(() => window.pirig!.updates.getState())).resolves.toMatchObject({ phase: 'unsupported' })
     await expect.poll(() => app!.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().every((window) => !window.isVisible()))).toBe(true)
     await expect(page.getByRole('button', { name: 'PiRig — switch harness' })).toBeVisible()
     await expect(page.locator('.sidebar__brand small')).toHaveText('Work')
@@ -806,12 +806,12 @@ test.describe('PiRig desktop smoke', () => {
     await language.selectOption('ja')
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
     await expect(page.getByRole('heading', { name: '外観', exact: true })).toBeVisible()
-    await expect.poll(() => page.evaluate(async () => (await window.prime!.settings.get()).locale)).toBe('ja')
+    await expect.poll(() => page.evaluate(async () => (await window.pirig!.settings.get()).locale)).toBe('ja')
     await expect(language.locator('option[value="en"]')).toHaveText('English')
     await expect(language.locator('option[value="ja"]')).toHaveText('日本語')
     await language.selectOption('en')
     await expect(page.getByRole('heading', { name: 'Appearance', exact: true })).toBeVisible()
-    await expect.poll(() => page.evaluate(async () => (await window.prime!.settings.get()).locale)).toBe('en')
+    await expect.poll(() => page.evaluate(async () => (await window.pirig!.settings.get()).locale)).toBe('en')
   })
 
   test('opens General settings when the main process requests Settings', async () => {
@@ -1082,7 +1082,7 @@ test.describe('PiRig desktop smoke', () => {
     await expect(page.getByText('OMP is ready', { exact: true })).toBeVisible()
     await expect(page.getByText('Pi is ready', { exact: true })).toBeVisible()
 
-    const result = await page.evaluate(() => window.prime!.app.refreshHarnesses())
+    const result = await page.evaluate(() => window.pirig!.app.refreshHarnesses())
     expect(result.meta.harnesses.omp.path).toBeTruthy()
     expect(result.meta.harnesses.pi.path).toBeTruthy()
 
@@ -1289,12 +1289,12 @@ test.describe('PiRig desktop smoke', () => {
   })
 
   test('enforces the live preload and IPC frame boundaries', async () => {
-    const initialMeta = await page.evaluate(() => window.prime!.app.getMeta())
+    const initialMeta = await page.evaluate(() => window.pirig!.app.getMeta())
     expect(initialMeta.version).toBeTruthy()
 
     await page.evaluate(() => { window.location.hash = 'cfr-11-safe-fragment' })
     await expect(page).toHaveURL(/#cfr-11-safe-fragment$/)
-    const fragmentMeta = await page.evaluate(() => window.prime!.app.getMeta())
+    const fragmentMeta = await page.evaluate(() => window.pirig!.app.getMeta())
     expect(fragmentMeta).toEqual(initialMeta)
 
     await page.evaluate(() => {
@@ -1317,7 +1317,7 @@ test.describe('PiRig desktop smoke', () => {
     }, deniedUrl)
     await expect(page).toHaveURL(/^data:text\/html,/)
     const deniedAccess = await page.evaluate(async () => {
-      const prime = (window as Window & { prime?: typeof window.prime }).prime
+      const prime = (window as Window & { prime?: typeof window.pirig }).prime
       if (!prime) return { bridge: 'undefined', result: 'unavailable' }
       try {
         await prime.app.getMeta()
@@ -1823,7 +1823,7 @@ test.describe('PiRig desktop smoke', () => {
   })
 
   test('round-trips a grouped Prime ask_user questionnaire', async () => {
-    await page.evaluate(() => window.prime!.settings.update({ askUserEnabled: true }))
+    await page.evaluate(() => window.pirig!.settings.update({ askUserEnabled: true }))
     const composer = page.getByRole('combobox', { name: 'Message Prime' })
     await composer.fill('Ask me two questions')
     await composer.press('Enter')
@@ -1887,7 +1887,7 @@ test.describe('PiRig desktop smoke', () => {
   })
 
   test('injects ask_user into OMP and answers its grouped questionnaire in the app', async () => {
-    await page.evaluate(() => window.prime!.settings.update({ askUserEnabled: true }))
+    await page.evaluate(() => window.pirig!.settings.update({ askUserEnabled: true }))
     await page.getByRole('button', { name: 'PiRig — switch harness' }).click()
     await page.getByRole('menuitemradio', { name: /OMP Rig/ }).click()
     await page.locator('.session-row__title').filter({ hasText: 'OMP hermetic fixture' }).click()
@@ -1921,7 +1921,7 @@ test.describe('PiRig desktop smoke', () => {
   })
 
   test('injects ask_user into Pi and answers its grouped questionnaire in the app', async () => {
-    await page.evaluate(() => window.prime!.settings.update({ askUserEnabled: true }))
+    await page.evaluate(() => window.pirig!.settings.update({ askUserEnabled: true }))
     await page.getByRole('button', { name: 'PiRig — switch harness' }).click()
     await page.getByRole('menuitemradio', { name: /Pi Rig/ }).click()
     await page.locator('.session-row__title').filter({ hasText: 'Pi hermetic fixture' }).click()
@@ -1976,7 +1976,7 @@ test.describe('PiRig desktop smoke', () => {
     await expect(page.locator('.toast')).toContainText(/shell is not executable/i)
     await expect(shell).toHaveValue(rejectedDraft)
     await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
-    await expect.poll(() => page.evaluate(() => window.prime!.settings.get().then((settings) => settings.terminalShell))).toBe('/bin/zsh')
+    await expect.poll(() => page.evaluate(() => window.pirig!.settings.get().then((settings) => settings.terminalShell))).toBe('/bin/zsh')
 
     await page.getByRole('button', { name: 'General', exact: true }).click()
     await page.getByRole('button', { name: 'Terminal', exact: true }).first().click()
@@ -1993,7 +1993,7 @@ test.describe('PiRig desktop smoke', () => {
     await expect(sidebarScrim).toBeVisible()
     await sidebarScrim.click({ position: { x: 400, y: 300 } })
     await expect(page.locator('.sidebar')).toHaveCount(0)
-    await expect.poll(() => page.evaluate(async () => (await window.prime!.settings.get()).sidebarOpen)).toBe(false)
+    await expect.poll(() => page.evaluate(async () => (await window.pirig!.settings.get()).sidebarOpen)).toBe(false)
     // Panel reconciliation may restore a confirmed inspector preference after
     // the sidebar closes. Normalize either valid state before testing the toggle.
     await page.waitForTimeout(250)
@@ -2054,20 +2054,20 @@ test.describe('PiRig desktop smoke', () => {
     await expect(page.locator('.sidebar')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Show sidebar/ })).toBeVisible()
     await expect(page.locator('.workbench')).not.toHaveAttribute('inert')
-    await expect.poll(() => page.evaluate(async () => (await window.prime!.settings.get()).sidebarOpen)).toBe(false)
+    await expect.poll(() => page.evaluate(async () => (await window.pirig!.settings.get()).sidebarOpen)).toBe(false)
 
     await page.getByRole('button', { name: /Show sidebar/ }).click()
     await expect(page.locator('.sidebar')).toBeVisible()
     await page.locator('.sidebar').getByRole('button', { name: /Hide sidebar/ }).click()
     await expect(page.locator('.sidebar')).toHaveCount(0)
-    await expect.poll(() => page.evaluate(async () => (await window.prime!.settings.get()).sidebarOpen)).toBe(false)
+    await expect.poll(() => page.evaluate(async () => (await window.pirig!.settings.get()).sidebarOpen)).toBe(false)
 
     await page.setViewportSize({ width: 721, height: 700 })
     await page.getByRole('button', { name: /Show sidebar/ }).click()
     await expect(page.locator('.sidebar')).toBeVisible()
     await page.setViewportSize({ width: 720, height: 700 })
     await expect(page.locator('.sidebar')).toHaveCount(0)
-    await expect.poll(() => page.evaluate(async () => (await window.prime!.settings.get()).sidebarOpen)).toBe(false)
+    await expect.poll(() => page.evaluate(async () => (await window.pirig!.settings.get()).sidebarOpen)).toBe(false)
 
     const inspectorToggle = page.getByRole('button', { name: 'Toggle inspector' })
     await inspectorToggle.click()
@@ -2075,14 +2075,14 @@ test.describe('PiRig desktop smoke', () => {
     await expect(page.locator('.title-toolbar')).not.toHaveAttribute('inert')
     await inspectorToggle.click()
     await expect(page.locator('.inspector')).toHaveCount(0)
-    await expect.poll(() => page.evaluate(async () => (await window.prime!.settings.get()).inspectorOpen)).toBe(false)
+    await expect.poll(() => page.evaluate(async () => (await window.pirig!.settings.get()).inspectorOpen)).toBe(false)
 
     await page.setViewportSize({ width: 721, height: 700 })
     await inspectorToggle.click()
     await expect(page.locator('.inspector')).toBeVisible()
     await page.setViewportSize({ width: 720, height: 700 })
     await expect(page.locator('.inspector')).toHaveCount(0)
-    await expect.poll(() => page.evaluate(async () => (await window.prime!.settings.get()).inspectorOpen)).toBe(false)
+    await expect.poll(() => page.evaluate(async () => (await window.pirig!.settings.get()).inspectorOpen)).toBe(false)
   })
 
   test('restores the Preview URL after switching inspector tabs and full-page views', async () => {
@@ -2114,7 +2114,7 @@ test.describe('PiRig desktop smoke', () => {
     await expect(guest).toHaveCount(1)
     await expect.poll(() => guest.evaluate(async (node) => {
       const webview = node as HTMLElement & { executeJavaScript(script: string): Promise<unknown> }
-      return webview.executeJavaScript('typeof window.prime')
+      return webview.executeJavaScript('typeof window.pirig')
     })).toBe('undefined')
     await page.waitForTimeout(2_500)
     expect(actionableErrors.filter((error) => /ERR_ABORTED|GUEST_VIEW_MANAGER_CALL/i.test(error))).toEqual([])
@@ -2152,7 +2152,7 @@ test.describe('PiRig desktop smoke', () => {
     await popupToggle.focus()
     await popupToggle.press('Space')
     await expect(popupToggle).not.toBeChecked()
-    await expect.poll(() => page.evaluate(async () => (await window.prime!.settings.get()).showFileChangesPopup)).toBe(false)
+    await expect.poll(() => page.evaluate(async () => (await window.pirig!.settings.get()).showFileChangesPopup)).toBe(false)
     await page.locator('.session-row-wrap').filter({ hasText: 'Hermetic desktop fixture' }).locator('.session-row').click()
     await expect(page.locator('.changes-card')).toHaveCount(0)
 
@@ -2290,10 +2290,10 @@ test.describe('PiRig desktop smoke', () => {
 
   test('opens independent terminal tabs inside the conversation column', async () => {
     const project = await page.evaluate(async () => {
-      const projects = await window.prime!.projects.list()
+      const projects = await window.pirig!.projects.list()
       const selected = projects[0]
       if (!selected) return null
-      return selected.inferred ? window.prime!.projects.grantInferred(selected.primaryFolder) : selected
+      return selected.inferred ? window.pirig!.projects.grantInferred(selected.primaryFolder) : selected
     })
     expect(project).not.toBeNull()
     await page.getByRole('tab', { name: 'Summary' }).click()
@@ -2431,7 +2431,7 @@ test.describe('PiRig desktop smoke', () => {
         return originalBuildFromTemplate(template)
       }) as typeof Menu.buildFromTemplate
     })
-    await page.evaluate(() => window.prime!.settings.update({ keepRunningInBackground: true }))
+    await page.evaluate(() => window.pirig!.settings.update({ keepRunningInBackground: true }))
     await expect.poll(() => app!.evaluate(() => typeof (globalThis as { __trayOpen?: unknown }).__trayOpen)).toBe('function')
     await expect.poll(() => app!.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible())).toBe(true)
 
@@ -2471,7 +2471,7 @@ test.describe('PiRig desktop smoke', () => {
         return originalBuildFromTemplate(template)
       }) as typeof Menu.buildFromTemplate
     }, trayBuildsPath)
-    await page.evaluate(() => window.prime!.settings.update({ keepRunningInBackground: true }))
+    await page.evaluate(() => window.pirig!.settings.update({ keepRunningInBackground: true }))
     await expect.poll(() => existsSync(trayBuildsPath) ? readFileSync(trayBuildsPath, 'utf8').trim().split('\n').length : 0).toBe(1)
 
     const closed = app!.waitForEvent('close', { timeout: 45_000 })
@@ -2528,7 +2528,7 @@ test.describe('PiRig desktop smoke', () => {
         return originalBuildFromTemplate(template)
       }) as typeof Menu.buildFromTemplate
     })
-    await page.evaluate(() => window.prime!.settings.update({ keepRunningInBackground: true }))
+    await page.evaluate(() => window.pirig!.settings.update({ keepRunningInBackground: true }))
     await expect.poll(() => app!.evaluate(() => typeof (globalThis as { __trayQuit?: unknown }).__trayQuit)).toBe('function')
 
     await page.locator('.session-row-wrap').filter({ hasText: 'Hermetic desktop fixture' }).locator('.session-row').click()

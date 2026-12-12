@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useHarnessRefresh } from '../../src/hooks/useHarnessRefresh'
 import { DEFAULT_SETTINGS } from '../../src/lib/data'
-import type { AppMeta, AppSettings, HarnessId, PrimeWorkApi } from '../../src/types/api'
+import type { AppMeta, AppSettings, HarnessId, PiRigApi } from '../../src/types/api'
 
 const meta = (primePath: string | null): AppMeta => ({
   version: '1', platform: 'linux', homeDir: '/home/you',
@@ -31,14 +31,14 @@ function signalBridge() {
   let signal: (() => void) | undefined
   const unsubscribe = vi.fn()
   const onHarnessesChanged = vi.fn((callback: () => void) => { signal = callback; return unsubscribe })
-  const bridge = { app: { onHarnessesChanged } } as unknown as PrimeWorkApi
+  const bridge = { app: { onHarnessesChanged } } as unknown as PiRigApi
   return { bridge, unsubscribe, onHarnessesChanged, signal: () => act(async () => { signal?.() }) }
 }
 
 async function renderRefresh(
   result: { meta: AppMeta; settings: AppSettings },
   activeHarness: HarnessId = 'omp',
-  { bridge = null, refreshHarnesses = vi.fn(async () => result) }: { bridge?: PrimeWorkApi | null; refreshHarnesses?: () => Promise<{ meta: AppMeta; settings: AppSettings }> } = {},
+  { bridge = null, refreshHarnesses = vi.fn(async () => result) }: { bridge?: PiRigApi | null; refreshHarnesses?: () => Promise<{ meta: AppMeta; settings: AppSettings }> } = {},
 ) {
   const reportError = vi.fn()
   // Settings' transaction runs the operation it is given; the generic signature does not survive vi.fn.

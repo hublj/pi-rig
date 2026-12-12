@@ -18,7 +18,7 @@ import {
   TerminalSquare,
   Wrench,
 } from 'lucide-react'
-import type { MessagePart, PrimeCompactionReason, TranscriptMessage } from '@/types/api'
+import type { MessagePart, CompactionReason, TranscriptMessage } from '@/types/api'
 import { useCopyFeedback } from '@/hooks/useCopyFeedback'
 import { isRequestedCompactionReason } from '@/lib/compaction-reason'
 import { formattingLocaleTag, useI18n, type MessageKey } from '@/lib/i18n'
@@ -143,7 +143,7 @@ type CompactionPartValue = Extract<MessagePart, { type: 'compaction' }>
 type CompactionTone = CompactionPartValue['status'] | 'skipped'
 
 // Keyed by the type, so adding a reason there fails to compile until it has a label here.
-const COMPACTION_REASON_KEYS: Record<PrimeCompactionReason, MessageKey> = {
+const COMPACTION_REASON_KEYS: Record<CompactionReason, MessageKey> = {
   manual: 'transcript.compaction.reason.manual',
   threshold: 'transcript.compaction.reason.threshold',
   overflow: 'transcript.compaction.reason.overflow',

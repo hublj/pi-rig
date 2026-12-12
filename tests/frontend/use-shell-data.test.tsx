@@ -6,7 +6,7 @@ import { useSessionAttention } from '../../src/hooks/useSessionAttention'
 import { useGitStatus } from '../../src/hooks/useGitStatus'
 import { useCheckoutCatalog } from '../../src/hooks/useCheckoutCatalog'
 import { CLEARED_ACTIVITY_STORAGE_KEY, CLEARED_ATTENTION_STORAGE_KEY, signatureCleared, sessionAttentionSignature } from '../../src/app/session-attention'
-import type { CheckoutCatalog, GitStatus, PrimeWorkApi, ProjectRecord, SessionRecord } from '../../src/types/api'
+import type { CheckoutCatalog, GitStatus, PiRigApi, ProjectRecord, SessionRecord } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let host: HTMLDivElement
@@ -67,7 +67,7 @@ it('rejects stale Git results and errors after the workspace generation changes'
   const first = deferred<GitStatus>()
   const second = deferred<GitStatus>()
   const status = vi.fn().mockImplementationOnce(() => first.promise).mockImplementationOnce(() => second.promise)
-  const bridge = { git: { status } } as unknown as PrimeWorkApi
+  const bridge = { git: { status } } as unknown as PiRigApi
   const workspaceRef = { current: { cwd: '/project', generation: 0 } }
   const reportError = vi.fn()
   let git!: ReturnType<typeof useGitStatus>
@@ -85,7 +85,7 @@ it('rejects stale Git results and errors after the workspace generation changes'
 
 it('refreshes Git on an external running-to-idle transition without catalog-tick churn', async () => {
   const status = vi.fn(async () => ({ isRepo: true, files: [] }))
-  const bridge = { git: { status } } as unknown as PrimeWorkApi
+  const bridge = { git: { status } } as unknown as PiRigApi
   const workspaceRef = { current: { cwd: '/project', generation: 0 } }
   const reportError = vi.fn()
   let sessionStatus: SessionRecord['status'] = 'running'
@@ -102,7 +102,7 @@ it('keeps the current checkout request and reloads for strategy and harness chan
   const stale = deferred<CheckoutCatalog>()
   const catalog: CheckoutCatalog = { strategy: 'worktree', activePath: project.path, checkouts: [] }
   const list = vi.fn().mockImplementationOnce(() => stale.promise).mockResolvedValue(catalog)
-  const bridge = { projects: { listCheckouts: list } } as unknown as PrimeWorkApi
+  const bridge = { projects: { listCheckouts: list } } as unknown as PiRigApi
   const reportError = vi.fn()
   let activeProject = project
   let strategy: 'worktree' | 'branch' = 'worktree'
@@ -124,7 +124,7 @@ it('keeps the current checkout request and reloads for strategy and harness chan
 it('reports a current Git failure through the latest error callback without another fetch', async () => {
   const pending = deferred<GitStatus>()
   const status = vi.fn(() => pending.promise)
-  const bridge = { git: { status } } as unknown as PrimeWorkApi
+  const bridge = { git: { status } } as unknown as PiRigApi
   const workspaceRef = { current: { cwd: '/project', generation: 0 } }
   const first = vi.fn()
   const latest = vi.fn()
@@ -142,7 +142,7 @@ it('reports a current Git failure through the latest error callback without anot
 
 it.each([undefined, { ...project, inferred: true }])('does not enumerate checkouts without an explicit project grant', async (project) => {
   const listCheckouts = vi.fn()
-  const bridge = { projects: { listCheckouts } } as unknown as PrimeWorkApi
+  const bridge = { projects: { listCheckouts } } as unknown as PiRigApi
   let checkouts!: ReturnType<typeof useCheckoutCatalog>
   const reportError = vi.fn()
   function Probe() { checkouts = useCheckoutCatalog({ bridge, project, checkoutStrategy: 'worktree', reportError }); return null }
@@ -156,7 +156,7 @@ it('replaces an invalidated initial Git request when a new session keeps the sam
   const first = deferred<GitStatus>()
   const replacement = deferred<GitStatus>()
   const status = vi.fn().mockImplementationOnce(() => first.promise).mockImplementationOnce(() => replacement.promise)
-  const bridge = { git: { status } } as unknown as PrimeWorkApi
+  const bridge = { git: { status } } as unknown as PiRigApi
   const workspaceRef = { current: { cwd: '/project', generation: 0 } }
   const reportError = vi.fn()
   let git!: ReturnType<typeof useGitStatus>

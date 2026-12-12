@@ -20,7 +20,7 @@ export function AboutSettings({ meta, onOpenDocs }: AboutSettingsProps) {
         <div className="settings-row"><span><strong>{t('settings.about.docs.label')}</strong></span><button className="button" type="button" onClick={onOpenDocs}><CircleHelp size={13} /> {t('settings.about.docs.open')}</button></div>
         <div className="settings-row">
           <span><strong>{t('settings.about.logs.label')}</strong><small>{t('settings.about.logs.description')}</small></span>
-          <button className="button" type="button" onClick={() => { void window.prime?.app.openLogFolder().catch(() => false) }}><FileText size={13} /> {t('settings.about.logs.open')}</button>
+          <button className="button" type="button" onClick={() => { void window.pirig?.app.openLogFolder().catch(() => false) }}><FileText size={13} /> {t('settings.about.logs.open')}</button>
         </div>
       </section>
     </>

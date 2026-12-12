@@ -4,12 +4,12 @@ import { applySessionLifecycleEvent, sessionLifecycleChange } from '@/app/sessio
 import { fallbackModelFromRecord } from '@/lib/events/model-fallback'
 import { parseSessionActionSnapshot } from '@/lib/session-actions'
 import type { WorkspaceSnapshot } from '@/app/workspace'
-import type { PrimeWorkApi, RuntimeInfo, SessionActionSnapshot, SessionRecord } from '@/types/api'
+import type { PiRigApi, RuntimeInfo, SessionActionSnapshot, SessionRecord } from '@/types/api'
 
 const NOOP = () => undefined
 
 interface UseAgentEventsOptions {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   runtimeIdRef: React.RefObject<string | null>
   runtimeSessionsRef: React.RefObject<Map<string, string>>
   workspaceRef: React.RefObject<WorkspaceSnapshot>

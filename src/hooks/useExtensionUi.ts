@@ -3,10 +3,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { ExtensionUiResponse } from '@/components/ExtensionUiModal'
 import { ASK_USER_TIMEOUT_MS, extensionUiDialogId, questionnaireContents, parseExtensionUiCancel, parseExtensionUiRequest, type ExtensionUiRequest, type QuestionnaireSelectRequest } from '@/lib/extension-ui'
 import { formattingLocaleTag, translate } from '@/lib/i18n'
-import type { ExtensionUiQuestionnaireProgress, PrimeWorkApi, RuntimeInfo, SessionRecord } from '@/types/api'
+import type { ExtensionUiQuestionnaireProgress, PiRigApi, RuntimeInfo, SessionRecord } from '@/types/api'
 
 interface UseExtensionUiOptions {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   askUserTimeoutMs?: number
   activeRuntimeId?: string
   runtimeSessionsRef: React.RefObject<Map<string, string>>

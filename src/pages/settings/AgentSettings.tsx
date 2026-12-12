@@ -30,7 +30,7 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
   const [shells, setShells] = useState<AgentShellCandidate[]>([])
   useEffect(() => {
     let cancelled = false
-    void window.prime?.settings.agentShells()
+    void window.pirig?.settings.agentShells()
       .then((list) => { if (!cancelled) setShells(list) })
       .catch(() => { if (!cancelled) setShells([]) })
     return () => { cancelled = true }

@@ -4,7 +4,7 @@ import { act, type RefObject } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TerminalDrawer, type TerminalDrawerHandle } from '../../src/components/TerminalDrawer'
-import type { PrimeWorkApi, TerminalDataEvent, TerminalExitEvent } from '../../src/types/api'
+import type { PiRigApi, TerminalDataEvent, TerminalExitEvent } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -53,8 +53,8 @@ describe('TerminalDrawer project command handle', () => {
         setActiveContext: vi.fn(),
         clearActiveContext: vi.fn(),
       },
-    } as unknown as PrimeWorkApi
-    Object.defineProperty(window, 'prime', { configurable: true, value: bridge })
+    } as unknown as PiRigApi
+    Object.defineProperty(window, 'pirig', { configurable: true, value: bridge })
     Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: class { observe() {} disconnect() {} } })
   })
 
@@ -155,7 +155,7 @@ describe('TerminalDrawer project command handle', () => {
     create.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
     renderDrawer(createHandle())
     act(() => root.render(null))
-    Reflect.deleteProperty(window, 'prime')
+    Reflect.deleteProperty(window, 'pirig')
     await act(async () => { finish?.({ terminalId: 'late', shell: '/bin/sh' }) })
     expect(kill).toHaveBeenCalledWith('late')
   })

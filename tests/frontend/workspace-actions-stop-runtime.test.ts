@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createWorkspaceActions, type WorkspaceActionsDeps } from '../../src/hooks/useWorkspaceActions'
-import type { PrimeWorkApi, RuntimeInfo, TranscriptMessage } from '../../src/types/api'
+import type { PiRigApi, RuntimeInfo, TranscriptMessage } from '../../src/types/api'
 
 interface Deferred<T> {
   promise: Promise<T>
@@ -52,7 +52,7 @@ function stopRuntimeFixture(command: ReturnType<typeof deferred<unknown>>) {
     },
   }
   const actions = createWorkspaceActions(() => ({
-    bridge: { agent: { command: agentCommand } } as unknown as PrimeWorkApi,
+    bridge: { agent: { command: agentCommand } } as unknown as PiRigApi,
     workspace,
     reportError,
   } as unknown as WorkspaceActionsDeps))

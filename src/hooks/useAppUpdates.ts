@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { formattingLocaleTag, translate } from '@/lib/i18n'
-import type { AppUpdateState, LocalePreference, PrimeWorkApi } from '@/types/api'
+import type { AppUpdateState, LocalePreference, PiRigApi } from '@/types/api'
 
 /**
  * The update control is rendered by the App shell, which sits above
@@ -12,7 +12,7 @@ function unsupportedState(): AppUpdateState {
   return { phase: 'unsupported', message: translate(formattingLocaleTag(), 'update.automaticMessage') }
 }
 
-export function useAppUpdates(bridge: PrimeWorkApi | null, reportError: (error: unknown) => void, locale: LocalePreference) {
+export function useAppUpdates(bridge: PiRigApi | null, reportError: (error: unknown) => void, locale: LocalePreference) {
   const [state, setState] = useState<AppUpdateState>(() => bridge ? { phase: 'idle' } : unsupportedState())
 
   useEffect(() => {

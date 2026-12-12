@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createWorkspaceActions, type WorkspaceActionsDeps } from '../../src/hooks/useWorkspaceActions'
-import type { HarnessId, PrimeWorkApi, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
+import type { HarnessId, PiRigApi, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
 
 interface Deferred<T> {
   promise: Promise<T>
@@ -104,7 +104,7 @@ function fixture({ selectedSession, transcript = [] }: { selectedSession?: Sessi
   const bridge = {
     agent: { list: agentList, start: agentStart, command, stop },
     sessions: { list: sessionsList, followUp: vi.fn(async () => false) },
-  } as unknown as PrimeWorkApi
+  } as unknown as PiRigApi
   const actions = createWorkspaceActions(() => ({
     bridge,
     projects: [project],

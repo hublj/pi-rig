@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import { DEFAULT_SETTINGS } from '../../src/lib/data'
-import type { AppMeta, PrimeWorkApi, ProjectRecord } from '../../src/types/api'
+import type { AppMeta, PiRigApi, ProjectRecord } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -40,7 +40,7 @@ const meta: AppMeta = {
 }
 
 let settings = { ...DEFAULT_SETTINGS, activeHarness: 'omp' as const }
-let bridge: PrimeWorkApi
+let bridge: PiRigApi
 let container: HTMLDivElement
 let root: Root
 
@@ -149,8 +149,8 @@ beforeEach(() => {
       diff: vi.fn(async () => ''),
       restore: vi.fn(async () => true),
     },
-  } as unknown as PrimeWorkApi
-  Object.defineProperty(window, 'prime', { configurable: true, value: bridge })
+  } as unknown as PiRigApi
+  Object.defineProperty(window, 'pirig', { configurable: true, value: bridge })
   Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }) })
   Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: class { observe() {} unobserve() {} disconnect() {} } })
   container = document.createElement('div')
@@ -161,7 +161,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
-  Object.defineProperty(window, 'prime', { configurable: true, value: undefined })
+  Object.defineProperty(window, 'pirig', { configurable: true, value: undefined })
   vi.restoreAllMocks()
 })
 

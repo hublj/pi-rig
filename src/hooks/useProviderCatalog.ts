@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { isUsableModel, preferredModel } from '@/lib/models'
 import { formattingLocaleTag, translate } from '@/lib/i18n'
 import { PRIME_THINKING_LEVELS } from '@/types/api/models'
-import type { HarnessId, PrimeModelCatalog, PrimeModelDescriptor, PrimeThinkingLevel, PrimeWorkApi, ProviderAuthEvent, RuntimeInfo, SessionRecord } from '@/types/api'
+import type { HarnessId, PrimeModelCatalog, PrimeModelDescriptor, PrimeThinkingLevel, PiRigApi, ProviderAuthEvent, RuntimeInfo, SessionRecord } from '@/types/api'
 
 type ActiveProviderAuthEvent = Exclude<ProviderAuthEvent, { type: 'cancelled' }>
 
@@ -38,7 +38,7 @@ export function groupModelsByProvider(models: readonly PrimeModelDescriptor[] | 
 }
 
 interface UseProviderCatalogOptions {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   /** Prevent startup work before the persisted harness selection is loaded. */
   ready?: boolean
   /** Harness whose model catalog is shown; catalogs are cached per harness. */

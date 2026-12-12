@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createWorkspaceActions, type WorkspaceActionsDeps } from '../../src/hooks/useWorkspaceActions'
-import type { PrimeWorkApi, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
+import type { PiRigApi, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
 
 const project = {
   id: 'compact-project',
@@ -88,7 +88,7 @@ function fixture({ runtime: configuredRuntime = null, sessionStatus = 'idle', ow
   const bridge = {
     agent: { list: agentList, command, start, stop: vi.fn(async () => false) },
     sessions: { followUp },
-  } as unknown as PrimeWorkApi
+  } as unknown as PiRigApi
   const workspaceSessions = currentSession ? [currentSession] : []
   const actions = createWorkspaceActions(() => ({
     bridge,

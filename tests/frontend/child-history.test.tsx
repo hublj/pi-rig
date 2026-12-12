@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useChildHistory } from '../../src/hooks/useChildHistory'
-import type { PrimeWorkApi, TranscriptMessage } from '../../src/types/api'
+import type { PiRigApi, TranscriptMessage } from '../../src/types/api'
 import type { ChildHistoryPage } from '../../src/types/subagents'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -14,7 +14,7 @@ const message = (id: string): TranscriptMessage => ({ id, role: 'assistant', par
 const page = (ids: string[], cursor = 'new', olderCursor?: string): ChildHistoryPage => ({ messages: ids.map(message), newerCursor: cursor, olderCursor, reset: false, truncated: false })
 beforeEach(() => { host = document.createElement('div'); document.body.append(host); root = createRoot(host); vi.useFakeTimers() })
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.useRealTimers() })
-function Probe({ api, parent = '/parent.jsonl', child }: { api: PrimeWorkApi['subagents']; parent?: string; child?: string }) {
+function Probe({ api, parent = '/parent.jsonl', child }: { api: PiRigApi['subagents']; parent?: string; child?: string }) {
   state = useChildHistory(api, parent, child)
   return null
 }
