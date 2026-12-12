@@ -659,7 +659,7 @@ else if (JSON.stringify(args) === ${JSON.stringify(JSON.stringify(expectedInstal
   ])('plans $mode $platform packaging with mode-specific signing and verification', ({ mode, platform, builderArgs }) => {
     const outputDirectory = `/repo/release/${platform}/arm64`
     const plan = packagingPlan({ mode, platform, arch: 'arm64', skipVerify: false, outputDirectory })
-    expect(plan.preVerify).toEqual({ command: 'npm', args: ['run', platform === 'mac' ? 'release:verify' : 'release:verify:package'] })
+    expect(plan.preVerify).toEqual({ command: 'npm', args: ['run', platform === 'mac' ? 'release:verify' : platform === 'win' ? 'release:verify:package:win' : 'release:verify:package'] })
     expect(plan.builder.command).toBe('electron-builder')
     expect(plan.builder.args).toEqual(builderArgs)
     expect(plan.builder.args.includes('--config.forceCodeSigning=true')).toBe(mode === 'public' && platform === 'win')

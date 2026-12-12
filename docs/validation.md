@@ -91,6 +91,8 @@ Use focused tests while developing, then choose the aggregate that matches the c
 | Command | Scope |
 |---|---|
 | `npm run release:verify:package` | Toolchain preflight, vendored harness-patch verification, typecheck, configured code checks, coverage tests, production bundle, and bundle-size gate. It does not create an installer or run Electron E2E. |
+| `npm run release:verify:package:win` | The Windows local aggregate: the same preflight, patch, typecheck, check, bundle, and size gates, but it runs `test:windows` instead of the Unix-oriented coverage suite. |
+| `npm run test:windows` | The Windows-supported suite from the `windows-state-migration` CI job: desktop-state migration, Windows Git resolution, and the Windows Git executable cases in `process-utils`. |
 | `npm run vendor:verify-patches` | Verifies the installed vendored harness patch contracts against their pinned artifact metadata. |
 | `npm run test:e2e:hermetic` | Runs Electron E2E against the existing bundle. Run `npm run build` after source changes first. |
 | `node scripts/release/smoke-packaged-app.mjs --platform PLATFORM --arch ARCH` | Launches the unpacked Linux or Windows app with isolated user data and requires its renderer startup marker. Use the matching native runner and an existing unpacked package. |
@@ -99,7 +101,9 @@ Use focused tests while developing, then choose the aggregate that matches the c
 | `npm run audit:production` | Fetches npm's production audit report and applies the repository's high/critical advisory and exception policy. Network access is required. |
 | `npm run package:mac:local-qa` | On macOS, runs `release:verify`, including the hermetic Electron E2E suite, creates unsigned/unnotarized DMG and ZIP artifacts, and applies macOS post-package checks in QA mode. |
 | `npm run package:linux:local-qa` | On Linux, runs the package-verification aggregate, creates the configured Linux artifacts, and verifies their runtime layout in QA mode. |
-| `npm run package:win:local-qa` | On Windows, runs the package-verification aggregate, creates the configured Windows artifacts, and verifies their runtime layout in QA mode. |
+| `npm run package:win:local-qa` | On Windows, runs `release:verify:package:win`, creates the configured Windows artifacts, and verifies their runtime layout in QA mode. |
+
+The full coverage suite is the Linux `quality` gate. The repository's Windows development path runs `test:windows`, matching the native `windows-state-migration` CI job; a green Windows package command must not be described as proof that the Unix-only suites ran locally.
 
 Packaging is native: run each platform command on its matching operating system and architecture. The public `package:mac`, `package:linux`, and `package:win` commands use distribution mode; macOS and Windows distribution checks require their external signing configuration. A successful local-QA command must not be described as a public trust check.
 

@@ -231,7 +231,10 @@ export function packagingPlan({ mode, platform, arch, skipVerify, outputDirector
   // --config.win.target would be merged into it and change nothing.
   const targets = !isPublic && platform === 'win' ? ['nsis', 'zip'] : []
   return {
-    preVerify: { command: 'npm', args: ['run', skipVerify ? 'build:bundle' : platform === 'mac' ? 'release:verify' : 'release:verify:package'] },
+    preVerify: {
+      command: 'npm',
+      args: ['run', skipVerify ? 'build:bundle' : platform === 'mac' ? 'release:verify' : platform === 'win' ? 'release:verify:package:win' : 'release:verify:package'],
+    },
     builder: {
       command: 'electron-builder',
       args: [

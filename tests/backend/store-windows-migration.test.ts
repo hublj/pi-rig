@@ -100,6 +100,8 @@ describe('Windows desktop-state compatibility protocol', () => {
       'file-sync', 'publish-tombstone',
       'file-sync', 'publish-v4',
       'file-sync', 'publish-tombstone',
+      // The published v4 state is synced once more before readiness resolves.
+      'file-sync',
     ])
     expect(JSON.parse(readFileSync(currentPath, 'utf8'))).toMatchObject({ version: 4, projects: [] })
     expect(expectCompletedTombstone(legacyPath)).toMatchObject({ backupFile: null, reason: 'fresh' })

@@ -321,6 +321,13 @@ export function prepareExecutableSpawn(
     ? Object.values(HARNESSES).find((harness) => harness.windowsNpmShim?.shim === win32.basename(file).toLowerCase())
     : undefined
   if (!descriptor?.windowsNpmShim) {
+    if (platform === 'win32' && /\.(?:cjs|mjs|js)$/i.test(file)) {
+      return {
+        file: process.execPath,
+        args: [file, ...args],
+        env: { ...childEnvironment, ELECTRON_RUN_AS_NODE: '1' },
+      }
+    }
     return { file, args: [...args], env: childEnvironment }
   }
 

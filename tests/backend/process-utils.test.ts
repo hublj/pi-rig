@@ -495,6 +495,16 @@ describe('OMP discovery candidates', () => {
     expect(invocation.args).toEqual([entrypoint, '--version'])
   })
 
+  it('runs a Windows JavaScript harness with Node instead of failing with EFTYPE', () => {
+    const invocation = prepareExecutableSpawn('C:\\Tools\\fake-omp.cjs', ['--version'], {
+      Path: 'C:\\Windows',
+    }, { platform: 'win32' })
+
+    expect(invocation.file).toBe(process.execPath)
+    expect(invocation.args).toEqual(['C:\\Tools\\fake-omp.cjs', '--version'])
+    expect(invocation.env.ELECTRON_RUN_AS_NODE).toBe('1')
+  })
+
   it('rejects missing official Pi entrypoints without enabling arbitrary Windows shims', () => {
     expect(prepareExecutableSpawn('C:\\Tools\\omp.cmd', ['--version'], {}, { platform: 'win32' })).toMatchObject({
       file: 'C:\\Tools\\omp.cmd',
