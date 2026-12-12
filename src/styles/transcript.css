@@ -264,3 +264,27 @@
 @media (prefers-reduced-motion: reduce) {
   .work-step.is-running .work-step__rail::after { animation: none; }
 }
+
+/* End-of-turn deliverables stay compact: a quiet header, then one clickable
+   row per file. The category color is carried by the icon so the list can be
+   scanned without painting every filename. */
+.turn-artifacts { margin: 10px 0 1px; padding: 10px 11px 9px; border: 1px solid color-mix(in srgb, var(--prime) 16%, var(--border)); border-radius: 10px; background: color-mix(in srgb, var(--prime) 4%, var(--surface-raised)); }
+.turn-artifacts__head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--text-label); font-size: 10.5px; font-weight: 590; letter-spacing: .01em; }
+.turn-artifacts__head > svg { color: var(--prime); }
+.turn-artifacts__count { margin-left: auto; color: var(--text-tertiary); font-size: 9.5px; font-weight: 500; }
+.turn-artifacts__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 5px; }
+.turn-artifact { min-width: 0; display: flex; align-items: center; gap: 7px; padding: 6px 7px; border: 1px solid var(--border); border-radius: 7px; color: var(--text); background: var(--surface-raised); text-align: left; }
+.turn-artifact:hover { border-color: color-mix(in srgb, var(--prime) 35%, var(--border)); background: var(--surface-hover); }
+.turn-artifact:focus-visible { outline: 1px solid var(--focus); outline-offset: 1px; }
+.turn-artifact__icon { width: 25px; height: 25px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 6px; color: var(--prime); background: color-mix(in srgb, var(--prime) 10%, transparent); }
+.turn-artifact__icon--image { color: var(--tool-web); background: color-mix(in srgb, var(--tool-web) 11%, transparent); }
+.turn-artifact__icon--archive { color: var(--tool-git); background: color-mix(in srgb, var(--tool-git) 11%, transparent); }
+.turn-artifact__icon--table { color: var(--tool-terminal); background: color-mix(in srgb, var(--tool-terminal) 11%, transparent); }
+.turn-artifact__icon--code { color: var(--tool-file); background: color-mix(in srgb, var(--tool-file) 11%, transparent); }
+.turn-artifact__text { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 1px; }
+.turn-artifact__name { overflow: hidden; font-size: 11px; font-weight: 540; text-overflow: ellipsis; white-space: nowrap; }
+.turn-artifact__meta { color: var(--text-tertiary); font-size: 9px; letter-spacing: .03em; }
+.turn-artifact__open { flex: 0 0 auto; color: var(--text-tertiary); opacity: .72; }
+.turn-artifact:hover .turn-artifact__open { color: var(--prime); opacity: 1; }
+.turn-artifacts__more { margin-top: 6px; padding: 2px 0; color: var(--text-label); font-size: 10px; }
+.turn-artifacts__more:hover { color: var(--prime); }

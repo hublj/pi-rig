@@ -19,6 +19,7 @@ import { MarkdownText } from '../MarkdownText'
 import { HarnessMark } from '../HarnessMark'
 import { InlineText } from './syntax'
 import { TranscriptImage } from './TranscriptImage'
+import { TurnArtifacts } from './TurnArtifacts'
 import { WorkDisclosure, WorkTimeline } from './timeline'
 
 function imageSource(part: Extract<MessagePart, { type: 'image' }>): string | undefined {
@@ -226,6 +227,7 @@ export const AssistantMessage = memo(
             renderNarrative(hiddenMiddleNarrative, 'middle', message.streaming)
           )}
           {renderNarrativeWithActivity(after, 'after', showReasoning, showTools, message.streaming)}
+          <TurnArtifacts parts={message.parts} streaming={message.streaming} />
           {!message.streaming ? <MessageActions message={message} text={copyableText} onFork={onFork} forkEntryId={forkEntryId} forkPrompt={forkPrompt} branchEntryId={branchEntryId} stamp={message.completedAt ?? message.timestamp} /> : null}
         </div>
       </article>
