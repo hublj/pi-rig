@@ -6,12 +6,6 @@ import { LiveElapsed, WorkTimeline } from '../../src/components/transcript/timel
 import { replayPrimeEvents } from '../../src/lib/events/reduce'
 import type { TranscriptMessage } from '../../src/types/api'
 
-vi.mock('../../src/components/ui', async () => {
-  const actual = await vi.importActual<typeof import('../../src/components/ui')>('../../src/components/ui')
-  const { createElement: element } = await import('react')
-  return { ...actual, PrimeMark: ({ size = 24 }: { size?: number }) => element('span', { className: 'prime-mark', style: { width: size, height: size } }) }
-})
-
 const noop = () => undefined
 
 function render(messages: TranscriptMessage[], active = false, showTools = true): string {
@@ -218,7 +212,6 @@ describe('transcript rendering', () => {
   })
 
   it.each([
-    ['omp', 'Prime'],
     ['omp', 'OMP'],
     ['pi', 'Pi'],
   ] as const)('keeps an accepted %s steer in history without duplicating the working indicator', (harness, shortName) => {

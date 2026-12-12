@@ -32,7 +32,6 @@ function renderPage(harness: HarnessId, projects: ProjectRecord[]) {
 
 describe('Projects page copy', () => {
   it.each([
-    ['omp', 'Prime', 'PiRig'],
     ['omp', 'OMP', 'OMP Rig'],
     ['pi', 'Pi', 'Pi Rig'],
   ] as const)('names the active %s harness', (harness, shortName, productName) => {
