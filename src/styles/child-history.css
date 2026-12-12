@@ -31,10 +31,22 @@
 /* ---------- child agent fleet: parallel cards inside the conversation ---------- */
 .child-agents {
   position: relative; margin: 10px 0 4px; padding: 7px 8px 8px;
-  border: 1px solid var(--border); border-radius: 12px;
-  background: linear-gradient(180deg, var(--surface-subtle), var(--surface-raised));
+  border: 1px solid transparent; border-radius: 12px;
+  background:
+    linear-gradient(180deg, var(--surface-subtle), var(--surface-raised)) padding-box,
+    linear-gradient(120deg, color-mix(in srgb, var(--prime) 46%, transparent), color-mix(in srgb, var(--prime) 12%, transparent) 42%, var(--border) 78%) border-box;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 4%, transparent), 0 18px 44px -34px #000;
   animation: child-agents-in 220ms ease-out both;
 }
+/* A single hairline that only moves while the fleet is alive. */
+.child-agents.is-live::after {
+  content: ""; position: absolute; left: 12px; right: 12px; top: -1px; height: 1px; border-radius: 1px;
+  background: linear-gradient(90deg, transparent, var(--prime), var(--cyan, #22d3ee), transparent);
+  background-size: 45% 100%; background-repeat: no-repeat;
+  animation: child-agents-scan 2.6s linear infinite;
+  pointer-events: none;
+}
+@keyframes child-agents-scan { from { background-position: -45% 0; } to { background-position: 145% 0; } }
 .child-agents::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background-image: radial-gradient(circle, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px);
@@ -68,10 +80,20 @@
 .child-agent {
   position: relative; overflow: hidden; min-width: 0; align-self: start; container-type: inline-size;
   border: 1px solid var(--border); border-radius: 9px;
-  background: var(--surface-raised);
-  transition: border-color .2s ease, transform .2s ease;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-raised) 92%, #fff), var(--surface-raised));
+  transition: border-color .22s ease, transform .22s ease, box-shadow .22s ease;
   animation: child-agent-in 260ms ease-out both;
 }
+.child-agent:hover { transform: translateY(-1px); box-shadow: 0 14px 30px -26px #000; }
+/* A live tile carries a slow diagonal sheen, the only thing on screen that
+   moves when nothing else about the row changes. */
+.child-agent.is-running::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(104deg, transparent 34%, color-mix(in srgb, var(--prime) 15%, transparent) 48%, transparent 62%);
+  background-size: 220% 100%;
+  animation: child-agent-sheen 2.8s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+@keyframes child-agent-sheen { from { background-position: 130% 0; } to { background-position: -70% 0; } }
 .child-agent:nth-child(2) { animation-delay: 40ms; }
 .child-agent:nth-child(3) { animation-delay: 80ms; }
 .child-agent:nth-child(4) { animation-delay: 120ms; }
@@ -92,7 +114,14 @@
 .child-agent:not(.is-open) .child-agent__head { padding-bottom: 5px; }
 .child-agent__head:hover, .child-agent__head:focus-visible { color: var(--text); }
 .child-agent__head:hover .child-agent__title { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
-.child-agent__index { flex: none; padding: 0 3px; border: 1px solid color-mix(in srgb, var(--prime) 34%, transparent); border-radius: 4px; color: var(--prime); font: 9.5px/14px var(--font-mono, monospace); }
+.child-agent__index {
+  flex: none; padding: 0 3px; border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--prime) 34%, transparent);
+  background: color-mix(in srgb, var(--prime) 9%, transparent);
+  color: color-mix(in srgb, var(--prime) 92%, #fff);
+  font: 9.5px/14px var(--font-mono, monospace);
+}
+.child-agent.is-complete .child-agent__index { border-color: color-mix(in srgb, var(--success) 34%, transparent); background: color-mix(in srgb, var(--success) 9%, transparent); color: var(--success); }
 .child-agent__ring { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--border-strong); }
 .child-agent.is-running .child-agent__ring { border-color: color-mix(in srgb, var(--prime) 24%, transparent); border-top-color: var(--prime); animation: child-agent-spin .9s linear infinite; }
 .child-agent.is-complete .child-agent__ring { border-color: transparent; background: color-mix(in srgb, var(--success) 85%, transparent); box-shadow: inset 0 0 0 3px var(--surface-raised); }
@@ -142,8 +171,11 @@
 .child-agent__body {
   max-height: 168px; margin: 0 8px 8px; padding: 8px 2px 0 10px; overflow: auto;
   border-top: 1px solid var(--border); font-size: 11.5px;
-  animation: child-agent-unfold 200ms ease-out both;
 }
+.child-agent__fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s cubic-bezier(.2, .7, .2, 1); }
+.child-agent__fold[data-open="true"] { grid-template-rows: 1fr; }
+.child-agent__fold > div { overflow: hidden; }
+.child-agent__fold[data-open="true"] > div > .child-agent__body { animation: child-agent-unfold 220ms ease-out both; }
 /* A running card shares the row, so its history gets a shorter window. */
 .child-agent[data-open="auto"] .child-agent__body { max-height: 150px; }
 @keyframes child-agent-unfold { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
