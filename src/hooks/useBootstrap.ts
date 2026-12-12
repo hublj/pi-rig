@@ -249,8 +249,9 @@ export function useBootstrap({
     let pendingCatalogRevision = 0
     let nextRevision = 0
     const unsubscribe = bridge.sessions.onChanged((change) => {
-      // Events that predate harness scoping carry no harness and mean prime.
-      if ((change.harness ?? 'prime') !== harness) return
+      // Every change event carries the harness that emitted it; an unscoped
+      // event names no harness, so it cannot be attributed to this catalog.
+      if (change.harness !== harness) return
       const revision = ++nextRevision
       if (change.filePath) pendingChangedFiles.set(change.filePath, revision)
       else pendingCatalogRevision = revision

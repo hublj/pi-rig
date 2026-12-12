@@ -54,12 +54,12 @@ const watchSessionDirectory: SessionWatchFactory = (path, options, listener) => 
 const authorizePrimeSessionPath: SessionPathAuthorizer = (root, path) => isPathWithin(root, path) && path.endsWith('.jsonl')
 
 export interface SessionServiceOptions {
-  /** Harness stamped on every record and change event this service emits; defaults to 'prime'. */
+  /** Harness stamped on every record and change event this service emits; defaults to 'omp'. */
   harness?: HarnessId
-  /** Canonical-or-lexical session root; defaults to the Prime Agent session directory. */
+  /** Canonical-or-lexical session root; defaults to the OMP session directory. */
   sessionRoot?: string
   catalogIo?: SessionCatalogIo
-  /** Pre-I/O discovery ordering for a harness's file-name scheme; defaults to Prime UUIDv7 names. */
+  /** Pre-I/O discovery ordering for a harness's file-name scheme; defaults to OMP UUIDv7 names. */
   catalogNameTimestamp?: SessionNameTimestamp
   metadataReader?: SessionMetadataReader
   transcriptReader?: TranscriptReader

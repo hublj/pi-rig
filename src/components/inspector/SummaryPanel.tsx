@@ -10,9 +10,9 @@ import { transcriptText } from '@/lib/transcript-notes'
 import { MarkdownText } from '../MarkdownText'
 
 interface SummaryPanelProps {
-  /** Active harness agent name ("Prime Agent" / "OMP"). */
+  /** Active harness agent name ("Pi Agent" / "OMP"). */
   agentName?: string
-  /** Short harness name for working copy ("Prime" / "OMP"). */
+  /** Short harness name for working copy ("Pi" / "OMP"). */
   shortName?: string
   project?: ProjectRecord
   runtime?: RuntimeInfo | null
