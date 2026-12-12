@@ -135,9 +135,9 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-async function waitFor<T>(read: () => T | null | undefined): Promise<T> {
+async function waitFor<T>(read: () => T | null | undefined, timeoutMs = 4_000): Promise<T> {
   const startedAt = Date.now()
-  while (Date.now() - startedAt < 4_000) {
+  while (Date.now() - startedAt < timeoutMs) {
     const value = read()
     if (value) return value
     await act(async () => { await new Promise((resolve) => window.setTimeout(resolve, 20)) })
@@ -194,6 +194,9 @@ it('opens a child in the history pane without touching the parent composer', asy
   harness.bridge.subagents.list.mockResolvedValue({ supported: true, children: [{ id: 'child-one', title: 'Review Git', status: 'running', updatedAt: started.updatedAt, task: 'Inspect staging.' }], truncated: false })
   harness.bridge.subagents.history.mockResolvedValue({ messages: [{ id: 'child-message', role: 'assistant', parts: [{ type: 'text', text: 'Child history result.' }] }], newerCursor: 'tail', reset: false, truncated: false })
   await import('../../src/components/Transcript')
+  // The pane mounts a lazy chunk on click; warm it so the assertion watches the
+  // history load rather than the chunk fetch.
+  await import('../../src/components/ChildHistoryPane')
   await act(async () => root.render(<App />))
   const child = await waitFor(() => container.querySelector<HTMLButtonElement>('.child-agent__head'))
   const textarea = await waitFor(() => container.querySelector<HTMLTextAreaElement>('.conversation-pane textarea'))
@@ -207,9 +210,9 @@ it('opens a child in the history pane without touching the parent composer', asy
   // A child rests as one line until someone opens it; opening hands the child to
   // the history pane instead of growing the conversation in place.
   expect(container.querySelector('.child-agent__body')).toBeNull()
-  await act(async () => child.click())
-  const pane = await waitFor(() => container.querySelector('.child-history-pane'))
-  await waitFor(() => expect(pane.textContent).toContain('Child history result.'))
+  await act(async () => { container.querySelector<HTMLButtonElement>('.child-agent__head')?.click() })
+  const pane = await waitFor(() => container.querySelector('.child-history-pane'), 8_000)
+  await waitFor(() => (pane.textContent ?? '').includes('Child history result.') ? true : null, 8_000)
   expect(container.querySelector('.child-agent__body')).toBeNull()
   expect(container.querySelector('.conversation-pane .transcript')).toBe(transcript)
   expect(container.querySelector('.conversation-pane textarea')).toBe(textarea)
