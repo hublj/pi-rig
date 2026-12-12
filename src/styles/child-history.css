@@ -30,7 +30,7 @@
 
 /* ---------- child agent fleet: parallel cards inside the conversation ---------- */
 .child-agents {
-  position: relative; margin: 16px 0 6px; padding: 11px 11px 12px;
+  position: relative; margin: 12px 0 4px; padding: 9px 9px 10px;
   border: 1px solid var(--border); border-radius: 14px;
   background: linear-gradient(180deg, var(--surface-subtle), var(--surface-raised));
   animation: child-agents-in 220ms ease-out both;
@@ -43,7 +43,7 @@
   -webkit-mask-image: linear-gradient(180deg, #000, transparent 68%);
 }
 @keyframes child-agents-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.child-agents__head { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 3px 10px; color: var(--text-tertiary); font-size: 11px; }
+.child-agents__head { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 3px 7px; color: var(--text-tertiary); font-size: 11px; }
 .child-agents__label { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; }
 .child-agents__count { color: var(--text); font-size: 12px; font-weight: 550; letter-spacing: 0; }
 .child-agents__wave { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
@@ -57,11 +57,14 @@
 .child-agents__stat { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .child-agents__stat b { color: var(--prime); font-weight: 550; }
 .child-agents__stat s { color: var(--success); text-decoration: none; }
-.child-agents__list { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+/* Two tiles per row on a laptop-width conversation: four across fits but leaves
+   no room for the assignment line, and one per row was the full-width banner
+   stack this replaced. */
+.child-agents__list { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(292px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .child-agents__note { margin: 8px 0 0; color: var(--text-tertiary); font-size: 10.5px; }
 
 .child-agent {
-  position: relative; overflow: hidden; flex: 1 1 246px; min-width: 246px;
+  position: relative; overflow: hidden; min-width: 0; container-type: inline-size;
   border: 1px solid var(--border); border-radius: 11px;
   background: var(--surface-raised);
   transition: border-color .2s ease, transform .2s ease;
@@ -72,14 +75,16 @@
 .child-agent:nth-child(4) { animation-delay: 120ms; }
 @keyframes child-agent-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 .child-agent::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 2px; border-radius: 2px; background: var(--border-strong); }
-.child-agent.is-running { border-color: color-mix(in srgb, var(--prime) 28%, var(--border)); flex-basis: 300px; }
+.child-agent.is-running { border-color: color-mix(in srgb, var(--prime) 28%, var(--border)); }
 .child-agent.is-running::before { background: linear-gradient(180deg, transparent, var(--prime), transparent); background-size: 100% 55%; background-repeat: no-repeat; animation: child-agent-rail 2.4s linear infinite; }
-.child-agent.is-complete, .child-agent.is-failed { flex: 1 1 100%; }
+/* Only a card somebody opened by hand takes the whole row; a running fleet stays
+   side by side and each card scrolls its own history. */
+.child-agent[data-open="manual"] { grid-column: 1 / -1; order: 1; }
 .child-agent.is-complete::before { background: color-mix(in srgb, var(--success) 55%, transparent); }
 .child-agent.is-failed::before { background: var(--danger); }
 @keyframes child-agent-rail { from { background-position: 0 -120%; } to { background-position: 0 220%; } }
 
-.child-agent__head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px 10px 2px 12px; background: transparent; border: 0; text-align: left; font-size: 12px; color: var(--text); cursor: pointer; }
+.child-agent__head { display: flex; align-items: center; gap: 5px; width: 100%; padding: 7px 8px 0 10px; background: transparent; border: 0; text-align: left; font-size: 11.5px; color: var(--text); cursor: pointer; }
 .child-agent__head:hover, .child-agent__head:focus-visible { color: var(--text); }
 .child-agent__head:hover .child-agent__title { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .child-agent__index { flex: none; padding: 0 3px; border: 1px solid color-mix(in srgb, var(--prime) 34%, transparent); border-radius: 4px; color: var(--prime); font: 9.5px/14px var(--font-mono, monospace); }
@@ -88,8 +93,8 @@
 .child-agent.is-complete .child-agent__ring { border-color: transparent; background: color-mix(in srgb, var(--success) 85%, transparent); box-shadow: inset 0 0 0 3px var(--surface-raised); }
 .child-agent.is-failed .child-agent__ring { border-color: var(--danger); }
 @keyframes child-agent-spin { to { transform: rotate(360deg); } }
-.child-agent__title { flex: none; max-width: 42%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
-.child-agent__sub { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: var(--text-tertiary); }
+.child-agent__title { flex: 0 1 auto; max-width: 58%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.child-agent__sub { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: var(--text-tertiary); }
 .child-agent__state { flex: none; font-size: 10px; color: var(--text-tertiary); }
 .child-agent.is-running .child-agent__state { color: var(--prime); }
 .child-agent.is-failed .child-agent__state { color: var(--danger); }
@@ -97,7 +102,7 @@
 .child-agent__chev { flex: none; color: var(--text-tertiary); transition: transform .2s ease; }
 .child-agent.is-open .child-agent__chev { transform: rotate(90deg); }
 
-.child-agent__track { position: relative; display: flex; margin: 10px 12px 4px; padding: 0; list-style: none; }
+.child-agent__track { position: relative; display: flex; margin: 6px 10px 2px; padding: 0; list-style: none; }
 .child-agent__track::before {
   content: ""; position: absolute; top: 3px;
   left: calc(100% / var(--n) / 2); right: calc(100% / var(--n) / 2);
@@ -115,7 +120,7 @@
   0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--prime) 14%, transparent), 0 0 9px color-mix(in srgb, var(--prime) 55%, transparent); }
   50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--prime) 6%, transparent), 0 0 14px color-mix(in srgb, var(--prime) 85%, transparent); }
 }
-.child-agent__step span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; color: var(--text-tertiary); }
+.child-agent__step span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; color: var(--text-tertiary); }
 .child-agent__step.is-ok span { color: var(--text-secondary); }
 .child-agent__step.is-now span { color: var(--prime); }
 
@@ -132,9 +137,17 @@
   border-top: 1px solid var(--border); font-size: 12px;
   animation: child-agent-unfold 200ms ease-out both;
 }
+/* A running card shares the row, so its history gets a shorter window. */
+.child-agent[data-open="auto"] .child-agent__body { max-height: 200px; }
 @keyframes child-agent-unfold { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 .child-agent__task { margin-bottom: 10px; }
 .child-agent__task h4 { margin: 0 0 4px; color: var(--text-tertiary); font-size: 10.5px; font-weight: 550; }
+/* A tile in a four-across fleet has no room for the assignment line; the full
+   task stays on the button's title attribute and in the open card. */
+@container (max-width: 250px) {
+  .child-agent__sub, .child-agent__icon { display: none; }
+  .child-agent__title { max-width: 100%; }
+}
 .child-agent__task p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-secondary); }
 .child-agent__loading, .child-agent__empty, .child-agent__error { color: var(--text-tertiary); font-size: 11.5px; line-height: 1.6; }
 .child-agent__loading { display: flex; align-items: center; gap: 6px; }
