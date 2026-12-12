@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PiRig · 对话渲染层预览 v3</title>
+<style>
+  :root {
+    --bg: #0d0f13;
+    --panel: #14171d;
+    --panel-2: #191d25;
+    --line: #262b35;
+    --line-soft: #1d222b;
+    --text: #e8eaf0;
+    --text-2: #a2a8b8;
+    --text-3: #6c7385;
+    --prime: #7c5cff;
+    --prime-2: #a78bfa;
+    --cyan: #22d3ee;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(900px 420px at 18% -10%, rgba(124, 92, 255, .16), transparent 70%),
+      radial-gradient(700px 380px at 92% 8%, rgba(34, 211, 238, .10), transparent 72%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 28px 24px 120px;
+  }
+
+  header.bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0 12px;
+    margin-bottom: 8px;
+    background: linear-gradient(180deg, rgba(13, 15, 19, .96), rgba(13, 15, 19, .72) 70%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 13px;
+    color: #fff;
+    background: linear-gradient(140deg, var(--prime), #4f46e5);
+    box-shadow: 0 0 0 1px rgba(167, 139, 250, .35), 0 8px 24px -12px var(--prime);
+  }
+
+  .bar h1 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: .2px; }
+  .bar small { color: var(--text-3); font-size: 12px; }
+  .bar .pill {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-2);
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  /* ---------- 用户消息 ---------- */
+  .turn { margin-top: 26px; }
+
+  .user-row { display: flex; justify-content: flex-end; }
+
+  .user-msg {
+    max-width: 78%;
+    padding: 11px 15px;
+    border-radius: 16px 16px 4px 16px;
+    background: linear-gradient(150deg, rgba(124, 92, 255, .18), rgba(124, 92, 255, .07));
+    border: 1px solid rgba(124, 92, 255, .28);
+    color: #eae7ff;
+    box-shadow: 0 12px 30px -22px var(--prime);
+  }
+
+  /* ---------- 助手回合：左轨 + 步骤 ---------- */
+  .assistant { margin-top: 18px; }
+
+  .assistant-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #d9d3ff;
+    background: #1b1a2c;
+    border: 1px solid rgba(124, 92, 255, .35);
+  }
+
+  .meta { font-size: 12px; color: var(--text-3); }
+  .meta b { color: var(--text-2); font-weight: 600; }
+
+  .dot-live {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, .6);
+    animation: live 1.8s infinite;
+  }
+  .dot-live.done { background: var(--text-3); animation: none; box-shadow: none; }
+
+  @keyframes live {
+    0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, .55); }
+    70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  }
+
+  .steps { position: relative; padding-left: 26px; }
+
+  .steps::before {
+    content: "";
+    position: absolute;
+    left: 9px;
+    top: 6px;
+    bottom: 10px;
+    width: 2px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(124, 92, 255, .55), rgba(124, 92, 255, .08) 60%, transparent);
+  }
+
+  .steps::after {
+    content: "";
+    position: absolute;
+    left: 9px;
+    top: 6px;
+    width: 2px;
+    height: 42%;
+    border-radius: 2px;
+    background: linear-gradient(180deg, transparent, var(--cyan), transparent);
+    opacity: .75;
+    animation: sweep 4.5s cubic-bezier(.4, 0, .2, 1) infinite;
+  }
+
+  @keyframes sweep {
+    0% { transform: translateY(-30%); opacity: 0; }
+    18% { opacity: .8; }
+    100% { transform: translateY(190%); opacity: 0; }
+  }
+
+  .step { position: relative; margin-bottom: 10px; animation: rise .34s cubic-bezier(.2, .7, .2, 1) both; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .node {
+    position: absolute;
+    left: -26px;
+    top: 12px;
+    width: 20px;
+    height: 20px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    color: var(--text-2);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    transition: border-color .2s, color .2s, box-shadow .2s;
+  }
+
+  .step:hover .node { border-color: rgba(124, 92, 255, .45); color: var(--prime-2); }
+
+  .step.is-current .node {
+    color: #fff;
+    border-color: rgba(124, 92, 255, .7);
+    background: linear-gradient(140deg, rgba(124, 92, 255, .9), rgba(79, 70, 229, .9));
+    box-shadow: 0 0 0 4px rgba(124, 92, 255, .14);
+    animation: ring 2s ease-out infinite;
+  }
+
+  @keyframes ring {
+    0% { box-shadow: 0 0 0 0 rgba(124, 92, 255, .35), 0 0 0 4px rgba(124, 92, 255, .10); }
+    70% { box-shadow: 0 0 0 9px rgba(124, 92, 255, 0), 0 0 0 4px rgba(124, 92, 255, .06); }
+    100% { box-shadow: 0 0 0 0 rgba(124, 92, 255, 0), 0 0 0 4px rgba(124, 92, 255, .10); }
+  }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, var(--panel), #12151b);
+    overflow: hidden;
+    transition: border-color .22s, transform .22s, box-shadow .22s;
+  }
+
+  .step:hover .card { border-color: #313845; box-shadow: 0 18px 40px -30px #000; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 9px 12px;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .tag {
+    font-size: 10.5px;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+    color: var(--text-3);
+    padding: 1px 7px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    flex: none;
+  }
+
+  .tag.think { color: #c4b5fd; border-color: rgba(124, 92, 255, .4); background: rgba(124, 92, 255, .10); }
+  .tag.tool { color: #a5f3fc; border-color: rgba(34, 211, 238, .35); background: rgba(34, 211, 238, .08); }
+
+  .card-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .status { font-size: 11px; color: var(--text-3); flex: none; }
+  .status.ok { color: var(--ok); }
+
+  .chev {
+    flex: none;
+    width: 16px; height: 16px;
+    color: var(--text-3);
+    transition: transform .24s cubic-bezier(.2, .7, .2, 1);
+  }
+  .card.is-open .chev { transform: rotate(90deg); }
+
+  /* 折叠：grid 0fr → 1fr，动画平滑且不用测高度 */
+  .fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .30s cubic-bezier(.2, .7, .2, 1);
+  }
+  .card.is-open .fold { grid-template-rows: 1fr; }
+  .fold > div { overflow: hidden; }
+
+  .body {
+    padding: 2px 12px 12px;
+    border-top: 1px solid var(--line-soft);
+    font-size: 13px;
+    color: var(--text-2);
+    opacity: 0;
+    transition: opacity .22s .06s;
+  }
+  .card.is-open .body { opacity: 1; }
+
+  pre {
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #0a0c10;
+    border: 1px solid #1c212a;
+    color: #cfd6e4;
+    font: 12.5px/1.65 "Cascadia Mono", Consolas, "Microsoft YaHei", monospace;
+    overflow: auto;
+    white-space: pre;
+  }
+  pre .ok-line { color: var(--ok); }
+
+  /* ---------- 子智能体编队 ---------- */
+  .fleet-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px 8px;
+  }
+  .fleet-head b { font-size: 12.5px; color: var(--text-2); font-weight: 600; }
+  .fleet-head span { font-size: 11px; color: var(--text-3); }
+  .fleet-head .grow { flex: 1; }
+  .fleet-head .count { color: var(--ok); }
+
+  .fleet {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 8px;
+    padding: 0 10px 10px;
+  }
+
+  .child {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--panel-2);
+    overflow: hidden;
+    transition: border-color .2s, transform .2s;
+  }
+  .child:hover { border-color: #353d4b; transform: translateY(-1px); }
+
+  .child.running { border-color: rgba(124, 92, 255, .42); }
+  .child.running::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(124, 92, 255, .16) 45%, transparent 70%);
+    background-size: 220% 100%;
+    animation: shimmer 2.2s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes shimmer {
+    from { background-position: 160% 0; }
+    to { background-position: -60% 0; }
+  }
+
+  .child-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .idx {
+    font: 10.5px/1 "Cascadia Mono", Consolas, monospace;
+    color: var(--text-3);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 2px 4px;
+  }
+
+  .child-name { color: #ddd8ff; font-weight: 600; font-size: 12px; }
+  .child-sub {
+    flex: 1;
+    min-width: 0;
+    color: var(--text-3);
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .badge {
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--text-3);
+    flex: none;
+  }
+  .badge.ok { color: var(--ok); border-color: rgba(52, 211, 153, .35); background: rgba(52, 211, 153, .08); }
+  .badge.run { color: #c4b5fd; border-color: rgba(124, 92, 255, .4); background: rgba(124, 92, 255, .12); }
+
+  /* 轨道：每张卡底部的进度细条 */
+  .track {
+    position: relative;
+    height: 2px;
+    background: #22262f;
+  }
+  .track i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--p, 100%);
+    background: linear-gradient(90deg, var(--prime), var(--cyan));
+    box-shadow: 0 0 8px rgba(124, 92, 255, .5);
+    transition: width .5s ease;
+  }
+  .child.running .track i { animation: breathe 1.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .55; } }
+
+  /* ---------- 结论 ---------- */
+  .answer {
+    margin-top: 2px;
+    padding: 12px 14px;
+    border-left: 2px solid rgba(124, 92, 255, .55);
+    background: linear-gradient(90deg, rgba(124, 92, 255, .07), transparent 70%);
+    border-radius: 0 10px 10px 0;
+    color: #d8dbe4;
+  }
+
+  /* ---------- 输入框 ---------- */
+  .composer {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    padding: 14px 24px 18px;
+    background: linear-gradient(0deg, rgba(13, 15, 19, .98) 40%, transparent);
+    z-index: 4;
+  }
+  .composer-inner {
+    max-width: 912px;
+    margin: 0 auto;
+    border: 1px solid #2b3140;
+    border-radius: 16px;
+    background: rgba(20, 23, 29, .92);
+    box-shadow: 0 24px 60px -32px #000;
+    padding: 11px 12px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .composer-inner:focus-within {
+    border-color: rgba(124, 92, 255, .55);
+    box-shadow: 0 0 0 3px rgba(124, 92, 255, .12), 0 24px 60px -32px #000;
+  }
+  .composer-inner textarea {
+    width: 100%;
+    resize: none;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    min-height: 24px;
+    max-height: 120px;
+  }
+  .composer-inner textarea::placeholder { color: #5b6273; }
+  .composer-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .chip {
+    font-size: 11.5px;
+    color: var(--text-2);
+    border: 1px solid var(--line);
+    background: #171b22;
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+  .send {
+    margin-left: auto;
+    width: 30px; height: 30px;
+    border-radius: 10px;
+    border: 0;
+    display: grid; place-items: center;
+    color: #fff;
+    background: linear-gradient(140deg, var(--prime), #4f46e5);
+    box-shadow: 0 10px 24px -12px var(--prime);
+    cursor: pointer;
+    transition: transform .15s, filter .15s;
+  }
+  .send:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+  .hint { text-align: center; color: var(--text-3); font-size: 11px; margin-top: 8px; }
+
+  @media (max-width: 640px) {
+    .shell { padding: 18px 14px 130px; }
+    .user-msg { max-width: 92%; }
+    .fleet { grid-template-columns: 1fr; }
+    .steps::after { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="bar">
+    <div class="mark">Pi</div>
+    <div>
+      <h1>子代理与步骤 · 渲染层重构预览</h1>
+      <small>PiRig / 对话区 v3</small>
+    </div>
+    <div class="pill">设计稿 · 数据为示例</div>
+  </header>
+
+  <div class="turn">
+    <div class="user-row">
+      <div class="user-msg">现在展示一下调用子代理，随便提问一个问题，我看是怎么展示的。顺便把 D:\a 的顶层条目列出来。</div>
+    </div>
+  </div>
+
+  <div class="assistant">
+    <div class="assistant-head">
+      <div class="avatar">Pi</div>
+      <div class="meta"><span class="dot-live"></span> <b>正在工作</b> · 12 秒 · 4 步</div>
+    </div>
+
+    <div class="steps" id="steps">
+      <!-- 步骤 1：思考 -->
+      <div class="step is-current" data-step>
+        <div class="node">1</div>
+        <div class="card is-open" data-card>
+          <button class="card-head" data-toggle>
+            <span class="tag think">思考</span>
+            <span class="card-title">先看清任务，再决定派几个子代理</span>
+            <span class="status">进行中</span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+          </button>
+          <div class="fold"><div>
+            <div class="body">
+              主人要两件事：展示子代理怎么显示，以及 <code>D:\a</code> 的顶层条目。
+              第二件是只读的目录列举，可以并行分给一个子代理；第一件我自己回答。
+              子代理只读、无输入框，进主对话，不进左侧会话栏。
+            </div>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- 步骤 2：工具 -->
+      <div class="step" data-step>
+        <div class="node">2</div>
+        <div class="card" data-card>
+          <button class="card-head" data-toggle>
+            <span class="tag tool">bash</span>
+            <span class="card-title">cmd //c "dir /b D:\a"</span>
+            <span class="status ok">完成</span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+          </button>
+          <div class="fold"><div>
+            <div class="body">
+              <pre>.ccgui
+archify-work
+package.json
+snake.html
+word_lengths.py
+_mp
+_selftest.txt
+_snow_probe.txt
+__pycache__
+<span class="ok-line">雪儿写的验证文件.txt</span></pre>
+            </div>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- 步骤 3：子代理编队 -->
+      <div class="step" data-step>
+        <div class="node">3</div>
+        <div class="card is-open" data-card>
+          <button class="card-head" data-toggle>
+            <span class="tag">delegate</span>
+            <span class="card-title">派出 4 个子智能体并行处理</span>
+            <span class="status">2 / 4 完成</span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+          </button>
+          <div class="fold"><div>
+            <div class="body" style="padding:0;border-top:0">
+              <div class="fleet-head">
+                <b>子智能体</b><span>4 个</span>
+                <span class="grow"></span>
+                <span class="count">2 个已完成 · 2 个运行中</span>
+              </div>
+              <div class="fleet">
+                <div class="child running">
+                  <div class="child-head">
+                    <span class="idx">01</span>
+                    <span class="child-name">delegate</span>
+                    <span class="child-sub">数 D:/a 顶层有多少个文件</span>
+                    <span class="badge run">运行中</span>
+                  </div>
+                  <div class="track"><i style="--p:64%"></i></div>
+                </div>
+                <div class="child running">
+                  <div class="child-head">
+                    <span class="idx">02</span>
+                    <span class="child-name">delegate</span>
+                    <span class="child-sub">读 package.json 的 dependencies</span>
+                    <span class="badge run">运行中</span>
+                  </div>
+                  <div class="track"><i style="--p:38%"></i></div>
+                </div>
+                <div class="child">
+                  <div class="child-head">
+                    <span class="idx">03</span>
+                    <span class="child-name">delegate</span>
+                    <span class="child-sub">列出 D:/a 顶层条目</span>
+                    <span class="badge ok">已完成</span>
+                  </div>
+                  <div class="track"><i style="--p:100%"></i></div>
+                </div>
+                <div class="child">
+                  <div class="child-head">
+                    <span class="idx">04</span>
+                    <span class="child-name">delegate</span>
+                    <span class="child-sub">读 package.json 的 name 和 version</span>
+                    <span class="badge ok">已完成</span>
+                  </div>
+                  <div class="track"><i style="--p:100%"></i></div>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- 步骤 4：结论 -->
+      <div class="step" data-step>
+        <div class="node">4</div>
+        <div class="card is-open" data-card>
+          <button class="card-head" data-toggle>
+            <span class="tag">回答</span>
+            <span class="card-title">顶层 10 项，中文文件名正常显示</span>
+            <span class="status ok">完成</span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+          </button>
+          <div class="fold"><div>
+            <div class="body">
+              <div class="answer">
+                D:\a 顶层共 10 项，其中 6 个文件、4 个目录。子代理卡片左右并排、运行中的带流光，
+                停止后自动折叠成一行，不再整块占满屏。
+              </div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="composer">
+  <div class="composer-inner">
+    <textarea rows="1" placeholder="向 Pi 提问，使用 @ 引用会话和技能，使用 / 输入命令"></textarea>
+    <div class="composer-foot">
+      <span class="chip">SenseNova 6.8 Flash</span>
+      <span class="chip">标准</span>
+      <button class="send" title="发送">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 13V3.5M8 3.5 3.8 7.7M8 3.5l4.2 4.2"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="hint">动效预览：点卡片头可展开/收起；运行中卡片有流光与呼吸进度条</div>
+</div>
+
+<script>
+  document.querySelectorAll('[data-toggle]').forEach(function (head) {
+    head.addEventListener('click', function () {
+      var card = head.closest('[data-card]');
+      card.classList.toggle('is-open');
+    });
+  });
+
+  // 让"当前步骤"的光环在步骤之间缓慢游走，展示运行中的视觉语言
+  var steps = Array.prototype.slice.call(document.querySelectorAll('[data-step]'));
+  var cursor = 0;
+  setInterval(function () {
+    steps.forEach(function (s) { s.classList.remove('is-current'); });
+    cursor = (cursor + 1) % steps.length;
+    steps[cursor].classList.add('is-current');
+  }, 3200);
+
+  // 运行中的子代理进度条缓慢推进，让"活着"这件事看得见
+  document.querySelectorAll('.child.running .track i').forEach(function (bar, i) {
+    var p = i === 0 ? 64 : 38;
+    setInterval(function () {
+      p = p >= 96 ? 24 : p + 1;
+      bar.style.setProperty('--p', p + '%');
+    }, 900);
+  });
+</script>
+</body>
+</html>
