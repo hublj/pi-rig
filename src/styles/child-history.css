@@ -46,7 +46,7 @@
    Structure comes from three tonal layers — the block, the raised nodes, and
    the connectors between them — the way the rest of the app separates regions. */
 .child-agents {
-  position: relative; margin: 10px 0 4px; padding: 8px 12px 12px;
+  position: relative; margin: 10px 0 4px; padding: 10px clamp(20px, 5%, 46px) 14px;
   border-radius: 12px; container-type: inline-size;
   background: var(--surface-subtle);
   animation: child-agents-in 220ms ease-out both;
