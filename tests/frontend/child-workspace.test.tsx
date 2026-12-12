@@ -20,10 +20,20 @@ function Probe({ bridge, harness = 'omp', visible = true, rosterVisible = true }
   return state.roster ? <ChildSessionRows roster={state.roster} /> : null
 }
 
-it.each<HarnessId>(['pi', 'omp'])('shows no child roster on %s without requesting child data', async (harness) => {
-  const list = vi.fn()
+it.each<HarnessId>(['pi', 'omp'])('requests the child roster for %s while the session is on screen', async (harness) => {
+  const list = vi.fn(async () => ({ supported: true, children: [child], truncated: false }) as ChildRoster)
   const bridge = { subagents: { list, history: vi.fn() } } as unknown as PiRigApi
   await act(async () => root.render(<Probe bridge={bridge} harness={harness} />))
+  await act(async () => { await vi.advanceTimersByTimeAsync(1) })
+  expect(list).toHaveBeenCalledWith(parent.filePath, harness)
+  expect(state.roster?.kind).toBe('ready')
+  expect(host.textContent).toContain('Check Git')
+})
+
+it('requests nothing without an open session', async () => {
+  const list = vi.fn()
+  const bridge = { subagents: { list, history: vi.fn() } } as unknown as PiRigApi
+  await act(async () => root.render(<Probe bridge={bridge} visible={false} />))
   expect(state.roster).toBeUndefined()
   expect(host.textContent).toBe('')
   expect(list).not.toHaveBeenCalled()

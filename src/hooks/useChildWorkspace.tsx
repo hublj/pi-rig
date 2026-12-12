@@ -33,14 +33,14 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
   const selected = harness === 'omp' && selection?.parentFile === parentFile ? selection : undefined
   const observeRoster = rosterVisible || selected !== undefined
   useEffect(() => {
-    if (!parentFile || harness !== 'omp' || !api || !observeRoster) return
+    if (!parentFile || !api || !observeRoster) return
     let alive = true
     let pending = false
     const refresh = async () => {
       if (pending || document.visibilityState === 'hidden') return
       pending = true
       try {
-        const result = await api.list(parentFile, 'omp')
+        const result = await api.list(parentFile, harness)
         if (alive) setRosterState({ parentFile, result })
       } catch (error) {
         if (alive) setRosterState({ parentFile, error: errorMessage(error) })
@@ -53,7 +53,7 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
     return () => { alive = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
   }, [api, harness, observeRoster, parentFile, revision])
   const open = useCallback((child: ChildSession, trigger: HTMLButtonElement) => {
-    if (!parentFile || harness !== 'omp') return
+    if (!parentFile) return
     triggerRef.current = trigger
     setSelection({ parentFile, child })
     if (compact) setSidebarOpen(false)
@@ -69,7 +69,7 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
   const retry = useCallback(() => setRevision((value) => value + 1), [])
   const roster = useMemo<ChildRosterView | undefined>(() => {
     // Harnesses without child history get no roster at all, so no note is shown in the sidebar.
-    if (!parentFile || harness !== 'omp' || !api) return
+    if (!parentFile || !api) return
     if (currentRoster && 'error' in currentRoster) return { kind: 'error', parentFile, message: currentRoster.error, retry }
     if (!result) return { kind: 'loading', parentFile }
     if (!result.supported) return

@@ -289,22 +289,22 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
   let loadedChildService: import('./subagents').OmpChildService | undefined
   const children = (): Promise<import('./subagents').OmpChildService> => childService ??= import('./subagents').then(({ OmpChildService }) => {
     loadedChildService = new OmpChildService({
-      authorizeParent: (path) => services.omp.sessions.requireSessionPath(path),
-      liveRoster: (path) => services.omp.agents.readOmpSubagents(path),
+      authorizeParent: (path, harness) => harness === 'pi' ? services.pi.sessions.requireSessionPath(path) : services.omp.sessions.requireSessionPath(path),
+      liveRoster: (path, harness) => harness === 'pi' ? Promise.resolve(undefined) : services.omp.agents.readOmpSubagents(path),
     })
     return loadedChildService
   }).catch((error) => { childService = undefined; throw error })
   handle('subagents:list', async (event, parent, harness) => {
-    if (requireHarness(harness) !== 'omp') return { supported: false, reason: 'Child history is currently available for OMP only.' }
+    const harnessId = requireHarness(harness)
     const service = await children()
     verify(event)
-    return service.list(event.sender.id, parent)
+    return service.list(event.sender.id, parent, harnessId)
   })
   handle('subagents:history', async (event, parent, childId, options, harness) => {
-    if (requireHarness(harness) !== 'omp') throw new TypeError('Child history is currently available for OMP only.')
+    const harnessId = requireHarness(harness)
     const service = await children()
     verify(event)
-    return service.history(event.sender.id, parent, childId, options)
+    return service.history(event.sender.id, parent, childId, options, harnessId)
   })
   handle('agent:list', () => [...services.omp.agents.list(), ...services.pi.agents.list()])
 
