@@ -189,16 +189,20 @@
 .work-steps__plain { min-width: 0; }
 .work-step { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: start; border-radius: 9px; }
 .work-step__rail { position: relative; grid-row: 1 / -1; align-self: stretch; width: 14px; }
-.work-step__rail::before { content: ''; position: absolute; top: 15px; bottom: -5px; left: 6px; width: 1px; background: var(--step-rail); }
-.work-step__rail::after { content: ''; position: absolute; top: 9px; left: 3px; width: 7px; height: 7px; border: 1.5px solid var(--border-strong); border-radius: 50%; background: var(--surface-hover); }
-.work-step.is-running .work-step__rail::after { border-color: var(--prime); background: var(--prime); box-shadow: 0 0 0 3px color-mix(in srgb, var(--prime) 15%, transparent); animation: work-step-pulse 1.9s ease-in-out infinite; }
+/* One status light per step and no connector line: the number carries the
+   order, the dot carries the state — yellow while running, green when it
+   finished, red when it failed. */
+.work-step__rail::after { content: ''; position: absolute; top: 9px; left: 3px; width: 7px; height: 7px; border: 1.5px solid var(--border-strong); border-radius: 50%; background: var(--surface-hover); transition: border-color .18s ease, background .18s ease; }
+.work-step.is-running .work-step__rail::after { border-color: var(--warning); background: var(--warning); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 20%, transparent); animation: work-step-pulse 1.9s ease-in-out infinite; }
+.work-step.is-done .work-step__rail::after { border-color: var(--success); background: var(--success); }
 .work-step.is-failed .work-step__rail::after { border-color: var(--danger); background: var(--danger); }
 .work-step.is-waiting .work-step__rail::after { border-color: var(--warning); background: var(--warning); }
 .work-step__head { min-height: 28px; gap: 6px; padding: 2px 6px; border-radius: 8px; }
 .work-step__head:hover:not(:disabled) { background: var(--step-surface); }
 .work-step__head:focus-visible { outline: 1px solid var(--focus); outline-offset: -1px; }
-.work-step__index { min-width: 15px; height: 15px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 4px; color: var(--step-index-text); background: var(--step-index-bg); font-size: 9.5px; font-variant-numeric: tabular-nums; }
-.work-step.is-running .work-step__index { color: var(--prime); background: color-mix(in srgb, var(--prime) 13%, transparent); }
+.work-step__index { min-width: 15px; height: 15px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 4px; color: var(--step-index-text); background: var(--step-index-bg); font-size: 9.5px; font-variant-numeric: tabular-nums; transition: color .18s ease, background .18s ease; }
+.work-step.is-running .work-step__index { color: var(--warning); background: color-mix(in srgb, var(--warning) 16%, transparent); }
+.work-step.is-done .work-step__index { color: var(--success); background: var(--success-soft); }
 .work-step.is-failed .work-step__index { color: var(--danger); background: var(--danger-soft); }
 .work-step__body { grid-column: 2; min-width: 0; margin: 0 0 5px; padding: 4px 8px 2px; border-left: 1px solid var(--step-border-active); border-radius: 0 8px 8px 0; color: var(--text-secondary); background: color-mix(in srgb, var(--step-surface-active) 62%, transparent); backdrop-filter: blur(var(--app-glass-blur)); }
 .work-step-narrative { padding: 3px 0 4px 20px; }
@@ -206,8 +210,8 @@
 .work-step__body .activity-line--reasoning { max-height: 200px; overflow: auto; padding: 1px 0 7px; color: var(--text-secondary); font-size: 13px; line-height: 1.6; scrollbar-width: thin; }
 .work-step__body .activity-tool__details { margin: 0 0 5px; }
 @keyframes work-step-pulse {
-  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--prime) 15%, transparent); }
-  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--prime) 6%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 22%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--warning) 5%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .work-step.is-running .work-step__rail::after { animation: none; }
