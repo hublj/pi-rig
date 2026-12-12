@@ -137,4 +137,48 @@ describe('composer queue tray', () => {
     expect(textarea.value).toBe('unsent draft\n\nqueued text')
   })
 
+  it('offers only the stop control while a turn runs and the draft is empty', () => {
+    act(() => root.render(<Composer {...queueProps()} />))
+
+    expect(container.querySelector('.send-button--stop')).not.toBeNull()
+    expect(container.querySelector('.send-button--busy-send')).toBeNull()
+  })
+
+  it.each([
+    ['queue', 'Queue message for the next turn'],
+    ['steer', 'Send message into the running turn'],
+  ] as const)('turns the stop control into a send button beside it for a %s draft', async (enterAction, label) => {
+    const onSend = vi.fn()
+    act(() => root.render(<Composer {...queueProps({ messageEnterAction: enterAction, onSend })} />))
+    const textarea = container.querySelector<HTMLTextAreaElement>('textarea')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(textarea, 'mid-turn note')
+      textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+
+    const send = container.querySelector<HTMLButtonElement>('.send-button--busy-send')
+    expect(send?.getAttribute('aria-label')).toBe(label)
+    expect(send?.dataset.intent).toBe(enterAction)
+    expect(container.querySelector('.send-button--stop')).not.toBeNull()
+
+    await act(async () => send?.click())
+    expect(onSend).toHaveBeenCalledWith('mid-turn note', [], enterAction)
+    expect(textarea.value).toBe('')
+  })
+
+  it('labels a steer already inside the running turn instead of offering controls it cannot honour', () => {
+    const onDelete = vi.fn()
+    const onEdit = vi.fn()
+    act(() => root.render(<Composer {...queueProps({
+      queuedMessages: [{ id: 'steer-1', text: 'stop after this file', intent: 'steer' as const }],
+      onDeleteQueuedMessage: onDelete,
+      onEditQueuedMessage: onEdit,
+    })} />))
+
+    const item = container.querySelector<HTMLElement>('.composer-queue__item')
+    expect(item?.dataset.intent).toBe('steer')
+    expect(item?.querySelector('.composer-queue__badge')?.textContent).toBe('Steer')
+    expect(item?.querySelector('.composer-queue__state')?.textContent).toBe('Sent')
+    expect(item?.querySelector('.composer-queue__action')).toBeNull()
+  })
 })

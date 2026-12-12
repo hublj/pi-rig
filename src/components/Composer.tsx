@@ -277,6 +277,12 @@ export const Composer = memo(function Composer({
     }
   }
 
+  // While a turn is running the primary button only becomes a send control once
+  // there is something to send: an idle-looking arrow over an empty box would
+  // collide with the stop control the user needs most at that moment.
+  const busyIntent: PromptDeliveryIntent = messageEnterAction === 'steer' ? 'steer' : 'queue'
+  const hasContent = Boolean(value.trim() || images.length || textFiles.length || unsupportedFiles.length || annotations.length || terminalSelection?.text)
+
   const sendQueuedMessageImmediately = async (queued: QueuedPrompt) => {
     onDeleteQueuedMessage?.(queued)
     try {
@@ -447,15 +453,30 @@ export const Composer = memo(function Composer({
               </button>
             ) : null}
             {busy ? (
-              <button type="button" className="send-button send-button--stop" aria-label={t('composer.stop', { name: shortName })} onClick={() => void onStop()}>
-                <Square size={10} fill="currentColor" aria-hidden="true" />
-              </button>
+              <>
+                {hasContent ? (
+                  <button
+                    type="button"
+                    className="send-button send-button--busy-send"
+                    data-intent={busyIntent}
+                    aria-label={busyIntent === 'steer' ? t('composer.sendSteer') : t('composer.sendQueued')}
+                    title={busyIntent === 'steer' ? t('composer.sendSteerHint', { name: shortName }) : t('composer.sendQueuedHint', { name: shortName })}
+                    disabled={processingImages || submitting || loading || disabled}
+                    onClick={() => void submit(busyIntent)}
+                  >
+                    <ArrowUp size={17} />
+                  </button>
+                ) : null}
+                <button type="button" className="send-button send-button--stop" aria-label={t('composer.stop', { name: shortName })} title={t('composer.stop', { name: shortName })} onClick={() => void onStop()}>
+                  <Square size={10} fill="currentColor" aria-hidden="true" />
+                </button>
+              </>
             ) : (
               <button
                 type="button"
                 className="send-button"
                 aria-label={t('composer.send')}
-                disabled={(!value.trim() && images.length === 0 && textFiles.length === 0 && unsupportedFiles.length === 0 && annotations.length === 0 && !terminalSelection?.text) || processingImages || submitting || loading || disabled}
+                disabled={!hasContent || processingImages || submitting || loading || disabled}
                 onClick={() => void submit()}
               >
                 <ArrowUp size={17} />
