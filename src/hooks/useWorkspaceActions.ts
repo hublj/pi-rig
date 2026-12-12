@@ -575,12 +575,12 @@ export function createWorkspaceActions(getDeps: () => WorkspaceActionsDeps) {
     const stoppedOwner = workspace.runtimeOwnerRef.current
     const stoppedOwnerRuntimeId = stoppedOwner?.runtimeId
     const stoppedOwnerGeneration = stoppedOwner?.generation
-    try {
-      await bridge.agent.command(stoppedRuntimeId, { type: 'abort' } satisfies AgentRpcCommand)
-    } catch (error) { reportError(error) }
-    // Stop is the one control a stuck turn leaves the user, so it clears the
-    // local activity state even when the harness refuses the abort: a throw here
-    // used to leave the stop button and the queue notice up forever.
+    // Stop is the one control a stuck turn leaves the user, so it must answer
+    // immediately. The harness processes commands one at a time, which means an
+    // abort can sit in the queue behind the very turn it is meant to cancel;
+    // waiting for that round-trip left the button and the queue notice frozen.
+    // Send the abort, clear the local activity now, and let the harness catch up.
+    void bridge.agent.command(stoppedRuntimeId, { type: 'abort' } satisfies AgentRpcCommand).catch((error: unknown) => { reportError(error) })
     if (
       workspace.workspaceRef.current.generation !== stoppedGeneration
       || !ownsRuntime(workspace, stoppedRuntimeId, stoppedGeneration)
