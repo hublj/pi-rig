@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { indexStartedSession, sessionTitleFromPrompt, titleStartedSession } from '../../src/hooks/useWorkspaceActions'
-import type { PrimeWorkApi, SessionRecord } from '../../src/types/api'
+import type { PiRigApi, SessionRecord } from '../../src/types/api'
 
 const existing: SessionRecord = {
   id: 'existing', harness: 'omp', filePath: '/sessions/existing.jsonl', projectPath: '/project', title: 'Existing chat',
@@ -23,7 +23,7 @@ describe('new session indexing', () => {
     }
 
     const indexed = await indexStartedSession({
-      bridge: { sessions: { list } } as unknown as PrimeWorkApi,
+      bridge: { sessions: { list } } as unknown as PiRigApi,
       harness: 'omp',
       sessionFile: created.filePath,
       setSessions,
@@ -50,7 +50,7 @@ describe('new session indexing', () => {
     }
 
     await titleStartedSession({
-      bridge: { agent: { command }, sessions: { list } } as unknown as PrimeWorkApi,
+      bridge: { agent: { command }, sessions: { list } } as unknown as PiRigApi,
       harness: 'omp',
       runtimeId: 'runtime-created',
       sessionFile: untitled.filePath,
@@ -79,7 +79,7 @@ describe('new session indexing', () => {
     }
 
     await expect(titleStartedSession({
-      bridge: { agent: { command }, sessions: { list } } as unknown as PrimeWorkApi,
+      bridge: { agent: { command }, sessions: { list } } as unknown as PiRigApi,
       harness: 'omp',
       runtimeId: 'runtime-created',
       sessionFile: titled.filePath,
@@ -105,7 +105,7 @@ describe('new session indexing', () => {
     }
 
     const indexing = indexStartedSession({
-      bridge: { sessions: { list } } as unknown as PrimeWorkApi,
+      bridge: { sessions: { list } } as unknown as PiRigApi,
       harness: 'omp',
       sessionFile: '/sessions/created.jsonl',
       setSessions,
@@ -122,7 +122,7 @@ describe('new session indexing', () => {
 it('keeps a renderer-owned waiting question during explicit session indexing', async () => {
   const waiting: SessionRecord = { ...existing, status: 'waiting', unread: true }
   let current = [waiting]
-  const bridge = { sessions: { list: async () => [{ ...waiting, status: 'idle' }] } } as unknown as PrimeWorkApi
+  const bridge = { sessions: { list: async () => [{ ...waiting, status: 'idle' }] } } as unknown as PiRigApi
   await indexStartedSession({ bridge, harness: 'omp', sessionFile: waiting.filePath, activeSessionFile: () => '/other/session.jsonl', sessionHasOpenExtensionUi: (file) => file === waiting.filePath,
     setSessions: (next) => { current = typeof next === 'function' ? next(current) : next } })
   expect(current[0]).toMatchObject({ status: 'waiting', unread: true })

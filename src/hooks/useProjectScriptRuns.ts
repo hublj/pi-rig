@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ProjectScriptBusyError, setupNeedsRun, type ProjectScriptKind } from '@/lib/project-scripts'
-import type { HarnessId, PrimeWorkApi, ProjectRecord, WorkspaceView } from '@/types/api'
+import type { HarnessId, PiRigApi, ProjectRecord, WorkspaceView } from '@/types/api'
 import type { MessageKey, useLocaleTranslator } from '@/lib/i18n'
 import type { useTerminalSessions } from './useTerminalSessions'
 import { useStableCallback } from './useStableCallback'
@@ -17,7 +17,7 @@ export interface ActiveProjectScriptRun {
 }
 export type ProjectScriptRunOutcome = { cancelled: true } | { exitCode: number }
 interface ProjectScriptRunsOptions {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   project?: ProjectRecord
   cwd?: string
   sessionPath?: string

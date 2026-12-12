@@ -4,7 +4,7 @@ import type { ChildRosterView } from '@/components/ChildSessionRows'
 import { useChildHistory } from '@/hooks/useChildHistory'
 import { errorMessage } from '@/lib/errors'
 import { useI18n } from '@/lib/i18n'
-import type { HarnessId, PrimeWorkApi, SessionRecord } from '@/types/api'
+import type { HarnessId, PiRigApi, SessionRecord } from '@/types/api'
 import type { ChildRoster, ChildSession } from '@/types/subagents'
 
 const ChildHistoryPane = lazy(() => import('@/components/ChildHistoryPane'))
@@ -16,7 +16,7 @@ function LoadingChildPane() {
 
 /** Child inspection owns its reads and selection; the parent workspace is never activated or replaced. */
 export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisible, compact, setSidebarOpen }: {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   parent?: SessionRecord
   harness: HarnessId
   visible: boolean

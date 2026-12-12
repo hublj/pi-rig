@@ -32,7 +32,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
-  Reflect.deleteProperty(window, 'prime')
+  Reflect.deleteProperty(window, 'pirig')
   vi.restoreAllMocks()
 })
 
@@ -246,7 +246,7 @@ describe('FilesPanel component', () => {
         : [{ path: 'components', type: 'directory' as const }],
       skipped: 0,
     }))
-    Object.defineProperty(window, 'prime', { configurable: true, value: { projects: { listFiles } } })
+    Object.defineProperty(window, 'pirig', { configurable: true, value: { projects: { listFiles } } })
     await act(async () => root.render(<FilesPanel project={sampleProject} git={emptyGit} onReveal={vi.fn()} />))
     expect(listFiles).toHaveBeenCalledTimes(1)
     expect(container.textContent).not.toContain('AgentProgress.tsx')
@@ -267,7 +267,7 @@ describe('FilesPanel component', () => {
     const listFiles = vi.fn(async (path: string) => path.endsWith('/src')
       ? new Promise<{ entries: ProjectFileEntry[]; skipped: number }>((resolve) => { resolveDirectory = resolve })
       : { entries: [{ path: 'src', type: 'directory' as const }], skipped: 0 })
-    Object.defineProperty(window, 'prime', { configurable: true, value: { projects: { listFiles } } })
+    Object.defineProperty(window, 'pirig', { configurable: true, value: { projects: { listFiles } } })
     await act(async () => root.render(<FilesPanel project={sampleProject} git={emptyGit} onReveal={vi.fn()} />))
     await act(async () => container.querySelector<HTMLButtonElement>('.file-tree__item.is-directory')?.click())
     const next = { ...sampleProject, id: 'next', primaryFolder: '/workspace/next', folders: ['/workspace/next'] }
@@ -289,7 +289,7 @@ describe('FilesPanel component', () => {
       entries: sampleEntries,
       skipped: 0,
     }))
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -385,7 +385,7 @@ describe('FilesPanel component', () => {
       entries: sampleEntries,
       skipped: 0,
     }))
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -424,7 +424,7 @@ describe('FilesPanel component', () => {
       entries: sampleEntries,
       skipped: 0,
     }))
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -459,7 +459,7 @@ describe('FilesPanel component', () => {
       entries: [{ path: 'App.tsx', type: 'file' as const }],
       skipped: 2,
     }))
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -478,7 +478,7 @@ describe('FilesPanel component', () => {
       skipped: 0,
       truncated: true,
     }))
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -503,7 +503,7 @@ describe('FilesPanel component', () => {
       skipped: 0,
       truncated: root.includes('backend'),
     }))
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -524,7 +524,7 @@ describe('FilesPanel component', () => {
       skipped: 0,
       truncated: false,
     }))
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -542,7 +542,7 @@ describe('FilesPanel component', () => {
       entries: sampleEntries,
       skipped: 0,
     }))
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -602,7 +602,7 @@ describe('FilesPanel component', () => {
         skipped: 0,
       }
     })
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -625,7 +625,7 @@ describe('FilesPanel component', () => {
     const listFiles = vi.fn(async () => {
       throw new Error('Permission denied')
     })
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -643,7 +643,7 @@ describe('FilesPanel component', () => {
       entries: sampleEntries,
       skipped: 0,
     }))
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -671,7 +671,7 @@ describe('FilesPanel component', () => {
       entries: sampleEntries,
       skipped: 0,
     }))
-    Object.defineProperty(window, 'prime', {
+    Object.defineProperty(window, 'pirig', {
       configurable: true,
       value: { projects: { listFiles } },
     })
@@ -692,7 +692,7 @@ describe('FilesPanel component', () => {
 it('maps repository-relative status paths into a nested project folder', async () => {
   const project = { ...sampleProject, primaryFolder: '/repo/packages/app', folders: ['/repo/packages/app'], path: '/repo/packages/app' }
   const listFiles = vi.fn(async () => ({ entries: [{ path: 'package.json', type: 'file' }], skipped: 0, truncated: false }))
-  Object.defineProperty(window, 'prime', { configurable: true, value: { projects: { listFiles } } })
+  Object.defineProperty(window, 'pirig', { configurable: true, value: { projects: { listFiles } } })
   const git: GitStatus = { isRepo: true, root: '/repo', files: [{ path: 'packages/app/package.json', status: 'M', staged: false, additions: 1, deletions: 0 }, { path: 'package.json', status: 'A', staged: true, additions: 1, deletions: 0 }] }
   await act(async () => root.render(<FilesPanel project={project} git={git} onReveal={() => undefined} />))
   expect([...container.querySelectorAll('.file-tree__status')].map((item) => item.textContent)).toEqual(['M'])
@@ -701,7 +701,7 @@ it('maps repository-relative status paths into a nested project folder', async (
 
 it('does not claim a complete empty search result from a truncated listing', async () => {
   const listFiles = vi.fn(async () => ({ entries: [], skipped: 0, truncated: true }))
-  Object.defineProperty(window, 'prime', { configurable: true, value: { projects: { listFiles } } })
+  Object.defineProperty(window, 'pirig', { configurable: true, value: { projects: { listFiles } } })
   await act(async () => root.render(<FilesPanel project={sampleProject} git={emptyGit} onReveal={() => undefined} />))
   await enter(container.querySelector('input')!, 'missing')
   expect(container.textContent).toContain('some deeper paths are not shown or searchable')

@@ -21,7 +21,7 @@ import type { PrimeEventBuffer } from '@/lib/events'
 import { keepLiveCompactionReasons } from '@/lib/events/compaction'
 import { previewMatchesPrompt } from '@/lib/session-actions'
 import { findRuntimeForWorkspace, workspaceCwd } from '@/lib/workspace'
-import type { HarnessId, MessagePart, PrimeWorkApi, ProjectRecord, PromptDeliveryIntent, QueuedPrompt, RuntimeInfo, SessionActionSnapshot, SessionRecord, TranscriptMessage } from '@/types/api'
+import type { HarnessId, MessagePart, PiRigApi, ProjectRecord, PromptDeliveryIntent, QueuedPrompt, RuntimeInfo, SessionActionSnapshot, SessionRecord, TranscriptMessage } from '@/types/api'
 import { HARNESS_IDS } from '@/types/api'
 
 let queuedPromptSequence = 0
@@ -55,7 +55,7 @@ interface TranscriptLoad {
 }
 
 interface UseWorkspaceRuntimeOptions {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   /** Active harness; runtime discovery only attaches runtimes it owns. */
   harness?: HarnessId
   initialProject?: ProjectRecord

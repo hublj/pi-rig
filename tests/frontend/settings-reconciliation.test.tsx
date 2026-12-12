@@ -9,7 +9,7 @@ import { SettingsService } from '../../electron/main/settings'
 import { JsonStateStore } from '../../electron/main/store'
 import { useAppSettings } from '../../src/hooks/useAppSettings'
 import { DEFAULT_SETTINGS } from '../../src/lib/default-settings'
-import type { AppSettings, PrimeWorkApi } from '../../src/types/api'
+import type { AppSettings, PiRigApi } from '../../src/types/api'
 
 vi.mock('electron', () => ({ session: {} }))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -33,7 +33,7 @@ it('reconciles retained settings after the real main service rejects a login-ite
   const failure = new Error('login item refused')
   const service = new SettingsService(store, () => '/bin/sh', undefined, () => { throw failure })
   const get = vi.fn(async () => service.get())
-  const bridge = { settings: { get, update: (patch: unknown) => service.update(patch) } } as unknown as PrimeWorkApi
+  const bridge = { settings: { get, update: (patch: unknown) => service.update(patch) } } as unknown as PiRigApi
   const reportError = vi.fn()
   let state!: ReturnType<typeof useAppSettings>
   function Probe() { state = useAppSettings({ bridge, reportError }); return null }
@@ -62,7 +62,7 @@ it('finishes failure reconciliation before the next write without replacing newe
   const get = vi.fn().mockResolvedValueOnce(DEFAULT_SETTINGS).mockImplementationOnce(() => { order.push('recover'); return recovery.promise })
   const update = vi.fn().mockImplementationOnce(async () => { order.push('first'); throw failure })
     .mockImplementationOnce(() => { order.push('second'); return secondSave.promise })
-  const bridge = { settings: { get, update } } as unknown as PrimeWorkApi
+  const bridge = { settings: { get, update } } as unknown as PiRigApi
   const reportError = vi.fn()
   let state!: ReturnType<typeof useAppSettings>
   function Probe() { state = useAppSettings({ bridge, reportError }); return null }
@@ -88,7 +88,7 @@ it('keeps transient panels during failure reconciliation and reports the origina
   const failure = new Error('save failed')
   const get = vi.fn().mockResolvedValueOnce(DEFAULT_SETTINGS).mockRejectedValueOnce(new Error('refresh failed'))
   const update = vi.fn(async () => { throw failure })
-  const bridge = { settings: { get, update } } as unknown as PrimeWorkApi
+  const bridge = { settings: { get, update } } as unknown as PiRigApi
   const reportError = vi.fn()
   let state!: ReturnType<typeof useAppSettings>
   function Probe() { state = useAppSettings({ bridge, reportError }); return null }

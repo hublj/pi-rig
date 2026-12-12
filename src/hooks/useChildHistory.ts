@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorMessage } from '@/lib/errors'
-import type { PrimeWorkApi, TranscriptMessage } from '@/types/api'
+import type { PiRigApi, TranscriptMessage } from '@/types/api'
 import type { ChildHistoryPage } from '@/types/subagents'
 
 export interface ChildHistoryState {
@@ -21,7 +21,7 @@ function mergeMessages(older: TranscriptMessage[], newer: TranscriptMessage[]): 
 }
 
 /** Only the selected child owns a history request; closing or switching retires every pending result. */
-export function useChildHistory(api: PrimeWorkApi['subagents'] | undefined, parentFile: string | undefined, childId: string | undefined) {
+export function useChildHistory(api: PiRigApi['subagents'] | undefined, parentFile: string | undefined, childId: string | undefined) {
   const owner = parentFile && childId ? `${parentFile}\0${childId}` : undefined
   const [snapshot, setSnapshot] = useState<{ owner?: string; value: ChildHistoryState }>({ value: emptyHistory() })
   const loadEarlierRef = useRef<() => void>(() => undefined)

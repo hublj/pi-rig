@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AppSettings, CheckoutCatalog, PrimeWorkApi, ProjectRecord } from '@/types/api'
+import type { AppSettings, CheckoutCatalog, PiRigApi, ProjectRecord } from '@/types/api'
 import { useStableCallback } from './useStableCallback'
 
 interface CheckoutCatalogOptions {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   project?: ProjectRecord
   checkoutStrategy: AppSettings['checkoutStrategy']
   reportError(error: unknown): void

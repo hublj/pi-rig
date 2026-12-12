@@ -30,9 +30,9 @@ export interface PromptImage {
   mimeType: string
   data: string
 }
-export type PrimeCompactionReason = 'manual' | 'threshold' | 'overflow' | 'requested' | 'idle' | 'incomplete'
-export type PrimeCompactionStatus = 'running' | 'done' | 'failed' | 'cancelled'
-export type PrimeCompactionOutcome = 'failed' | 'cancelled' | 'skipped'
+export type CompactionReason = 'manual' | 'threshold' | 'overflow' | 'requested' | 'idle' | 'incomplete'
+export type CompactionStatus = 'running' | 'done' | 'failed' | 'cancelled'
+export type CompactionOutcome = 'failed' | 'cancelled' | 'skipped'
 export type TranscriptTextNotice =
   | { kind: 'provider-fallback'; label: string; from?: string }
   | { kind: 'empty-turn' }
@@ -47,10 +47,10 @@ export type MessagePart =
   | {
       type: 'compaction'
       partId?: string
-      status: PrimeCompactionStatus
-      reason?: PrimeCompactionReason
+      status: CompactionStatus
+      reason?: CompactionReason
       action?: string
-      outcome?: PrimeCompactionOutcome
+      outcome?: CompactionOutcome
       tokensBefore?: number
       firstKeptEntryId?: string
       summary?: string

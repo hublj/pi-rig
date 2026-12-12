@@ -14,7 +14,7 @@ import { formattingLocaleTag, resolveLocale, translate, type MessageKey } from '
 import { isUntitledSessionTitle } from '@/lib/session-title'
 import type { DEFAULT_SETTINGS } from '@/lib/default-settings'
 import { type OwnedGitStatus, type createSingleFlightAdmission, findProjectForSession, findRuntimeForWorkspace, newSessionProject, projectContainsPath, workspaceCwd } from '@/lib/workspace'
-import type { CapabilityMutationInput, ExtensionInstallInput, McpConnectionInput, McpStateInput, PrimeWorkApi, ProjectRecord, ProjectSortMode, PromptDeliveryIntent, PromptImage, RuntimeInfo, ScheduleInput, SchedulePatch, ProcessOutcome, SessionRecord, TranscriptMessage, WorkspaceView } from '@/types/api'
+import type { CapabilityMutationInput, ExtensionInstallInput, McpConnectionInput, McpStateInput, PiRigApi, ProjectRecord, ProjectSortMode, PromptDeliveryIntent, PromptImage, RuntimeInfo, ScheduleInput, SchedulePatch, ProcessOutcome, SessionRecord, TranscriptMessage, WorkspaceView } from '@/types/api'
 import type { useAppSettings } from '@/hooks/useAppSettings'
 import type { usePanelLayout } from '@/hooks/usePanelLayout'
 import type { usePluginSkills } from '@/hooks/usePluginSkills'
@@ -23,7 +23,7 @@ import type { useWorkspaceRuntime } from '@/hooks/useWorkspaceRuntime'
 import { mergeSessionCatalog } from '@/hooks/useBootstrap'
 
 export interface WorkspaceActionsDeps {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   initialized: boolean
   projects: ProjectRecord[]
   sessions: SessionRecord[]
@@ -53,7 +53,7 @@ export interface WorkspaceActionsDeps {
 }
 
 interface StartedSessionIndexInput {
-  bridge: PrimeWorkApi
+  bridge: PiRigApi
   harness: ProjectRecord['harness']
   sessionFile: string | undefined
   setSessions: Dispatch<SetStateAction<SessionRecord[]>>

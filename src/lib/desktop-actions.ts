@@ -1,8 +1,8 @@
 import { formattingLocaleTag, translate } from '@/lib/i18n'
-import type { PrimeWorkApi } from '@/types/api'
+import type { PiRigApi } from '@/types/api'
 import { errorMessage } from './errors'
 
-type ShellApi = Pick<PrimeWorkApi['app'], 'openExternal' | 'revealPath'>
+type ShellApi = Pick<PiRigApi['app'], 'openExternal' | 'revealPath'>
 
 /**
  * The main process answers these shell requests with a boolean instead of a

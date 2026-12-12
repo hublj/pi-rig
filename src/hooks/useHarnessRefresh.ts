@@ -1,10 +1,10 @@
 import { useCallback, useEffect } from 'react'
 import type { useAppSettings } from '@/hooks/useAppSettings'
 import type { useBootstrap } from '@/hooks/useBootstrap'
-import type { HarnessId, PrimeWorkApi } from '@/types/api'
+import type { HarnessId, PiRigApi } from '@/types/api'
 
 interface UseHarnessRefreshOptions {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   activeHarness: HarnessId
   /** Re-detects every harness in the main process and returns the new meta and settings. */
   refreshHarnesses: ReturnType<typeof useBootstrap>['refreshHarnesses']

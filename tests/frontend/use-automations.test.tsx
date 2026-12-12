@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useAutomations } from '../../src/hooks/useAutomations'
-import type { AutomationScheduleRecord, HarnessId, PrimeWorkApi } from '../../src/types/api'
+import type { AutomationScheduleRecord, HarnessId, PiRigApi } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let host: HTMLDivElement
@@ -31,7 +31,7 @@ it('subscribes without duplicating bootstrap and keeps only the latest refresh a
   const unsubscribe = vi.fn()
   let notify!: () => void
   const onChanged = vi.fn((callback: () => void) => { notify = callback; return unsubscribe })
-  const bridge = { schedules: { list, onChanged } } as unknown as PrimeWorkApi
+  const bridge = { schedules: { list, onChanged } } as unknown as PiRigApi
   let harness: HarnessId = 'omp'
   let state!: ReturnType<typeof useAutomations>
   const reportError = vi.fn()
@@ -56,7 +56,7 @@ it('subscribes without duplicating bootstrap and keeps only the latest refresh a
 it('reports a current refresh error and clears it after a later successful result', async () => {
   const failure = new Error('schedule unavailable')
   const list = vi.fn().mockRejectedValueOnce(failure).mockResolvedValueOnce([])
-  const bridge = { schedules: { list, onChanged: () => () => undefined } } as unknown as PrimeWorkApi
+  const bridge = { schedules: { list, onChanged: () => () => undefined } } as unknown as PiRigApi
   const reportError = vi.fn()
   let state!: ReturnType<typeof useAutomations>
   function Probe() { state = useAutomations({ bridge, harness: 'omp', reportError }); return null }

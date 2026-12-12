@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAgentEvents } from '../../src/hooks/useAgentEvents'
 import { useWorkspaceRuntime } from '../../src/hooks/useWorkspaceRuntime'
-import type { HarnessId, PrimeWorkApi, ProjectRecord, SessionRecord, TranscriptMessage } from '../../src/types/api'
+import type { HarnessId, PiRigApi, ProjectRecord, SessionRecord, TranscriptMessage } from '../../src/types/api'
 
 const project: ProjectRecord = {
   id: 'project', harness: 'omp', name: 'Project', path: '/project', folders: ['/project'], primaryFolder: '/project',
@@ -26,7 +26,7 @@ function Probe({
   initialSession = session,
   sessions = [session],
 }: {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   harness?: HarnessId
   initialProject?: ProjectRecord
   initialSession?: SessionRecord
@@ -190,7 +190,7 @@ describe('prompt admission versus background transcript reads', () => {
     vi.stubGlobal('requestAnimationFrame', vi.fn((callback: FrameRequestCallback) => { flushFrame = callback; return 1 }))
     vi.stubGlobal('cancelAnimationFrame', vi.fn())
     let deliver!: (payload: { runtimeId: string; event: Record<string, unknown> }) => void
-    const events = { agent: { onEvent: (listener: typeof deliver) => { deliver = listener; return () => undefined } } } as unknown as PrimeWorkApi
+    const events = { agent: { onEvent: (listener: typeof deliver) => { deliver = listener; return () => undefined } } } as unknown as PiRigApi
     function AgentEventsProbe() {
       latest = useWorkspaceRuntime({ bridge: null, harness: 'omp', initialProject: project, initialSession: session, sessions: [session], initialMessages: [], reportError: () => undefined })
       useAgentEvents({
@@ -259,7 +259,7 @@ describe('prompt admission versus background transcript reads', () => {
     const bridge = {
       sessions: { read },
       agent: { list: vi.fn(async () => []) },
-    } as unknown as PrimeWorkApi
+    } as unknown as PiRigApi
 
     await act(async () => { root.render(createElement(Probe, { bridge })) })
     await flush()
@@ -288,7 +288,7 @@ describe('prompt admission versus background transcript reads', () => {
     const bridge = {
       sessions: { read },
       agent: { list: vi.fn(async () => []) },
-    } as unknown as PrimeWorkApi
+    } as unknown as PiRigApi
 
     await act(async () => { root.render(createElement(Probe, { bridge })) })
     await flush()

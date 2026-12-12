@@ -6,7 +6,7 @@ import { useTerminalSessions } from '../../src/hooks/useTerminalSessions'
 import { useProjectScriptRuns } from '../../src/hooks/useProjectScriptRuns'
 import { ProjectScriptBusyError } from '../../src/lib/project-scripts'
 import { useLocaleTranslator } from '../../src/lib/i18n'
-import type { ProjectRecord, PrimeWorkApi, WorkspaceView } from '../../src/types/api'
+import type { ProjectRecord, PiRigApi, WorkspaceView } from '../../src/types/api'
 import type { TerminalDrawerHandle } from '../../src/components/TerminalDrawer'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -54,7 +54,7 @@ it('retains project runs across full-page visits and rejects stale completion ca
   let view: WorkspaceView = 'session'
   let terminals!: ReturnType<typeof useTerminalSessions>
   let scripts!: ReturnType<typeof useProjectScriptRuns>
-  const bridge = { projects: {} } as unknown as PrimeWorkApi
+  const bridge = { projects: {} } as unknown as PiRigApi
   const notify = vi.fn(); const reportError = vi.fn()
   function Probe() {
     const { t } = useLocaleTranslator('en')
@@ -102,7 +102,7 @@ it('gates automatic setup by view and persists an actual setup exit through the 
   let project = { ...baseProject, scripts: { setup: 'npm ci', run: 'npm run dev', setupLastRun: '' } }
   const markSetupStarted = vi.fn(async () => ({ ...project.scripts, setupLastRun: 'npm ci' }))
   const finishSetup = vi.fn(async () => ({ ...project.scripts, setupLastRun: 'npm ci' }))
-  const bridge = { projects: { markSetupStarted, finishSetup } } as unknown as PrimeWorkApi
+  const bridge = { projects: { markSetupStarted, finishSetup } } as unknown as PiRigApi
   const patchProjectScripts = vi.fn((_id: string, updated: NonNullable<ProjectRecord['scripts']>) => { project = { ...project, scripts: { setupLastRun: '', ...updated } } })
   const notify = vi.fn(); const reportError = vi.fn()
   let terminals!: ReturnType<typeof useTerminalSessions>
@@ -131,7 +131,7 @@ it('serializes inferred-project admission before creating a script drawer', asyn
   const admission = new Promise<ProjectRecord>((resolve) => { grant = resolve })
   const grantProject = vi.fn(() => admission)
   const project = { ...baseProject, inferred: true }
-  const bridge = { projects: {} } as unknown as PrimeWorkApi
+  const bridge = { projects: {} } as unknown as PiRigApi
   let terminals!: ReturnType<typeof useTerminalSessions>
   let scripts!: ReturnType<typeof useProjectScriptRuns>
   function Probe() {

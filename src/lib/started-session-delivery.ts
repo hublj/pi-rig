@@ -1,8 +1,8 @@
 import type { AgentRpcCommand } from '@/types/agent-command'
-import type { PrimeWorkApi, RuntimeInfo, SessionRecord } from '@/types/api'
+import type { PiRigApi, RuntimeInfo, SessionRecord } from '@/types/api'
 
 export interface StartedSessionDelivery {
-  bridge: PrimeWorkApi
+  bridge: PiRigApi
   /** The runtime PiRig started for this submission; no other submission shares it. */
   runtime: RuntimeInfo
   /** The workspace the submission was admitted for; the runtime must serve exactly it. */

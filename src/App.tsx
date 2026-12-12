@@ -45,7 +45,7 @@ import { useToast } from '@/hooks/useToast'
 import { useAutoCompaction } from '@/hooks/useAutoCompaction'
 import { useWorkspaceActions } from '@/hooks/useWorkspaceActions'
 import { useWorkspaceRuntime } from '@/hooks/useWorkspaceRuntime'
-import { PREVIEW_TAB_ID, HARNESS_IDS, type CheckoutAction, type HarnessId, type RuntimeInfo, type PrimeWorkApi, type PrimeModelDescriptor, type PrimeProviderDescriptor, type ProjectRecord, type QueuedPrompt, type ScheduleTiming, type SessionRecord, type TranscriptMessage, type WorkspaceView } from '@/types/api'
+import { PREVIEW_TAB_ID, HARNESS_IDS, type CheckoutAction, type HarnessId, type RuntimeInfo, type PiRigApi, type PrimeModelDescriptor, type PrimeProviderDescriptor, type ProjectRecord, type QueuedPrompt, type ScheduleTiming, type SessionRecord, type TranscriptMessage, type WorkspaceView } from '@/types/api'
 
 const DemoApp = lazy(() => import('@/app/DemoApp'))
 const Transcript = lazy(() => import('@/components/Transcript').then((module) => ({ default: module.Transcript })))
@@ -59,7 +59,7 @@ const ActivityPage = lazy(() => import('@/pages/ActivityPage').then((module) => 
 const ScheduledPage = lazy(() => import('@/pages/ScheduledPage').then((module) => ({ default: module.ScheduledPage })))
 const PluginsPage = lazy(() => import('@/pages/PluginsPage').then((module) => ({ default: module.PluginsPage })))
 
-const hasBridge = () => typeof window !== 'undefined' && typeof window.prime !== 'undefined'
+const hasBridge = () => typeof window !== 'undefined' && typeof window.pirig !== 'undefined'
 // Stable fallback identities keep memoized children from re-rendering while the catalog loads.
 const EMPTY_MODELS: PrimeModelDescriptor[] = []
 const EMPTY_PROVIDERS: PrimeProviderDescriptor[] = []
@@ -67,11 +67,11 @@ const EMPTY_PROVIDERS: PrimeProviderDescriptor[] = []
 // streaming transcript array must not reach the memoized inspector subtree.
 const EMPTY_MESSAGES: TranscriptMessage[] = []
 export default function App() {
-  const bridge = hasBridge() ? window.prime ?? null : null
+  const bridge = hasBridge() ? window.pirig ?? null : null
   return bridge ? <WorkspaceApp bridge={bridge} /> : <Suspense fallback={<LoadingPanel label="app.loading.conversation" />}><DemoApp /></Suspense>
 }
 
-export function WorkspaceApp({ bridge, demo }: { bridge: PrimeWorkApi | null; demo?: typeof DemoWorkspaceData }) {
+export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?: typeof DemoWorkspaceData }) {
   const initialProject = demo?.SAMPLE_PROJECTS[0]
   const initialSession = demo?.SAMPLE_SESSIONS[0]
   const [projects, setProjects] = useState<ProjectRecord[]>(() => demo?.SAMPLE_PROJECTS ?? [])
@@ -341,7 +341,7 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PrimeWorkApi | null; de
   const previewContext = useStableCallback((webContentsId: number | null, sessionFile: string | null) => {
     if (bridge) void bridge.browser.setPreviewContext(webContentsId, sessionFile).catch(() => undefined)
   })
-  const navigateAgentTab = useStableCallback((...args: Parameters<PrimeWorkApi['browser']['navigateTab']>) => {
+  const navigateAgentTab = useStableCallback((...args: Parameters<PiRigApi['browser']['navigateTab']>) => {
     if (bridge) void bridge.browser.navigateTab(...args).catch(reportError)
   })
   const grantActiveProject = useStableCallback(() => activeProject ? grantProject(activeProject).then(() => undefined).catch(reportError) : undefined)

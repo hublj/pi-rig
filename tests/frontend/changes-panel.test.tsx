@@ -20,7 +20,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
-  Reflect.deleteProperty(window, 'prime')
+  Reflect.deleteProperty(window, 'pirig')
   vi.restoreAllMocks()
 })
 
@@ -59,7 +59,7 @@ describe('ChangesPanel status states', () => {
   it('confirms undoing the selected file before restoring it', async () => {
     const restore = vi.fn(async () => true)
     const diff = vi.fn(async () => ({ path: 'file.txt', staged: false, text: '', truncated: false }))
-    Object.defineProperty(window, 'prime', { configurable: true, value: { git: { diff, restore } } })
+    Object.defineProperty(window, 'pirig', { configurable: true, value: { git: { diff, restore } } })
     const onRefreshGit = vi.fn(async () => undefined)
 
     await act(async () => {
@@ -140,7 +140,7 @@ describe('ChangesPanel status states', () => {
 
 it('refreshes an unchanged selected file on a new Git snapshot without replacing the diff with a spinner', async () => {
   const diff = vi.fn(async () => ({ text: '+before' }))
-  Object.defineProperty(window, 'prime', { configurable: true, value: { git: { diff } } })
+  Object.defineProperty(window, 'pirig', { configurable: true, value: { git: { diff } } })
   const files = [{ path: 'file.txt', status: 'M', staged: false, additions: 1, deletions: 0 }]
   await act(async () => root.render(<ChangesPanel cwd="/project" git={{ isRepo: true, files }} onRefreshGit={() => undefined} />))
   expect(container.querySelector('.diff-view')?.textContent).toContain('+before')
@@ -158,7 +158,7 @@ it('admits only one Git mutation until persistence and refresh finish', async ()
   let finish: ((value: boolean) => void) | undefined
   const stage = vi.fn(() => new Promise<boolean>((resolve) => { finish = resolve }))
   const diff = vi.fn(async () => ({ text: '+change' }))
-  Object.defineProperty(window, 'prime', { configurable: true, value: { git: { stage, diff } } })
+  Object.defineProperty(window, 'pirig', { configurable: true, value: { git: { stage, diff } } })
   await act(async () => root.render(<ChangesPanel cwd="/project" git={{ isRepo: true, files: [{ path: 'file.txt', status: 'M', staged: false, additions: 1, deletions: 0 }] }} onRefreshGit={() => undefined} />))
   const button = [...container.querySelectorAll<HTMLButtonElement>('.diff-header button')].find((item) => item.textContent?.trim() === 'Stage')!
   act(() => { button.click(); button.click() })
@@ -172,7 +172,7 @@ it('does not submit the same commit twice from rapid modal clicks', async () => 
   let finish: ((value: { ok: boolean; output: string }) => void) | undefined
   const commit = vi.fn(() => new Promise((resolve) => { finish = resolve }))
   const diff = vi.fn(async () => ({ text: '' }))
-  Object.defineProperty(window, 'prime', { configurable: true, value: { git: { commit, diff } } })
+  Object.defineProperty(window, 'pirig', { configurable: true, value: { git: { commit, diff } } })
   await act(async () => root.render(<ChangesPanel cwd="/project" git={{ isRepo: true, files: [{ path: 'file.txt', status: 'M', staged: true, additions: 1, deletions: 0 }] }} onRefreshGit={() => undefined} />))
   const open = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Commit')!
   act(() => open.click())

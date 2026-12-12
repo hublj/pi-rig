@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createScopedRequestGuard } from '@/app/scoped-request'
-import type { HarnessId, PluginWarning, PrimeWorkApi, SkillRecord } from '@/types/api'
+import type { HarnessId, PluginWarning, PiRigApi, SkillRecord } from '@/types/api'
 
 interface UsePluginSkillsOptions {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   harness: HarnessId
   scope?: string
   generation: number
@@ -19,7 +19,7 @@ export function usePluginSkills({ bridge, harness, scope, generation, initialSki
   const scopeKey = `${harness}:${scope ?? ''}`
   const scopeRef = useRef(scopeKey)
   const generationRef = useRef(generation)
-  const catalogScopeRef = useRef<{ key: string; bridge: PrimeWorkApi | null } | null>(null)
+  const catalogScopeRef = useRef<{ key: string; bridge: PiRigApi | null } | null>(null)
   useLayoutEffect(() => {
     scopeRef.current = scopeKey
     generationRef.current = generation

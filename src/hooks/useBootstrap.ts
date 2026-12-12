@@ -5,7 +5,7 @@ import type { WorkspaceSnapshot } from '@/app/workspace'
 import type {
   AppMeta,
   HarnessId,
-  PrimeWorkApi,
+  PiRigApi,
   ProjectRecord,
   RuntimeInfo,
   AutomationScheduleRecord,
@@ -13,7 +13,7 @@ import type {
 } from '@/types/api'
 
 interface UseBootstrapOptions {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   /** Wait until persisted settings select the authoritative startup harness. */
   ready?: boolean
   /** Harness whose projects, sessions, and runtimes populate the workspace. */

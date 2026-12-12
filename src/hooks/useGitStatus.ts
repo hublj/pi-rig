@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { WorkspaceSnapshot } from '@/app/workspace'
 import { EMPTY_GIT_STATUS, gitStatusForWorkspace, shouldRefreshGitOnSessionTransition, type OwnedGitStatus } from '@/lib/workspace'
-import type { PrimeWorkApi, SessionRecord } from '@/types/api'
+import type { PiRigApi, SessionRecord } from '@/types/api'
 import { useStableCallback } from './useStableCallback'
 
 interface GitStatusOptions {
-  bridge: PrimeWorkApi | null
+  bridge: PiRigApi | null
   cwd?: string
   workspaceGeneration: number
   workspaceRef: RefObject<Pick<WorkspaceSnapshot, 'cwd' | 'generation'>>

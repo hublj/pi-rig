@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAgentEvents } from '../../src/hooks/useAgentEvents'
 import { createWorkspaceActions, type WorkspaceActionsDeps } from '../../src/hooks/useWorkspaceActions'
 import { useWorkspaceRuntime } from '../../src/hooks/useWorkspaceRuntime'
-import type { PrimeEventEnvelope, PrimeWorkApi, ProjectRecord, RuntimeInfo, SessionRecord } from '../../src/types/api'
+import type { PrimeEventEnvelope, PiRigApi, ProjectRecord, RuntimeInfo, SessionRecord } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -49,7 +49,7 @@ const refreshGit = async () => undefined
 const noMessages: never[] = []
 
 /** The renderer pieces a new chat's first prompt runs through: the workspace, its live events, and its catalog. */
-function AppProbe({ bridge }: { bridge: PrimeWorkApi }) {
+function AppProbe({ bridge }: { bridge: PiRigApi }) {
   const [items, setItems] = useState<SessionRecord[]>([existing])
   sessions = items
   setSessions = setItems
@@ -90,7 +90,7 @@ function renderApp() {
   const bridge = {
     agent,
     sessions: { list: vi.fn(async () => catalog), read, followUp: vi.fn(async () => false) },
-  } as unknown as PrimeWorkApi
+  } as unknown as PiRigApi
   const actions = createWorkspaceActions(() => ({
     bridge,
     initialized: true,
