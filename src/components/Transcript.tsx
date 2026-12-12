@@ -4,6 +4,7 @@ import type { HarnessId, TranscriptMessage } from '@/types/api'
 import { ErrorBoundary } from './ErrorBoundary'
 import { MarkdownText } from './MarkdownText'
 import { HARNESS_SHORT_NAMES } from '@/lib/harness'
+import { coalesceAssistantTurns } from '@/lib/assistant-turns'
 import { useI18n } from '@/lib/i18n'
 import { HarnessMark } from './HarnessMark'
 import { ActivityMessage, AgentMessage, AssistantMessage, GoalMessage, SteerReadMarker, UserMessage } from './transcript/messages'
@@ -11,26 +12,7 @@ import { useTranscriptScroll } from './transcript/scroll'
 import { LiveElapsed, ThinkingDots, WorkDisclosure } from './transcript/timeline'
 
 
-export function coalesceAssistantTurns(messages: TranscriptMessage[]): TranscriptMessage[] {
-  let changed = false
-  const grouped: TranscriptMessage[] = []
-  for (const message of messages) {
-    const previous = grouped.at(-1)
-    if (message.role !== 'assistant' || previous?.role !== 'assistant') {
-      grouped.push(message)
-      continue
-    }
-    changed = true
-    const streaming = Boolean(previous.streaming || message.streaming)
-    grouped[grouped.length - 1] = {
-      ...previous,
-      completedAt: streaming ? undefined : message.completedAt ?? previous.completedAt,
-      streaming,
-      parts: [...previous.parts, ...message.parts],
-    }
-  }
-  return changed ? grouped : messages
-}
+export { coalesceAssistantTurns } from '@/lib/assistant-turns'
 
 interface TranscriptProps {
   messages: TranscriptMessage[]

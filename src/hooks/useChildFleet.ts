@@ -1,4 +1,5 @@
 import { useMemo, useRef } from 'react'
+import { coalesceAssistantTurns } from '@/lib/assistant-turns'
 import type { ChildRosterView } from '@/components/ChildSessionRows'
 import type { TranscriptMessage } from '@/types/api'
 import type { ChildSession } from '@/types/subagents'
@@ -27,7 +28,6 @@ function dispatchAnchors(messages: TranscriptMessage[]): string[] {
   }
   return anchors
 }
-
 /**
  * A child agent belongs to the turn that dispatched it, not to the session. The
  * roster carries no turn id, so a child is anchored on first sight — by an
@@ -41,10 +41,16 @@ export function useChildFleet(roster: ChildRosterView | undefined, messages: Tra
   return useMemo(() => {
     if (roster?.kind !== 'ready' || !roster.children.length) return undefined
     if (store.current.key !== viewKey) store.current = { key: viewKey, anchors: new Map() }
-    const lastId = messages.at(-1)?.id
+    // Anchor against turns, not raw messages: a later assistant message joining
+    // the same turn disappears into its id, which would strand the card on an id
+    // the transcript no longer renders.
+    const turns = coalesceAssistantTurns(messages)
+    const known = new Set(turns.map((message) => message.id))
+    const lastId = turns.at(-1)?.id
     const anchors = store.current.anchors
+    for (const [childId, anchor] of anchors) if (anchor && !known.has(anchor)) anchors.delete(childId)
     const claimed = new Set(anchors.values())
-    const dispatch = dispatchAnchors(messages)
+    const dispatch = dispatchAnchors(turns)
     const byMessage = new Map<string, ChildSession[]>()
     const tail: ChildSession[] = []
     roster.children.forEach((child, index) => {
