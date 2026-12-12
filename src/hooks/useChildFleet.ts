@@ -11,12 +11,30 @@ export interface ChildFleet {
   tail: ChildSession[]
 }
 
+/** Tool names a harness uses to hand work to a child agent. */
+const DELEGATING_TOOL = /delegate|sub-?agent|spawn|^task$/i
+
+/**
+ * The messages that dispatched a child, oldest first. A transcript read back
+ * from disk has no live roster to watch, so these calls are the only evidence
+ * of which turn a child belongs to.
+ */
+function dispatchAnchors(messages: TranscriptMessage[]): string[] {
+  const anchors: string[] = []
+  for (const message of messages) {
+    const dispatched = message.parts.some((part) => part.type === 'toolCall' && DELEGATING_TOOL.test(part.name))
+    if (dispatched) anchors.push(message.id)
+  }
+  return anchors
+}
+
 /**
  * A child agent belongs to the turn that dispatched it, not to the session. The
- * roster carries no turn id, so each child is anchored to the last message the
- * first time it is seen; from then on it travels with that message when the
- * turn scrolls, instead of hanging under the composer for the rest of the
- * session.
+ * roster carries no turn id, so a child is anchored on first sight — by an
+ * unmatched delegating tool call when the transcript has one, otherwise by the
+ * message that was last at that moment. From then on it travels with that
+ * message when the turn scrolls, instead of hanging under the composer for the
+ * rest of the session.
  */
 export function useChildFleet(roster: ChildRosterView | undefined, messages: TranscriptMessage[], viewKey: string): ChildFleet | undefined {
   const store = useRef<{ key: string; anchors: Map<string, string> }>({ key: '', anchors: new Map() })
@@ -24,19 +42,25 @@ export function useChildFleet(roster: ChildRosterView | undefined, messages: Tra
     if (roster?.kind !== 'ready' || !roster.children.length) return undefined
     if (store.current.key !== viewKey) store.current = { key: viewKey, anchors: new Map() }
     const lastId = messages.at(-1)?.id
+    const anchors = store.current.anchors
+    const claimed = new Set(anchors.values())
+    const dispatch = dispatchAnchors(messages)
     const byMessage = new Map<string, ChildSession[]>()
     const tail: ChildSession[] = []
-    for (const child of roster.children) {
-      let anchor = store.current.anchors.get(child.id)
+    roster.children.forEach((child, index) => {
+      let anchor = anchors.get(child.id)
       if (!anchor) {
-        anchor = lastId ?? ''
-        store.current.anchors.set(child.id, anchor)
+        // A delegating call nobody has claimed yet belongs to the next new child.
+        const open = dispatch.find((id) => !claimed.has(id))
+        anchor = open ?? dispatch[index] ?? lastId ?? ''
+        anchors.set(child.id, anchor)
+        if (anchor) claimed.add(anchor)
       }
-      if (!anchor) { tail.push(child); continue }
+      if (!anchor) { tail.push(child); return }
       const bucket = byMessage.get(anchor)
       if (bucket) bucket.push(child)
       else byMessage.set(anchor, [child])
-    }
+    })
     return { roster, byMessage, tail }
   }, [roster, messages, viewKey])
 }
