@@ -50,6 +50,20 @@
    roster block and the composer share it because they share this padding. */
 .conversation-pane { position: relative; min-width: 360px; min-height: 0; flex: 1 1 auto; padding-inline: var(--fleet-inset, 0px); background: var(--canvas); overflow: hidden; container-type: inline-size; }
 .conversation-bottom-dock, .transcript__inner, .composer-wrap { max-width: var(--transcript-measure); margin: 0 auto; }
+/* Column grips: the whole conversation is adjustable, so the handles surface
+   wherever the pointer sits in the pane, not only over the roster block. */
+.fleet-grip { position: absolute; z-index: 12; top: 0; bottom: 0; width: 16px; cursor: ew-resize; touch-action: none; opacity: 0; transition: opacity .16s ease, background .16s ease; }
+.fleet-grip--left { left: 0; }
+.fleet-grip--right { right: 0; }
+.conversation-pane:hover .fleet-grip, .fleet-grip:active { opacity: 1; }
+.fleet-grip:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.fleet-grip:active { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.fleet-grip::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 44px; border-radius: 3px;
+  background: var(--border-strong); transform: translate(-50%, -50%);
+  transition: background .16s ease, height .16s ease;
+}
+.fleet-grip:hover::after { height: 68px; background: var(--text-secondary); }
 .conversation-bottom-dock, .composer-wrap { position: absolute; inset: auto 24px 13px; z-index: 10; }
 .conversation-bottom-dock { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .conversation-bottom-dock > * { pointer-events: auto; }

@@ -52,18 +52,6 @@
   background: var(--surface-subtle);
   animation: child-agents-in 220ms ease-out both;
 }
-/* Edge grips ride just outside the block, in the column gutter they control,
-   so they never sit on top of a card and always travel with the column. */
-.child-agents__grip { position: absolute; z-index: 3; top: 0; bottom: 0; width: 14px; cursor: ew-resize; touch-action: none; opacity: 0; transition: opacity .16s ease; }
-.child-agents__grip--left { left: -14px; }
-.child-agents__grip--right { right: -14px; }
-.child-agents:hover .child-agents__grip, .child-agents__grip:active { opacity: 1; }
-.child-agents__grip::after {
-  content: ""; position: absolute; top: 50%; left: 50%; width: 2px; height: 24px; border-radius: 2px;
-  background: var(--border-strong); transform: translate(-50%, -50%);
-  transition: background .16s ease, height .16s ease;
-}
-.child-agents__grip:hover::after { height: 40px; background: var(--text-tertiary); }
 @keyframes child-agents-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .child-agents__head { position: relative; display: flex; align-items: center; gap: 7px; padding: 0 2px 8px; color: var(--text-tertiary); font-size: 10.5px; }
 .child-agents__label { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; }

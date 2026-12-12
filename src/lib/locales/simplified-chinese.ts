@@ -1276,6 +1276,7 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'children.loading': '加载子历史…',
   'children.unavailable': '无法加载子历史。',
   'children.roster': '子智能体',
+  'children.columnWidth': '调整对话栏宽度',
   'children.parallel': '{count} 个',
   'children.runningCount': '{count} 个运行中',
   'children.doneCount': '{count} 个已完成',

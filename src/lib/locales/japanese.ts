@@ -1313,6 +1313,7 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'children.loading': '子チャットの履歴を読み込んでいます…',
   'children.unavailable': '子チャットの履歴を読み込めませんでした。',
   'children.roster': '子エージェント',
+  'children.columnWidth': '会話カラムの幅を調整',
   'children.parallel': '{count} 件',
   'children.runningCount': '{count} 件実行中',
   'children.doneCount': '{count} 件完了',

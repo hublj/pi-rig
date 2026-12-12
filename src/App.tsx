@@ -34,6 +34,7 @@ import { useBootstrap } from '@/hooks/useBootstrap'
 import { useBrowserAnnotations } from '@/hooks/useBrowserAnnotations'
 import { ConversationDock, SessionWorkspace } from '@/components/SessionWorkspace'
 import { ChildAgentList } from '@/components/ChildAgentList'
+import { FleetGrips } from '@/components/FleetGrips'
 import { useChildWorkspace } from '@/hooks/useChildWorkspace'
 import { useChildFleet } from '@/hooks/useChildFleet'
 import { useExtensionUi } from '@/hooks/useExtensionUi'
@@ -460,6 +461,7 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
       <div className="workbench__content"><SessionWorkspace layout={layout} childPane={childHistory.pane} hidden={view !== 'session'}>
         <div ref={layout.sessionWorkspaceRef} className="conversation-column">
           {view === 'session' ? <main className="conversation-pane">
+            <FleetGrips />
             <Suspense fallback={<LoadingPanel label="app.loading.conversation" />}><Transcript key={workspace.viewKey} messages={workspace.messages} harness={activeHarness} loading={workspace.loadingSession} active={busy || activeSession?.status === 'running'} showReasoning={settingsState.settings.showReasoningSummaries} showTools={settingsState.settings.showToolCalls} onSuggestion={(prompt) => { void sendPrompt(prompt).catch(() => undefined) }} suggestionsDisabled={!activeProject || workspace.loadingSession || submitting} bottomDockHasChanges={Boolean(git.files.length && settingsState.settings.showFileChangesPopup && !changesCardDismissed)} queuedMessageCount={queuedMessages.length + harnessQueuedMessageCount} onOpenSessionReference={openSessionReference} childCards={childCards} trailing={<ChildAgentList roster={childFleet?.tail.length ? { ...childFleet.roster, children: childFleet.tail } : undefined} api={bridge?.subagents} harness={activeHarness} shape={settingsState.settings.childCardShape} onOpen={childHistory.open} />} /></Suspense>
             <ConversationDock>
               {git.files.length && settingsState.settings.showFileChangesPopup && !changesCardDismissed ? <ChangesCard git={git} onOpenChanges={openChanges} onClose={() => setChangesCardDismissed(true)} /> : null}

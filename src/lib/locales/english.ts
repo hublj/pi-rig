@@ -1341,6 +1341,7 @@ export const englishCatalog = {
   'children.loading': 'Loading child history…',
   'children.unavailable': 'Child history could not be loaded.',
   'children.roster': 'Child agents',
+  'children.columnWidth': 'Resize conversation column',
   'children.parallel': '{count}',
   'children.runningCount': '{count} running',
   'children.doneCount': '{count} done',
