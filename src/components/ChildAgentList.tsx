@@ -128,30 +128,35 @@ function ChildAgentCard({ api, parentFile, child, index, harness, onOpen }: { ap
 const INSET_KEY = 'pirig.childFleet.inset'
 const INSET_DEFAULT = 44
 const INSET_MAX = 160
-interface FleetInset { left: number; right: number }
 
 const clampInset = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value)
   ? Math.max(0, Math.min(INSET_MAX, Math.round(value)))
   : INSET_DEFAULT)
 
-function readInset(): FleetInset {
+function readInset(): number {
   try {
     const raw = localStorage.getItem(INSET_KEY)
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<FleetInset>
-      return { left: clampInset(parsed.left), right: clampInset(parsed.right) }
+      const parsed = JSON.parse(raw) as unknown
+      if (typeof parsed === 'number') return clampInset(parsed)
+      // Earlier builds stored each side separately; the pair now moves as one.
+      if (parsed && typeof parsed === 'object') {
+        const pair = parsed as { left?: unknown; right?: unknown }
+        return clampInset(((typeof pair.left === 'number' ? pair.left : INSET_DEFAULT)
+          + (typeof pair.right === 'number' ? pair.right : INSET_DEFAULT)) / 2)
+      }
     }
   } catch { /* storage is optional */ }
-  return { left: INSET_DEFAULT, right: INSET_DEFAULT }
+  return INSET_DEFAULT
 }
 
 /**
- * The fleet keeps its own gutters: dragging either edge pulls the tree inwards
- * or lets it grow back out, so a wide screen can trade margin for card width.
+ * The fleet keeps a symmetric gutter: either edge drives the same value, so the
+ * tree contracts towards the middle or opens back out like a pair of gears.
  */
 function useFleetInset() {
-  const [inset, setInset] = useState<FleetInset>(readInset)
-  const drag = useRef<{ side: 'left' | 'right'; x: number; from: FleetInset } | undefined>(undefined)
+  const [inset, setInset] = useState(readInset)
+  const drag = useRef<{ side: 'left' | 'right'; x: number; from: number } | undefined>(undefined)
   useEffect(() => {
     try { localStorage.setItem(INSET_KEY, JSON.stringify(inset)) } catch { /* storage is optional */ }
   }, [inset])
@@ -163,12 +168,10 @@ function useFleetInset() {
     const state = drag.current
     if (!state) return
     const delta = event.clientX - state.x
-    setInset(state.side === 'left'
-      ? { ...state.from, left: clampInset(state.from.left + delta) }
-      : { ...state.from, right: clampInset(state.from.right - delta) })
+    setInset(clampInset(state.from + (state.side === 'left' ? delta : -delta)))
   }
   const up = () => { drag.current = undefined }
-  const reset = () => setInset({ left: INSET_DEFAULT, right: INSET_DEFAULT })
+  const reset = () => setInset(INSET_DEFAULT)
   return { inset, down, move, up, reset }
 }
 
@@ -192,7 +195,7 @@ export function ChildAgentList({ roster, api, harness, shape = 'card', onOpen }:
     <div className="child-agents__grip child-agents__grip--left" role="separator" aria-orientation="vertical" aria-label={t('children.roster')} onPointerDown={down('left')} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={reset} />
     <div className="child-agents__grip child-agents__grip--right" role="separator" aria-orientation="vertical" aria-label={t('children.roster')} onPointerDown={down('right')} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={reset} />
   </>
-  const insetStyle = { '--fleet-inset-left': `${inset.left}px`, '--fleet-inset-right': `${inset.right}px` } as React.CSSProperties
+  const insetStyle = { '--fleet-inset': `${inset}px` } as React.CSSProperties
   // Badges are the quiet shape: one ring per child, the same click opens the pane.
   if (shape === 'badge' && onOpen) return <section className={`child-agents is-badges${running ? ' is-live' : ''}`} aria-label={t('children.roster')} style={insetStyle}>
     {grips}

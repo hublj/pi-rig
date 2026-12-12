@@ -47,12 +47,12 @@
    the connectors between them — the way the rest of the app separates regions. */
 .child-agents {
   position: relative; margin: 10px 0 4px;
-  padding: 10px var(--fleet-inset-right, 44px) 14px var(--fleet-inset-left, 44px);
+  padding: 10px var(--fleet-inset, 44px) 14px;
   border-radius: 12px; container-type: inline-size;
   background: var(--surface-subtle);
   animation: child-agents-in 220ms ease-out both;
 }
-/* Edge grips: drag either side to pull the tree inwards, double-click to reset. */
+/* Edge grips: either side drives one symmetric gutter, double-click to reset. */
 .child-agents__grip { position: absolute; top: 0; bottom: 0; width: 14px; cursor: ew-resize; touch-action: none; opacity: 0; transition: opacity .16s ease; }
 .child-agents__grip--left { left: 0; }
 .child-agents__grip--right { right: 0; }
