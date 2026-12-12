@@ -27,7 +27,21 @@
 .child-history-loading { display: flex; align-items: center; gap: 8px; }
 .child-history-error { overflow-wrap: anywhere; }
 .child-history-earlier, .child-history-latest { margin-bottom: 14px; }
-.child-agents { margin: 14px 0 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-subtle); }
+.child-agents { margin: 14px 0 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-subtle); animation: child-agents-in 220ms ease-out both; }
+@keyframes child-agents-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.child-agent { position: relative; overflow: hidden; animation: child-agent-in 260ms ease-out both; }
+.child-agent:nth-child(2) { animation-delay: 40ms; }
+.child-agent:nth-child(3) { animation-delay: 80ms; }
+.child-agent:nth-child(4) { animation-delay: 120ms; }
+.child-agent:nth-child(5) { animation-delay: 160ms; }
+@keyframes child-agent-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+.child-agent__status { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--text-tertiary); }
+.child-agent.is-running .child-agent__status { background: var(--prime); box-shadow: 0 0 0 0 color-mix(in srgb, var(--prime) 55%, transparent); animation: child-agent-pulse 1.8s ease-out infinite; }
+.child-agent.is-complete .child-agent__status { background: color-mix(in srgb, var(--prime) 70%, transparent); }
+.child-agent.is-failed .child-agent__status { background: var(--danger, #d9534f); }
+@keyframes child-agent-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--prime) 45%, transparent); } 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.child-agent__progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--prime) 65%, transparent), transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: child-agent-sweep 1.6s linear infinite; }
+@keyframes child-agent-sweep { from { background-position: -40% 0; } to { background-position: 140% 0; } }
 .child-agents__head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: 11.5px; }
 .child-agents__head strong { margin-left: auto; padding: 0 6px; border-radius: 999px; background: var(--surface-hover); color: var(--text-tertiary); font-size: 10.5px; font-weight: 550; }
 .child-agents__list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 4px; list-style: none; }

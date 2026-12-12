@@ -16,8 +16,8 @@ interface Child { handle: string; path: string; parentId?: string; name: string 
 interface Scope { admission: Admission; owner: number; parent: string; identity: string; root: string; legacyRoot: string; children: Map<string, Child> }
 interface Cursor { scope: Scope; child: Child; offset: number; identity: string }
 interface Dependencies {
-  authorizeParent(path: unknown): Promise<string>
-  liveRoster(path: string): Promise<unknown>
+  authorizeParent(path: unknown, harness: string): Promise<string>
+  liveRoster(path: string, harness: string): Promise<unknown>
 }
 interface Window { lines: string[]; start: number; end: number; truncated: boolean }
 
@@ -34,13 +34,13 @@ export class OmpChildService {
     for (const [key, cursor] of this.cursors) if (cursor.scope.owner === owner) this.cursors.delete(key)
   }
 
-  async list(owner: number, parentValue: unknown): Promise<ChildRoster> {
-    const scope = await this.scope(owner, parentValue, this.admit(owner))
+  async list(owner: number, parentValue: unknown, harness = 'omp'): Promise<ChildRoster> {
+    const scope = await this.scope(owner, parentValue, this.admit(owner), harness)
     const children: ChildSession[] = []
     let truncated = false
     let inspected = 0
     let live: unknown
-    try { live = await this.dependencies.liveRoster(scope.parent) } catch { /* Persisted children remain readable after runtime exit. */ }
+    try { live = await this.dependencies.liveRoster(scope.parent, harness) } catch { /* Persisted children remain readable after runtime exit. */ }
     this.assertAdmission(scope.admission)
     const snapshots = isRecord(live) && Array.isArray(live.subagents) ? live.subagents.slice(0, MAX_CHILDREN) : []
     const visit = async (directory: string, parentId: string | undefined, depth: number, claimedOnly: boolean): Promise<void> => {
@@ -48,10 +48,17 @@ export class OmpChildService {
       try {
         await this.safeDirectory(scope, directory)
         const directoryHandle = await opendir(directory)
-        const descendants: Child[] = []
+        const nested: string[] = []
+        const handles = new Map<string, string>()
         for await (const entry of directoryHandle) {
           if (++inspected > 2048 || children.length >= MAX_CHILDREN) { truncated = true; break }
-          if (!entry.isFile() || !entry.name.endsWith('.jsonl') || entry.name.startsWith('.') || entry.name.includes('.bak') || entry.name.startsWith('__advisor')) continue
+          if (entry.name.startsWith('.') || entry.name.includes('.bak')) continue
+          if (!entry.isFile()) {
+            // OMP keeps transcript files flat; Pi nests each run one level deeper.
+            if (entry.isDirectory() && depth < MAX_DEPTH) nested.push(join(directory, entry.name))
+            continue
+          }
+          if (!entry.name.endsWith('.jsonl') || entry.name.startsWith('__advisor')) continue
           const path = join(directory, entry.name)
           if (path === scope.parent) continue
           try {
@@ -62,7 +69,8 @@ export class OmpChildService {
               this.assertAdmission(scope.admission)
               let child = scope.children.get(path)
               if (!child) {
-                child = { handle: randomUUID(), path, parentId, name: basename(entry.name, '.jsonl') }
+                const stem = basename(entry.name, '.jsonl')
+                child = { handle: randomUUID(), path, parentId, name: stem === 'session' ? basename(directory) : stem }
                 scope.children.set(path, child)
               }
               const prefix = await readWindow(file, 0, Math.min(info.size, 64 * 1024), 'newer')
@@ -102,15 +110,19 @@ export class OmpChildService {
               if (isRecord(snapshot) && typeof snapshot.task === 'string') task = snapshot.task.slice(0, 1000)
               if (isRecord(snapshot) && typeof snapshot.agent === 'string' && title === child.name) title = snapshot.agent.slice(0, 200)
               children.push({ id: child.handle, parentId, title, status, task, updatedAt: info.mtime.toISOString() })
-              descendants.push(child)
+              handles.set(basename(entry.name, '.jsonl'), child.handle)
             } finally { await file.close() }
           } catch { /* Ignore a disappeared, unreadable, or untrusted artifact. */ }
         }
-        if (claimedOnly) return
-        for (const child of descendants) {
+        for (const path of nested) {
+          // In the claimed mode every directory is a candidate run folder; in the
+          // legacy layout only a directory named after a session file is one.
+          const nestedParent = handles.get(basename(path))
+          if (!claimedOnly && !nestedParent) continue
           if (children.length >= MAX_CHILDREN) { truncated = true; break }
-          await visit(child.path.slice(0, -6), child.handle, depth + 1, false)
+          await visit(path, nestedParent ?? parentId, depth + 1, claimedOnly)
         }
+        if (claimedOnly) return
       } catch (error) {
         if (!isRecord(error) || error.code !== 'ENOENT') truncated = true
       }
@@ -127,8 +139,8 @@ export class OmpChildService {
     return { supported: true, children, truncated }
   }
 
-  async history(owner: number, parentValue: unknown, childValue: unknown, optionsValue: unknown): Promise<ChildHistoryPage> {
-    const scope = await this.scope(owner, parentValue, this.admit(owner))
+  async history(owner: number, parentValue: unknown, childValue: unknown, optionsValue: unknown, harness = 'omp'): Promise<ChildHistoryPage> {
+    const scope = await this.scope(owner, parentValue, this.admit(owner), harness)
     const id = requireString(childValue, 'childId', { min: 1, max: 100 })
     const child = [...scope.children.values()].find((value) => value.handle === id)
     if (!child) throw new TypeError('Unknown child for this parent')
@@ -188,11 +200,11 @@ export class OmpChildService {
     if (this.admissions.get(admission.owner) !== admission) throw new Error('Child observer authorization was revoked')
   }
 
-  private async scope(owner: number, value: unknown, admission: Admission): Promise<Scope> {
-    const parent = await this.dependencies.authorizeParent(value)
+  private async scope(owner: number, value: unknown, admission: Admission, harness: string): Promise<Scope> {
+    const parent = await this.dependencies.authorizeParent(value, harness)
     this.assertAdmission(admission)
     if (!parent.endsWith('.jsonl')) throw new TypeError('Invalid parent session')
-    const key = `${owner}:${parent}`
+    const key = `${owner}:${harness}:${parent}`
     const info = await lstat(parent)
     this.assertAdmission(admission)
     if (!info.isFile()) throw new TypeError('Invalid parent session')

@@ -32,11 +32,13 @@ function ChildAgentCard({ api, parentFile, child }: { api: PiRigApi['subagents']
   return <li className={`child-agent is-${child.status}`}>
     <button type="button" className="child-agent__head" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+      <span className="child-agent__status" aria-hidden="true" />
       <span className="child-agent__icon"><Bot size={14} /></span>
       <span className="child-agent__title">{child.title}</span>
       <span className="child-agent__state">{t(`sidebar.status.${child.status}`)}</span>
       <span className="child-agent__badge">{t('children.readOnly')}</span>
     </button>
+    {child.status === 'running' ? <span className="child-agent__progress" aria-hidden="true" /> : null}
     {open ? <ChildAgentHistory api={api} parentFile={parentFile} child={child} /> : null}
   </li>
 }
