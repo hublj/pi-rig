@@ -184,8 +184,8 @@ describe('transcript rendering', () => {
     expect(html).toContain('Explaining the next step.')
     expect(html).toContain('read_file')
     expect(html).toContain('src/App.tsx')
-    expect(html).not.toContain('read complete')
-    expect(html).toContain('aria-expanded="false"')
+    expect(html).toContain('read complete')
+    expect(html).toContain('aria-expanded="true"')
     expect(html).toContain('Agent work activity')
     expect(html).not.toContain('Worked for')
     expect(html).not.toContain('message-actions')
@@ -232,7 +232,7 @@ describe('transcript rendering', () => {
     expect(html).not.toContain('transcript-active-placeholder')
   })
 
-  it('collapses all work behind the caret as soon as the response yields', () => {
+  it('keeps yielded work readable with the newest step open and earlier steps folded', () => {
     const html = render([{
       id: 'complete',
       role: 'assistant',
@@ -243,8 +243,8 @@ describe('transcript rendering', () => {
     }])
 
     expect(html).toContain('Worked for 3s')
-    expect(html).toContain('aria-expanded="false"')
-    expect(html).not.toContain('This stays collapsed until requested.')
+    expect(html).not.toContain('aria-expanded="false"')
+    expect(html).toContain('This stays collapsed until requested.')
     expect(html).not.toContain('thinking-dots')
   })
 
@@ -355,7 +355,7 @@ describe('transcript rendering', () => {
     expect(html).toContain('Worked for 1s')
     expect(html).toContain('The primary final report stays visible.')
     expect(html).toContain('Trailing lightweight reasoning.')
-    expect(html).not.toContain('Earlier reasoning.')
+    expect(html).toContain('Earlier reasoning.')
     expect(html).toContain('aria-label="Copy assistant message"')
   })
 

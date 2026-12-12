@@ -35,10 +35,10 @@ function absorbsAction(step: WorkStep): boolean {
  * most recent call that is still unanswered.
  */
 function stepAwaitingResult(steps: WorkStep[]): WorkStep | undefined {
-  for (let index = steps.length - 1; index >= 0; index -= 1) {
-    const step = steps[index]
+  // Oldest unanswered call wins: parallel calls answer in dispatch order, so
+  // scanning from the tail would park the first result on the last call.
+  for (const step of steps) {
     if (toolCalls(step) > toolResults(step)) return step
-    if (toolCalls(step) > 0) return undefined
   }
   return undefined
 }

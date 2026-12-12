@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Check,
   ChevronDown,
@@ -345,8 +345,23 @@ export function WorkSteps({ parts, showReasoning, showTools, streaming = false, 
     return view ? [view] : []
   }), [steps, streaming, noticeMode, t])
   const steppable = useMemo(() => views.filter((view) => view.expandable), [views])
+  // With nothing manually pinned, the newest readable step stays open and every
+  // earlier step folds to its one-line summary. The plain embedded variant keeps
+  // its compact form; the stepped viewer always shows where the work ended up.
+  const newestKey = chrome ? steppable.at(-1)?.key : undefined
   const runningKey = streaming ? [...steppable].reverse().find((view) => view.state === 'running')?.key : undefined
-  const isOpen = (key: string) => manual[key] ?? key === runningKey
+  // The auto-open rule lives only while streaming. Without this latch, the step
+  // you were reading slams shut the moment the turn ends and the content is
+  // simply gone; keeping it open hands the choice back to the reader.
+  const latched = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    const previous = latched.current
+    latched.current = runningKey
+    if (previous && previous !== runningKey) {
+      setManual((current) => (previous in current ? current : { ...current, [previous]: true }))
+    }
+  }, [runningKey])
+  const isOpen = (key: string) => manual[key] ?? (key === runningKey || key === newestKey)
   const openIndexes = steppable.flatMap((view, index) => isOpen(view.key) ? [index] : [])
   const current = openIndexes.length ? openIndexes[openIndexes.length - 1] : -1
   const focus = (index: number) => setManual(Object.fromEntries(steppable.map((view, position) => [view.key, position === index])))
@@ -400,7 +415,7 @@ function liveWorkStatusKey(parts: MessagePart[], showReasoning: boolean, showToo
 
 export function WorkDisclosure({ message, parts, showReasoning, showTools, running = message.streaming }: { message: TranscriptMessage; parts: MessagePart[]; showReasoning: boolean; showTools: boolean; running?: boolean }) {
   const { t } = useI18n()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const stepCount = useMemo(() => groupWorkSteps(parts).length, [parts])
   if (running) {
     const status = liveWorkStatusKey(message.parts, showReasoning, showTools)
