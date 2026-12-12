@@ -47,10 +47,11 @@ interface TranscriptProps {
 function ActiveAssistantMessage({ message, harness, showReasoning, showTools }: { message: TranscriptMessage; harness: HarnessId; showReasoning: boolean; showTools: boolean }) {
   const { t } = useI18n()
   const visibleActivity = message.parts.some((part) => part.type === 'thinking' && showReasoning || (part.type === 'toolCall' || part.type === 'toolResult') && showTools || part.type === 'agentMessage')
+  const hasNarrative = message.parts.some((part) => part.type === 'text' || part.type === 'image')
   return (
     <article className="message message--assistant">
       <div className="assistant-mark"><HarnessMark harness={harness} /></div>
-      <div className="message__content">
+      <div className={`message__content${hasNarrative ? ' has-narrative' : ''}`}>
         {visibleActivity
           ? <WorkDisclosure message={message} parts={message.parts} showReasoning={showReasoning} showTools={showTools} running />
           : <>

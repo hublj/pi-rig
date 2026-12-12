@@ -212,12 +212,13 @@ export const AssistantMessage = memo(
     const hiddenMiddleNarrative = !hasVisibleActivity ? work.filter((part) => part.type === 'text' || part.type === 'image') : []
     const copyableNarrative = hasVisibleActivity ? [...before, ...after] : [...before, ...hiddenMiddleNarrative, ...after]
     const copyableText = copyableNarrative.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n')
+    const hasNarrative = message.parts.some((part) => part.type === 'text' || part.type === 'image')
     return (
       <article className="message message--assistant">
         <div className="assistant-mark">
           <HarnessMark harness={harness} />
         </div>
-        <div className="message__content">
+        <div className={`message__content${hasNarrative ? ' has-narrative' : ''}`}>
           {renderNarrative(before, 'before', message.streaming)}
           {hasVisibleActivity ? (
             <WorkDisclosure message={message} parts={work} showReasoning={showReasoning} showTools={showTools} />
