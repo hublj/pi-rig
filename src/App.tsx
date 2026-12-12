@@ -384,7 +384,6 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
   const busy = Boolean(
     workspace.runtime?.isStreaming
     || workspace.runtime?.isCompacting
-    || harnessQueuedMessageCount > 0
     || workspace.messages.some((message) => message.streaming),
   )
   const externalSessionRunning = Boolean(activeSession?.status === 'running' && workspace.runtime?.sessionFile !== activeSession.filePath)

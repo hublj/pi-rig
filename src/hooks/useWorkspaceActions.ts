@@ -6,7 +6,7 @@ import { requestFailureMessage } from '@/app/workspace'
 import { clearComposerDraft, composerDraftScope } from '@/lib/composer-draft'
 import { errorMessage } from '@/lib/errors'
 import { HARNESS_AGENT_NAMES } from '@/lib/harness'
-import { parseSessionActionSnapshot, streamingBehaviorForIntent } from '@/lib/session-actions'
+import { emptySessionActionSnapshot, parseSessionActionSnapshot, streamingBehaviorForIntent } from '@/lib/session-actions'
 import { parseCompactCommand, parseMcpCommand } from '@/lib/prompt-commands'
 import { deliverToStartedSession } from '@/lib/started-session-delivery'
 import { isSystemReport } from '@/lib/system-rows'
@@ -577,15 +577,20 @@ export function createWorkspaceActions(getDeps: () => WorkspaceActionsDeps) {
     const stoppedOwnerGeneration = stoppedOwner?.generation
     try {
       await bridge.agent.command(stoppedRuntimeId, { type: 'abort' } satisfies AgentRpcCommand)
-      if (
-        workspace.workspaceRef.current.generation !== stoppedGeneration
-        || !ownsRuntime(workspace, stoppedRuntimeId, stoppedGeneration)
-        || stoppedOwnerRuntimeId !== stoppedRuntimeId
-        || stoppedOwnerGeneration !== stoppedGeneration
-      ) return
-      workspace.setRuntime((current) => current?.runtimeId === stoppedRuntimeId ? { ...current, isStreaming: false } : current)
-      workspace.setMessages((items) => items.map((item) => item.streaming ? { ...item, streaming: false } : item))
     } catch (error) { reportError(error) }
+    // Stop is the one control a stuck turn leaves the user, so it clears the
+    // local activity state even when the harness refuses the abort: a throw here
+    // used to leave the stop button and the queue notice up forever.
+    if (
+      workspace.workspaceRef.current.generation !== stoppedGeneration
+      || !ownsRuntime(workspace, stoppedRuntimeId, stoppedGeneration)
+      || stoppedOwnerRuntimeId !== stoppedRuntimeId
+      || stoppedOwnerGeneration !== stoppedGeneration
+    ) return
+    workspace.setRuntime((current) => current?.runtimeId === stoppedRuntimeId
+      ? { ...current, isStreaming: false, isCompacting: false, sessionActions: emptySessionActionSnapshot() }
+      : current)
+    workspace.setMessages((items) => items.map((item) => item.streaming ? { ...item, streaming: false } : item))
   }
 
   const installSkill = async (source: string) => {
