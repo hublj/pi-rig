@@ -40,7 +40,16 @@
 .sidebar__sort-menu button:hover, .sidebar__sort-menu button:focus-visible, .sidebar__sort-menu button.is-active { color: var(--text); background: var(--surface-hover); }
 .sidebar__sort-menu button svg { margin-left: auto; color: var(--prime); }
 .sidebar__empty { margin: 12px 8px; color: var(--text-tertiary); font-size: 12px; }
-.project-group { margin-bottom: 5px; }
+.project-group { position: relative; margin-bottom: 5px; }
+/* A project with a running session carries a vertical light column along the
+   sidebar's far edge, sweeping downward: the group answers "is anything in here
+   alive?" without opening it. */
+.project-group.is-running::before { content: ''; position: absolute; left: -8px; top: 2px; bottom: 2px; width: 2px; border-radius: 0 2px 2px 0; background-image: linear-gradient(180deg, transparent 0%, var(--prime) 30%, #22d3ee 50%, #f472b6 68%, transparent 100%); background-size: 100% 240%; background-repeat: no-repeat; background-position: 0 -140%; pointer-events: none; animation: project-flow 3.2s linear infinite; }
+@keyframes project-flow {
+  0% { background-position: 0 -140%; opacity: .3; }
+  35% { opacity: 1; }
+  100% { background-position: 0 240%; opacity: .3; }
+}
 .project-row { position: relative; height: 34px; display: flex; align-items: center; padding: 0 3px; border-radius: 7px; color: var(--text-secondary); }
 .project-row:hover { background: var(--surface-hover); }
 .project-row.is-selected { color: var(--text); background: var(--surface-selected); }
@@ -81,6 +90,15 @@
 .session-row--empty { min-height: 30px; align-items: center; color: var(--text-tertiary); font-size: 11.5px; }
 .project-working, .session-status-mark { width: 16px; height: 16px; display: inline-grid; place-items: center; flex: 0 0 auto; border-radius: 50%; }
 .project-working, .session-status-mark--running { color: var(--prime); }
+/* The running session keeps a breathing halo so a busy row stays findable in a
+   long list without animating the whole row. */
+.session-status-mark--running { position: relative; }
+.session-status-mark--running::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--prime) 55%, transparent); animation: session-breathe 2.1s ease-out infinite; pointer-events: none; }
+@keyframes session-breathe {
+  0% { transform: scale(.72); opacity: .85; }
+  70% { opacity: .18; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
 .session-status-mark--waiting, .session-status-mark--complete { color: var(--text-tertiary); }
 .session-status-mark--idle > span, .session-status-mark--unknown > span, .session-status-mark--failed > span { width: 7px; height: 7px; border-radius: 50%; background: var(--text-tertiary); }
 .session-row-wrap.has-attention .session-status-mark--failed > span { background: var(--danger); }
@@ -97,3 +115,6 @@
 .sidebar-update--error .sidebar-update__icon { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 25%, transparent); background: var(--danger-soft); }
 .sidebar-update:disabled { cursor: default; }
 @keyframes update-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--prime) 10%, transparent); } }
+@media (prefers-reduced-motion: reduce) {
+  .project-group.is-running::before, .session-status-mark--running::after { animation: none; }
+}

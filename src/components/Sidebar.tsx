@@ -303,7 +303,7 @@ function SidebarView({ projects, sessions, activeProjectId, activeSessionId, act
           const sessionLimit = sessionLimits[project.id] ?? SIDEBAR_SESSION_LIMIT
           const running = projectSessions.some((session) => session.status === 'running')
           return (
-            <div className="project-group" key={project.id}>
+            <div className={`project-group ${running ? 'is-running' : ''}`} key={project.id}>
               <div
                 className={`project-row ${activeProjectId === project.id && activeView === 'session' ? 'is-selected' : ''}`}
                 onContextMenu={(event) => { event.preventDefault(); setProjectMenu(project.id) }}
