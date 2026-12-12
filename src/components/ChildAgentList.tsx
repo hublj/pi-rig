@@ -126,11 +126,11 @@ function ChildAgentCard({ api, parentFile, child, index, harness, onOpen }: { ap
   </li>}
 
 const INSET_KEY = 'pirig.childFleet.inset'
-const INSET_DEFAULT = 44
-// A gutter narrower than the grab strip would put the cards on top of the
-// handle, so the floor keeps a strip of bare background on each side.
-const INSET_MIN = 20
-const INSET_MAX = 160
+const INSET_DEFAULT = 20
+// The reading column itself narrows by this amount, so a gutter narrower than
+// the grab strip would put the cards on top of their own handle.
+const INSET_MIN = 0
+const INSET_MAX = 240
 
 const clampInset = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value)
   ? Math.max(INSET_MIN, Math.min(INSET_MAX, Math.round(value)))
@@ -154,14 +154,16 @@ function readInset(): number {
 }
 
 /**
- * The fleet keeps a symmetric gutter: either edge drives the same value, so the
- * tree contracts towards the middle or opens back out like a pair of gears.
+ * One gutter for the whole reading column: the transcript, the roster block and
+ * the composer all narrow or widen together, so a single edge drag reshapes the
+ * conversation rather than one island inside it.
  */
 function useFleetInset() {
   const [inset, setInset] = useState(readInset)
   const drag = useRef<{ side: 'left' | 'right'; x: number; from: number } | undefined>(undefined)
   useEffect(() => {
     try { localStorage.setItem(INSET_KEY, JSON.stringify(inset)) } catch { /* storage is optional */ }
+    document.documentElement.style.setProperty('--fleet-inset', `${inset}px`)
   }, [inset])
   const down = (side: 'left' | 'right') => (event: React.PointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -185,7 +187,7 @@ function useFleetInset() {
  */
 export function ChildAgentList({ roster, api, harness, shape = 'card', onOpen }: { roster?: ChildRosterView; api: PiRigApi['subagents'] | undefined; harness: HarnessId; shape?: ChildCardShape; onOpen?: (child: ChildSession, trigger: HTMLButtonElement) => void }) {
   const { t } = useI18n()
-  const { inset, down, move, up, reset } = useFleetInset()
+  const { down, move, up, reset } = useFleetInset()
   if (roster?.kind !== 'ready' || !roster.children.length || !api) return null
   const running = roster.children.filter((child) => child.status === 'running').length
   const done = roster.children.length - running
@@ -198,9 +200,8 @@ export function ChildAgentList({ roster, api, harness, shape = 'card', onOpen }:
     <div className="child-agents__grip child-agents__grip--left" role="separator" aria-orientation="vertical" aria-label={t('children.roster')} onPointerDown={down('left')} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={reset} />
     <div className="child-agents__grip child-agents__grip--right" role="separator" aria-orientation="vertical" aria-label={t('children.roster')} onPointerDown={down('right')} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={reset} />
   </>
-  const insetStyle = { '--fleet-inset': `${inset}px` } as React.CSSProperties
   // Badges are the quiet shape: one ring per child, the same click opens the pane.
-  if (shape === 'badge' && onOpen) return <section className={`child-agents is-badges${running ? ' is-live' : ''}`} aria-label={t('children.roster')} style={insetStyle}>
+  if (shape === 'badge' && onOpen) return <section className={`child-agents is-badges${running ? ' is-live' : ''}`} aria-label={t('children.roster')}>
     {grips}
     <header className="child-agents__head"><span className="child-agents__label">{t('children.roster')}</span>{stat}</header>
     <ol className="child-agents__badges">
@@ -213,7 +214,7 @@ export function ChildAgentList({ roster, api, harness, shape = 'card', onOpen }:
     </ol>
     {roster.truncated ? <p className="child-agents__note">{t('children.rosterLimited')}</p> : null}
   </section>
-  return <section className={`child-agents${running ? ' is-live' : ''}`} aria-label={t('children.roster')} style={insetStyle}>
+  return <section className={`child-agents${running ? ' is-live' : ''}`} aria-label={t('children.roster')}>
     {grips}
     <header className="child-agents__head">
       <span className="child-agents__label">{t('children.roster')}</span>

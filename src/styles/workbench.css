@@ -46,7 +46,9 @@
 .session-workspace[hidden] { display: none; }
 .session-workspace { display: flex; height: 100%; min-height: 0; min-width: 0; }
 .conversation-column { position: relative; display: flex; min-height: 0; min-width: 0; flex: 1 1 auto; flex-direction: column; }
-.conversation-pane { position: relative; min-width: 360px; min-height: 0; flex: 1 1 auto; background: var(--canvas); overflow: hidden; container-type: inline-size; }
+/* One gutter narrows the whole reading column at once: the transcript, the
+   roster block and the composer share it because they share this padding. */
+.conversation-pane { position: relative; min-width: 360px; min-height: 0; flex: 1 1 auto; padding-inline: var(--fleet-inset, 0px); background: var(--canvas); overflow: hidden; container-type: inline-size; }
 .conversation-bottom-dock, .transcript__inner, .composer-wrap { max-width: var(--transcript-measure); margin: 0 auto; }
 .conversation-bottom-dock, .composer-wrap { position: absolute; inset: auto 24px 13px; z-index: 10; }
 .conversation-bottom-dock { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }

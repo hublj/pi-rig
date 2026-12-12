@@ -47,15 +47,16 @@
    the connectors between them — the way the rest of the app separates regions. */
 .child-agents {
   position: relative; margin: 10px 0 4px;
-  padding: 10px var(--fleet-inset, 44px) 14px;
+  padding: 10px 0 14px;
   border-radius: 12px; container-type: inline-size;
   background: var(--surface-subtle);
   animation: child-agents-in 220ms ease-out both;
 }
-/* Edge grips: either side drives one symmetric gutter, double-click to reset. */
-.child-agents__grip { position: absolute; z-index: 3; top: 0; bottom: 0; width: 16px; cursor: ew-resize; touch-action: none; opacity: 0; transition: opacity .16s ease; }
-.child-agents__grip--left { left: 0; }
-.child-agents__grip--right { right: 0; }
+/* Edge grips ride just outside the block, in the column gutter they control,
+   so they never sit on top of a card and always travel with the column. */
+.child-agents__grip { position: absolute; z-index: 3; top: 0; bottom: 0; width: 14px; cursor: ew-resize; touch-action: none; opacity: 0; transition: opacity .16s ease; }
+.child-agents__grip--left { left: -14px; }
+.child-agents__grip--right { right: -14px; }
 .child-agents:hover .child-agents__grip, .child-agents__grip:active { opacity: 1; }
 .child-agents__grip::after {
   content: ""; position: absolute; top: 50%; left: 50%; width: 2px; height: 24px; border-radius: 2px;
