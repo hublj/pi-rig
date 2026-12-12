@@ -208,6 +208,37 @@
 .child-agent__loading, .child-agent__empty, .child-agent__error { color: var(--text-tertiary); font-size: 11.5px; line-height: 1.6; }
 .child-agent__loading { display: flex; align-items: center; gap: 6px; }
 
+/* Quiet shape: one ring per child, the same click still opens the pane. */
+.child-agents.is-badges { padding-bottom: 10px; }
+.child-agents.is-badges .child-agents__head { padding-bottom: 6px; }
+.child-agents__badges { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 2px 0 4px 2px; list-style: none; }
+.child-agents__badges li { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 62px; }
+.child-agent-badge {
+  position: relative; display: grid; place-items: center; width: 42px; height: 42px;
+  border: 1px solid var(--border); border-radius: 50%; background: var(--surface-raised); color: var(--text-secondary);
+  font: 11px/1 var(--font-mono, monospace); letter-spacing: .03em; cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease, color .18s ease;
+}
+.child-agent-badge:hover { transform: translateY(-1px); border-color: var(--border-strong); color: var(--text); }
+.child-agent-badge.is-complete { border-color: color-mix(in srgb, var(--success) 40%, var(--border)); color: color-mix(in srgb, var(--success) 70%, var(--text)); }
+.child-agent-badge.is-failed { border-color: color-mix(in srgb, var(--danger) 46%, var(--border)); color: var(--danger); }
+.child-agent-badge.is-running { border-color: transparent; color: var(--text); }
+.child-agent-badge.is-running::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--child-arc),
+    transparent 0deg, transparent 200deg,
+    color-mix(in srgb, var(--prime) 92%, transparent) 258deg,
+    #22d3ee 300deg,
+    color-mix(in srgb, var(--prime) 44%, #ff6ec7) 334deg,
+    transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: child-arc 2.8s linear infinite;
+}
+.child-agent-badge__name { max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--text-tertiary); text-align: center; }
+
 /* A narrow conversation cannot hold the two-column canvas: the delegating agent
    drops above its fleet and the connectors, which would point nowhere, go. */
 @container (max-width: 500px) {

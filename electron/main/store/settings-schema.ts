@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path'
 import { DEFAULT_SETTINGS } from '../../../src/lib/default-settings'
-import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, HARNESS_IDS, OMP_APPROVAL_MODES, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings } from '../../../src/types/api'
+import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, HARNESS_IDS, OMP_APPROVAL_MODES, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings } from '../../../src/types/api'
 import { MAX_CATALOG_PROVIDERS } from '../model-catalog'
 import { isProviderId, isModelKey, isOneOf, isRecord } from '../validation'
 
@@ -62,6 +62,7 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
     showReasoningSummaries: typeof value.showReasoningSummaries === 'boolean' ? value.showReasoningSummaries : defaults.showReasoningSummaries,
     showToolCalls: typeof value.showToolCalls === 'boolean' ? value.showToolCalls : defaults.showToolCalls,
     messageEnterAction: isOneOf(MESSAGE_ENTER_ACTIONS, value.messageEnterAction) ? value.messageEnterAction : defaults.messageEnterAction,
+    childCardShape: isOneOf(CHILD_CARD_SHAPES, value.childCardShape) ? value.childCardShape : defaults.childCardShape,
     runtimePaths,
     askUserEnabled: typeof value.askUserEnabled === 'boolean' ? value.askUserEnabled : defaults.askUserEnabled,
     askUserTimeoutMs: typeof value.askUserTimeoutMs === 'number' && Number.isInteger(value.askUserTimeoutMs) && value.askUserTimeoutMs >= 0 && value.askUserTimeoutMs <= 1_800_000 ? value.askUserTimeoutMs : defaults.askUserTimeoutMs,

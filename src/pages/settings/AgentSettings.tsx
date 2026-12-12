@@ -1,6 +1,6 @@
 import { Bot, Keyboard, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { HARNESS_IDS, OMP_APPROVAL_MODES, type AgentShellCandidate, type HarnessId, type HarnessStatus, type OmpApprovalMode } from '@/types/api'
+import { CHILD_CARD_SHAPES, HARNESS_IDS, OMP_APPROVAL_MODES, type AgentShellCandidate, type ChildCardShape, type HarnessId, type HarnessStatus, type OmpApprovalMode } from '@/types/api'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import { errorMessage } from '@/lib/errors'
 import { HARNESS_AGENT_NAMES, HARNESS_PRODUCT_NAMES } from '@/lib/harness'
@@ -149,6 +149,15 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
         <h2>{t('settings.agent.transcript.title')}</h2>
         <SettingsToggle checked={settings.showReasoningSummaries} onChange={(showReasoningSummaries) => { void onUpdate({ showReasoningSummaries }) }} label={t('settings.agent.transcript.reasoning.label')} description={t('settings.agent.transcript.reasoning.description')} />
         <SettingsToggle checked={settings.showToolCalls} onChange={(showToolCalls) => { void onUpdate({ showToolCalls }) }} label={t('settings.agent.transcript.toolCalls.label')} description={t('settings.agent.transcript.toolCalls.description')} />
+      </section>
+      <section className="settings-group">
+        <h2>{t('settings.agent.children.title')}</h2>
+        <label className="settings-row">
+          <span><strong>{t('settings.agent.children.shapeLabel')}</strong><small>{t('settings.agent.children.shapeDescription')}</small></span>
+          <span className="shortcut-choice" role="radiogroup" aria-label={t('settings.agent.children.shapeAria')}>
+            {CHILD_CARD_SHAPES.map((shape: ChildCardShape) => <button key={shape} type="button" className={`button button--compact ${settings.childCardShape === shape ? 'is-active' : ''}`} role="radio" aria-checked={settings.childCardShape === shape} onClick={() => { void onUpdate({ childCardShape: shape }) }}>{shape === 'card' ? t('settings.agent.children.shapeCard') : t('settings.agent.children.shapeBadge')}</button>)}
+          </span>
+        </label>
       </section>
       <section className="settings-group">
         <h2>{t('settings.agent.shortcuts.title')}</h2>

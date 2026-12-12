@@ -35,6 +35,7 @@ export const SETTINGS_FIELD_SECTIONS = {
   showReasoningSummaries: 'agent',
   showToolCalls: 'agent',
   messageEnterAction: 'agent',
+  childCardShape: 'agent',
   runtimePaths: 'agent',
   askUserEnabled: 'agent',
   askUserTimeoutMs: 'agent',

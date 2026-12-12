@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showReasoningSummaries: true,
   showToolCalls: true,
   messageEnterAction: 'queue',
+  childCardShape: 'card',
   runtimePaths: { omp: '', pi: '' },
   askUserEnabled: false,
 askUserTimeoutMs: 120_000,

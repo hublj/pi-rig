@@ -5,6 +5,7 @@ import { useChildHistory } from '@/hooks/useChildHistory'
 import { useI18n } from '@/lib/i18n'
 import { HARNESS_SHORT_NAMES } from '@/lib/harness'
 import type { HarnessId, MessagePart, PiRigApi, TranscriptMessage } from '@/types/api'
+import type { ChildCardShape } from '@/types/api'
 import type { ChildSession } from '@/types/subagents'
 import type { ChildRosterView } from './ChildSessionRows'
 
@@ -129,19 +130,33 @@ function ChildAgentCard({ api, parentFile, child, index, harness, onOpen }: { ap
  * they have no composer, so their cards live inside the conversation beside the
  * work that dispatched them.
  */
-export function ChildAgentList({ roster, api, harness, onOpen }: { roster?: ChildRosterView; api: PiRigApi['subagents'] | undefined; harness: HarnessId; onOpen?: (child: ChildSession, trigger: HTMLButtonElement) => void }) {
+export function ChildAgentList({ roster, api, harness, shape = 'card', onOpen }: { roster?: ChildRosterView; api: PiRigApi['subagents'] | undefined; harness: HarnessId; shape?: ChildCardShape; onOpen?: (child: ChildSession, trigger: HTMLButtonElement) => void }) {
   const { t } = useI18n()
   if (roster?.kind !== 'ready' || !roster.children.length || !api) return null
   const running = roster.children.filter((child) => child.status === 'running').length
   const done = roster.children.length - running
+  const stat = <span className="child-agents__stat">
+    {running ? <b>{t('children.runningCount', { count: running })}</b> : null}
+    {running && done ? ' · ' : null}
+    {done ? <s>{t('children.doneCount', { count: done })}</s> : null}
+  </span>
+  // Badges are the quiet shape: one ring per child, the same click opens the pane.
+  if (shape === 'badge' && onOpen) return <section className={`child-agents is-badges${running ? ' is-live' : ''}`} aria-label={t('children.roster')}>
+    <header className="child-agents__head"><span className="child-agents__label">{t('children.roster')}</span>{stat}</header>
+    <ol className="child-agents__badges">
+      {roster.children.map((child, index) => <li key={child.id}>
+        <button type="button" className={`child-agent-badge is-${child.status}`} title={child.task ?? child.title} aria-label={`${String(index + 1).padStart(2, '0')} ${child.title} · ${t(`sidebar.status.${child.status}`)}`} onClick={(event) => onOpen(child, event.currentTarget)}>
+          <span>{String(index + 1).padStart(2, '0')}</span>
+        </button>
+        <span className="child-agent-badge__name">{child.title}</span>
+      </li>)}
+    </ol>
+    {roster.truncated ? <p className="child-agents__note">{t('children.rosterLimited')}</p> : null}
+  </section>
   return <section className={`child-agents${running ? ' is-live' : ''}`} aria-label={t('children.roster')}>
     <header className="child-agents__head">
       <span className="child-agents__label">{t('children.roster')}</span>
-      <span className="child-agents__stat">
-        {running ? <b>{t('children.runningCount', { count: running })}</b> : null}
-        {running && done ? ' · ' : null}
-        {done ? <s>{t('children.doneCount', { count: done })}</s> : null}
-      </span>
+      {stat}
     </header>
     <div className="child-agents__canvas">
       <div className="child-agents__root">

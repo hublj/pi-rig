@@ -167,6 +167,7 @@ describe('settings field ownership', () => {
       showReasoningSummaries: 'agent',
       showToolCalls: 'agent',
       messageEnterAction: 'agent',
+      childCardShape: 'agent',
       runtimePaths: 'agent',
       askUserEnabled: 'agent',
       askUserTimeoutMs: 'agent',

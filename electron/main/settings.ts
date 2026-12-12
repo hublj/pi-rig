@@ -1,6 +1,6 @@
 import { session } from 'electron'
 import { isAbsolute } from 'node:path'
-import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, OMP_APPROVAL_MODES, BROWSER_PARTITION, HARNESS_IDS, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings, } from '../../src/types/api'
+import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, OMP_APPROVAL_MODES, BROWSER_PARTITION, HARNESS_IDS, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings, } from '../../src/types/api'
 import { MAX_CATALOG_PROVIDERS } from './model-catalog'
 import { createKeyedMutex } from './lib/async'
 import type { JsonStateStore } from './store'
@@ -65,6 +65,10 @@ export class SettingsService {
       },
       messageEnterAction: (value) => {
         if (!isOneOf(MESSAGE_ENTER_ACTIONS, value)) throw new TypeError('Invalid message Enter action')
+        return value
+      },
+      childCardShape: (value) => {
+        if (!isOneOf(CHILD_CARD_SHAPES, value)) throw new TypeError('Invalid child card shape')
         return value
       },
       runtimePaths: (value) => {

@@ -14,6 +14,9 @@ export const OMP_APPROVAL_MODES = ['inherit', 'always-ask', 'write', 'yolo'] as 
 export type OmpApprovalMode = (typeof OMP_APPROVAL_MODES)[number]
 export const MESSAGE_ENTER_ACTIONS = ['queue', 'steer'] as const
 export type MessageEnterAction = (typeof MESSAGE_ENTER_ACTIONS)[number]
+/** How a dispatched child agent announces itself in the transcript. */
+export const CHILD_CARD_SHAPES = ['card', 'badge'] as const
+export type ChildCardShape = (typeof CHILD_CARD_SHAPES)[number]
 export type AgentShellKind = 'git-bash' | 'powershell' | 'pwsh' | 'cmd' | 'sh'
 /** One shell found on this machine, offerable to the agent as its command shell. */
 export interface AgentShellCandidate {
@@ -55,6 +58,8 @@ export interface AppSettings {
   showReasoningSummaries: boolean
   showToolCalls: boolean
   messageEnterAction: MessageEnterAction
+  /** Child agents rest as full cards or as compact round badges. */
+  childCardShape: ChildCardShape
   /** Optional absolute executable overrides; blank keeps automatic discovery. */
   runtimePaths: Record<HarnessId, string>
   /** PiRig-managed ask_user tool, shared by every interactive harness. */
