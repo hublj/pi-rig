@@ -2,7 +2,6 @@ import { memo, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Check,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   CircleAlert,
   Copy,
@@ -339,10 +338,10 @@ interface WorkStepsProps {
 }
 
 /**
- * The stepped activity log. Each step holds one decision and the action it
- * took; the newest running step opens itself and every earlier step folds to a
- * single line, so a long turn reads as a log instead of one endless block.
- * Manual opens are remembered per step key and win over the automatic rule.
+ * The stepped activity log. Every step stays in the flow as one summary line —
+ * what it decided, what it ran, whether it finished — while only the step still
+ * running opens its own body. A long turn therefore reads as a log that
+ * advances step by step instead of one block that keeps growing.
  */
 export function WorkSteps({ parts, showReasoning, showTools, streaming = false, chrome = false, noticeMode = false }: WorkStepsProps) {
   const { t } = useI18n()
@@ -367,20 +366,8 @@ export function WorkSteps({ parts, showReasoning, showTools, streaming = false, 
   // manual open is remembered per step key and wins over the automatic rule.
   const runningKey = streaming ? [...steppable].reverse().find((view) => view.state === 'running')?.key : undefined
   const isOpen = (key: string) => manual[key] ?? key === runningKey
-  const openIndexes = steppable.flatMap((view, index) => isOpen(view.key) ? [index] : [])
-  // Folded lines have no open body, so the pager parks on the last step: the
-  // position reads "2 / 2" instead of an empty dash, and Previous opens it.
-  const current = openIndexes.length ? openIndexes[openIndexes.length - 1] : steppable.length - 1
-  const focus = (index: number) => setManual(Object.fromEntries(steppable.map((view, position) => [view.key, position === index])))
 
   return <div className={`work-steps ${chrome ? 'has-chrome' : ''}`}>
-    {chrome && steppable.length ? (
-      <div className="work-steps__head">
-        <span className="work-steps__title">{t('transcript.stepsLabel')}</span>
-        <span className="work-steps__count">{t('transcript.stepsCount', { count: steppable.length })}</span>
-        <button type="button" className="work-steps__collapse" onClick={() => setManual(Object.fromEntries(steppable.map((view) => [view.key, false])))}>{t('transcript.stepsCollapseAll')}</button>
-      </div>
-    ) : null}
     <ol className="work-steps__list">
       {views.map((view) => view.note
         ? <li className={view.tone === 'note' ? 'activity-line activity-line--note' : 'work-step-narrative'} key={view.key}><MarkdownText text={boundText(transcriptText(view.note, t), 40_000, '\n… [Note truncated in the desktop view.]')} streaming={streaming} /></li>
@@ -391,13 +378,6 @@ export function WorkSteps({ parts, showReasoning, showTools, streaming = false, 
             : <StepRow key={view.key} view={view} index={steppable.findIndex((step) => step.key === view.key)} open={isOpen(view.key)} numbered={chrome} streaming={streaming} onToggle={() => setManual((current) => ({ ...current, [view.key]: !(current[view.key] ?? view.key === runningKey) }))} />,
       )}
     </ol>
-    {chrome && steppable.length > 1 ? (
-      <div className="work-steps__nav">
-        <button type="button" className="work-steps__nav-button" disabled={current <= 0} onClick={() => focus(Math.max(0, (current < 0 ? steppable.length : current) - 1))}><ChevronLeft size={12} />{t('transcript.stepsPrevious')}</button>
-        <span className="work-steps__position">{current < 0 ? `– / ${steppable.length}` : `${current + 1} / ${steppable.length}`}</span>
-        <button type="button" className="work-steps__nav-button" disabled={current === steppable.length - 1} onClick={() => focus(Math.min(steppable.length - 1, current + 1))}>{t('transcript.stepsNext')}<ChevronRight size={12} /></button>
-      </div>
-    ) : null}
   </div>
 }
 
