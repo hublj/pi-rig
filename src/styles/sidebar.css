@@ -41,14 +41,15 @@
 .sidebar__sort-menu button svg { margin-left: auto; color: var(--prime); }
 .sidebar__empty { margin: 12px 8px; color: var(--text-tertiary); font-size: 12px; }
 .project-group { position: relative; margin-bottom: 5px; }
-/* A project with a running session carries a vertical light column along the
-   sidebar's far edge, sweeping downward: the group answers "is anything in here
-   alive?" without opening it. */
-.project-group.is-running::before { content: ''; position: absolute; left: -8px; top: 2px; bottom: 2px; width: 2px; border-radius: 0 2px 2px 0; background-image: linear-gradient(180deg, transparent 0%, var(--prime) 30%, #22d3ee 50%, #f472b6 68%, transparent 100%); background-size: 100% 240%; background-repeat: no-repeat; background-position: 0 -140%; pointer-events: none; animation: project-flow 3.2s linear infinite; }
+/* A project with a running session carries a vertical light column beside its
+   rows, sweeping downward: the group answers "is anything in here alive?"
+   without opening it. The base bar stays lit, only the highlight travels, so the
+   marker is visible at every frame instead of blinking out at the ends. */
+.project-group.is-running::before { content: ''; position: absolute; left: -3px; top: 2px; bottom: 2px; width: 3px; border-radius: 0 2px 2px 0; background: color-mix(in srgb, var(--prime) 40%, transparent); pointer-events: none; }
+.project-group.is-running::after { content: ''; position: absolute; left: -3px; top: 2px; bottom: 2px; width: 3px; border-radius: 0 2px 2px 0; background-image: linear-gradient(180deg, transparent 0%, #a78bfa 22%, #22d3ee 46%, #f472b6 64%, transparent 88%); background-size: 100% 300%; background-repeat: no-repeat; background-position: 0 -160%; pointer-events: none; animation: project-flow 2.4s linear infinite; }
 @keyframes project-flow {
-  0% { background-position: 0 -140%; opacity: .3; }
-  35% { opacity: 1; }
-  100% { background-position: 0 240%; opacity: .3; }
+  from { background-position: 0 -160%; }
+  to { background-position: 0 260%; }
 }
 .project-row { position: relative; height: 34px; display: flex; align-items: center; padding: 0 3px; border-radius: 7px; color: var(--text-secondary); }
 .project-row:hover { background: var(--surface-hover); }
