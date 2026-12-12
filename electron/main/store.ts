@@ -1,5 +1,6 @@
 import { LegacyStateMigrator, parseWindowsLegacyTombstone, type WindowsLegacyTombstone } from './store/legacy-migration'
 import { DurableStateFile, nodeFileSystem, type JsonStateStoreFileSystem } from './store/durable-file'
+import { readSettingsBackup, SETTINGS_BACKUP_FILENAME, writeSettingsBackup } from './store/settings-backup'
 export type { JsonStateStoreFileHandle, JsonStateStoreFileSystem } from './store/durable-file'
 import { CURRENT_DESKTOP_STATE_FILENAME, LEGACY_DESKTOP_STATE_FILENAME, CURRENT_DESKTOP_STATE_VERSION, StateCompatibilityError, StateMigrationError, MAX_STATE_FILE_BYTES, defaultState, parseState, capUnboundedCollections, type DesktopState, type PersistedProject } from './store/state-schema'
 export { CURRENT_DESKTOP_STATE_FILENAME, LEGACY_DESKTOP_STATE_FILENAME, StateCompatibilityError, UnsupportedStateVersionError, StateMigrationError, MAX_SCHEDULED_TASKS } from './store/state-schema'
@@ -19,10 +20,11 @@ export class JsonStateStore {
   private closed = false
   private readonly durable: DurableStateFile
   private readonly legacy: LegacyStateMigrator
+  private readonly settingsBackupPath: string
 
   constructor(
     filePath: string,
-    fileSystem: JsonStateStoreFileSystem = nodeFileSystem,
+    private readonly fileSystem: JsonStateStoreFileSystem = nodeFileSystem,
     private readonly legacyFilePath?: string,
     private readonly platform: NodeJS.Platform = process.platform,
   ) {
@@ -32,6 +34,12 @@ export class JsonStateStore {
       (state) => { this.state = state },
     )
     mkdirSync(dirname(filePath), { recursive: true, mode: 0o700 })
+    this.settingsBackupPath = join(dirname(filePath), SETTINGS_BACKUP_FILENAME)
+    // Settings are user intent, not cache: seed from the snapshot so losing the
+    // authoritative state file (reset, quarantine, a future schema break) does
+    // not send the user back to defaults. A parsed state file always wins below.
+    const restoredSettings = readSettingsBackup(this.settingsBackupPath)
+    if (restoredSettings) this.state = { ...this.state, settings: restoredSettings }
     let sourcePath = filePath
     let sourceKind: 'current' | 'legacy' = 'current'
     let stateRead = false
@@ -174,6 +182,7 @@ export class JsonStateStore {
     if (this.closed) throw new Error('Desktop state store is shutting down')
     const operation = this.queue.then(async () => {
       if (this.initializationFailure) throw this.initializationFailure
+      const settingsBefore = JSON.stringify(this.state.settings)
       const draft = structuredClone(this.state)
       const result = mutator(draft)
       capUnboundedCollections(draft)
@@ -181,6 +190,7 @@ export class JsonStateStore {
       const detached = structuredClone(result)
       await this.durable.persist(draft)
       this.state = draft
+      if (JSON.stringify(this.state.settings) !== settingsBefore) await this.mirrorSettings()
       return detached
     })
     this.queue = operation.then(() => undefined, () => undefined)
@@ -205,16 +215,32 @@ export class JsonStateStore {
 
   private scheduleFreshInitialization(): void {
     this.scheduleInitializationOperation(
-      () => this.durable.persist(this.state),
+      async () => {
+        await this.durable.persist(this.state)
+        await this.mirrorSettings()
+      },
       'PiRig desktop state could not be initialized',
     )
   }
 
   private scheduleWindowsFreshInitialization(): void {
     this.scheduleInitializationOperation(
-      () => this.legacy.initializeWindowsFreshState(),
+      async () => {
+        await this.legacy.initializeWindowsFreshState()
+        await this.mirrorSettings()
+      },
       'PiRig could not establish the Windows v4 compatibility marker',
     )
+  }
+
+  /** Refreshes the settings-only snapshot; the authoritative state is already durable here. */
+  private async mirrorSettings(): Promise<void> {
+    try {
+      await writeSettingsBackup(this.settingsBackupPath, this.state.settings, this.durable, this.fileSystem, this.platform)
+    } catch (error) {
+      // The snapshot is a recovery net, never the authority: a failed copy must not fail the write.
+      console.warn(`PiRig could not refresh the settings snapshot at ${this.settingsBackupPath}: ${errorMessage(error)}`)
+    }
   }
 
   private scheduleWindowsLegacyMigration(rawLegacyState: Uint8Array): void {
