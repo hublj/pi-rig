@@ -1267,6 +1267,8 @@ export const englishCatalog = {
   'transcript.stepThink': 'Thinking',
   'transcript.stepAria': 'Step {index}: {title}',
   'transcript.turnJump': 'Jump to this turn',
+  'transcript.turnAsk': 'Ask',
+  'transcript.turnAnswer': 'Reply',
   'transcript.expandImage': 'Expand pasted image',
   'transcript.expandedImage': 'Expanded pasted image',
   'transcript.closeExpandedImage': 'Close expanded image',

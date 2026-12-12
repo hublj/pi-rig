@@ -823,7 +823,7 @@ else if (JSON.stringify(args) === ${JSON.stringify(JSON.stringify(expectedInstal
     expect(releaseAuditSteps[0].name).toBe(ciAuditSteps[0].name)
 
     // This fork publishes Windows packages only.
-    expect(release.jobs['package']).toBeUndefined()
+    expect(release.jobs.package).toBeUndefined()
     expect(release.jobs['package-linux']).toBeUndefined()
     expect(release.jobs['package-windows'].needs, 'package-windows must wait for the pinned production audit').toEqual(['validate', 'production-audit', 'quality'])
     expect(release.jobs['release-packages'].needs).toEqual(['validate', 'production-audit', 'package-windows'])

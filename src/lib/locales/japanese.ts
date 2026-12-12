@@ -1241,6 +1241,8 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'transcript.stepThink': '思考',
   'transcript.stepAria': 'ステップ {index}: {title}',
   'transcript.turnJump': 'このターンへ移動',
+  'transcript.turnAsk': '質問',
+  'transcript.turnAnswer': '回答',
   'transcript.expandImage': '貼り付けた画像を拡大',
   'transcript.expandedImage': '拡大した画像',
   'transcript.closeExpandedImage': '拡大画像を閉じる',

@@ -72,7 +72,6 @@ export function Transcript({ messages, harness = 'pi', loading, active = false, 
     <div ref={scrollRef} className={transcriptClasses} aria-busy={loading} onScroll={updatePinnedState}>
       <div className="sr-only" role="status" aria-live="polite">{announcement}</div>
       <div className="transcript__inner">
-        <TurnRail scrollRef={scrollRef} messages={visibleMessages} />
         {loading ? <div className="transcript-loading"><LoaderCircle className="spin" size={16} /> {t('transcript.loadingSession')}</div> : null}
         {!loading && messages.length === 0 ? <div className="session-welcome">
           <HarnessMark harness={harness} size={34} />
@@ -106,5 +105,6 @@ export function Transcript({ messages, harness = 'pi', loading, active = false, 
         <div />
       </div>
     </div>
+    <TurnRail scrollRef={scrollRef} messages={visibleMessages} />
   </>
 }

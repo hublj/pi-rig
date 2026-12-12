@@ -60,7 +60,7 @@ export function FleetGrips() {
 
   const label = t('children.columnWidth')
   return <>
-    <div ref={leftRef} className="fleet-grip fleet-grip--left" role="separator" aria-orientation="vertical" aria-label={label} title={label} />
-    <div ref={rightRef} className="fleet-grip fleet-grip--right" role="separator" aria-orientation="vertical" aria-label={label} title={label} />
+    <div ref={leftRef} className="fleet-grip fleet-grip--left" aria-hidden="true" title={label} />
+    <div ref={rightRef} className="fleet-grip fleet-grip--right" aria-hidden="true" title={label} />
   </>
 }

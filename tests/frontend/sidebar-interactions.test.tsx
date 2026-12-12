@@ -43,7 +43,7 @@ it('compares every present prop, including newly introduced optional props', () 
   const future = { ...previous, futureRosterGeneration: 1 }
   expect(areSidebarPropsEqual(previous, future)).toBe(false)
   expect(areSidebarPropsEqual(future, previous)).toBe(false)
-  expect(areSidebarPropsEqual(previous, { ...previous, childRoster: { kind: 'loading', parentFile: session.filePath } })).toBe(false)
+  expect(areSidebarPropsEqual(previous, { ...previous, platform: 'linux' as NodeJS.Platform })).toBe(false)
 })
 
 it('keeps menu interaction inside the layer and dismisses outside or on Escape', async () => {

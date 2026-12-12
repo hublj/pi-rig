@@ -14,7 +14,7 @@ it('exposes only history navigation and keeps the selected child task readable',
   const load = vi.fn()
   const latest = vi.fn()
   try {
-    await act(async () => root.render(<ChildHistoryPane child={{ id: 'git', title: 'Review Git', task: 'Check the staged changes.', status: 'complete', updatedAt: '' }} state={{ messages: [], loading: false, truncated: false, following: false, olderCursor: 'older' }} onClose={close} onLoadEarlier={load} onLatest={latest} onRefresh={() => undefined} />))
+    await act(async () => root.render(<ChildHistoryPane harness="pi" child={{ id: 'git', title: 'Review Git', task: 'Check the staged changes.', status: 'complete', updatedAt: '' }} state={{ messages: [], loading: false, truncated: false, following: false, olderCursor: 'older' }} onClose={close} onLoadEarlier={load} onLatest={latest} onRefresh={() => undefined} />))
     expect(host.textContent).toContain('Read-only history')
     expect(host.textContent).toContain('Check the staged changes.')
     expect(host.textContent).toContain('No messages have been recorded yet.')

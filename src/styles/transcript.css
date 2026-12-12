@@ -16,17 +16,22 @@
 .prompt-suggestions button:hover { color: var(--text); background: var(--surface-hover); }
 .message { width: 100%; margin-bottom: 26px; }
 .message--user { display: flex; flex-direction: column; align-items: flex-end; padding-left: 14%; }
-/* Turn navigator: sticky rail on the column's left margin. The line fades at
-   both ends; each tick is a button whose hover preview names the turn it jumps to. */
-.turn-rail { position: sticky; top: 0; height: 0; z-index: 3; }
-.turn-rail__track { position: relative; width: 22px; }
-.turn-rail__line { position: absolute; left: 7px; top: 4px; bottom: 4px; width: 1px; background: var(--border-strong); opacity: .45; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
-.turn-rail__tick { position: absolute; left: 0; width: 22px; height: 18px; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.turn-rail__tick::before { content: ''; position: absolute; left: 7px; top: 9px; width: 9px; height: 1px; border-radius: 1px; background: var(--border-strong); transition: width .16s ease, background .16s ease; }
-.turn-rail__tick:hover::before, .turn-rail__tick:focus-visible::before { width: 15px; background: var(--prime); }
-.turn-rail__tick::after { content: attr(data-excerpt); position: absolute; left: 26px; top: 1px; z-index: 6; width: 236px; display: none; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; color: var(--text-secondary); background: var(--surface-raised); box-shadow: var(--shadow-popover); font-size: 11.5px; line-height: 1.5; white-space: normal; text-align: left; pointer-events: none; }
-.turn-rail__tick.is-low::after { top: auto; bottom: 1px; }
-.turn-rail__tick:hover::after, .turn-rail__tick:focus-visible::after { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+/* Turn navigator: sticky rail on the left margin. One short dash per turn
+   (asked → stopped); hover previews that prompt, click jumps to the turn. */
+.turn-rail { position: absolute; left: 2px; top: 0; bottom: 0; width: 44px; z-index: 3; }
+.turn-rail__track { position: relative; width: 44px; }
+.turn-rail__line { position: absolute; left: 7px; top: 4px; bottom: 4px; width: 1px; background: var(--text-tertiary); opacity: .28; pointer-events: none; }
+.turn-rail__tick { position: absolute; left: 0; width: 44px; height: 12px; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.turn-rail__tick::before { content: ''; position: absolute; left: 7px; top: 5px; width: 10px; height: 2px; border-radius: 1px; background: var(--text-tertiary); opacity: .55; transition: width .15s ease, background .15s ease, opacity .15s ease; }
+.turn-rail__tick.is-active::before { width: 14px; background: var(--prime); opacity: .9; }
+.turn-rail__tick:hover::before, .turn-rail__tick:focus-visible::before { width: 18px; background: var(--prime); opacity: 1; }
+/* Summary card for the hovered turn: what was asked, and how the reply opened. */
+.turn-rail__preview { position: absolute; left: 26px; top: -5px; z-index: 6; width: 252px; display: none; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); box-shadow: var(--shadow-popover); font-size: 11.5px; line-height: 1.5; text-align: left; pointer-events: none; }
+.turn-rail__tick:hover .turn-rail__preview, .turn-rail__tick:focus-visible .turn-rail__preview { display: block; }
+.turn-rail__tick.is-low .turn-rail__preview { top: auto; bottom: -5px; }
+.turn-rail__row { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--text-secondary); white-space: normal; }
+.turn-rail__row--answer { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--border); color: var(--text-tertiary); }
+.turn-rail__tag { display: inline-block; min-width: 14px; margin-right: 5px; color: var(--prime); font-size: 10px; }
 .message__steer-state { margin-top: 5px; color: var(--text-tertiary); font-size: 11px; }
 .message__steer-state.is-read { color: var(--success); }
 .message--steer-read { display: flex; align-items: center; gap: 10px; margin: -5px 0 21px; color: var(--text-tertiary); font-size: 10.5px; }

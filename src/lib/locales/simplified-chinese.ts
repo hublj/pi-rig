@@ -1216,6 +1216,8 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'transcript.stepThink': '思考',
   'transcript.stepAria': '第 {index} 步：{title}',
   'transcript.turnJump': '跳转到这一轮',
+  'transcript.turnAsk': '我问',
+  'transcript.turnAnswer': '我答',
   'transcript.expandImage': '展开粘贴的图片',
   'transcript.expandedImage': '已展开粘贴的图片',
   'transcript.closeExpandedImage': '关闭展开的图片',
