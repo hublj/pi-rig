@@ -112,6 +112,9 @@ const expectedRegistrations: Record<string, Registration[]> = {
     ...['scheduled_tasks_list', 'scheduled_task_create_once', 'scheduled_task_create_recurring', 'scheduled_task_update', 'scheduled_task_manage'].map((name) => ({ kind: 'tool' as const, name })),
   ],
   'omp-work-context-prefix.ts': [{ kind: 'event', name: 'before_agent_start' }],
+  // Deliberately shadows the built-in tool: the extension re-registers `bash`
+  // so command output is decoded with the OEM code page on Windows.
+  'omp-work-shell-output.ts': [{ kind: 'tool', name: 'bash' }],
   'pi-work-fast-mode.ts': [
     { kind: 'command', name: 'pirig-fast-mode' },
     { kind: 'event', name: 'before_provider_request' },
@@ -129,6 +132,9 @@ const LEGACY_UNPREFIXED_TOOLS = [
   'browser_click', 'browser_type', 'browser_press_key', 'browser_scroll', 'browser_evaluate',
   'scheduled_tasks_list', 'scheduled_task_create_once', 'scheduled_task_create_recurring',
   'scheduled_task_update', 'scheduled_task_manage',
+  // An intentional override, not a new namespaced tool: the shell-output
+  // extension replaces the built-in `bash` tool so Windows OEM output decodes.
+  'bash',
 ]
 
 async function loadExtension(injection: ExtensionInjection, configured: boolean) {
