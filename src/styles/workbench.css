@@ -59,14 +59,14 @@
 /* Revealed only while the pointer is inside the edge strip itself. */
 .fleet-grip:hover, .fleet-grip:active { opacity: 1; }
 .fleet-grip::after {
-  content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 120px;
+  content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 34px;
   border-radius: 3px; transform: translate(-50%, -50%);
-  background-image: repeating-linear-gradient(to bottom, #8b5cf6 0 7px, transparent 7px 14px);
+  background-image: repeating-linear-gradient(to bottom, #8b5cf6 0 6px, transparent 6px 12px);
   transition: height .18s ease, filter .18s ease, background-image .18s ease;
 }
 .fleet-grip:hover::after {
-  height: 168px;
-  background-image: repeating-linear-gradient(to bottom, #a78bfa 0 7px, #22d3ee 7px 14px, #f472b6 14px 21px, transparent 21px 28px);
+  height: 52px;
+  background-image: repeating-linear-gradient(to bottom, #a78bfa 0 6px, #22d3ee 6px 12px, #f472b6 12px 18px, transparent 18px 24px);
   filter: drop-shadow(0 0 5px color-mix(in srgb, #8b5cf6 55%, transparent));
 }
 .conversation-bottom-dock, .composer-wrap { position: absolute; inset: auto 24px 13px; z-index: 10; }
