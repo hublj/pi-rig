@@ -29,7 +29,7 @@ function briefOf(task: string | undefined): string | undefined {
   if (!task) return undefined
   const first = task.split('\n').find((line) => line.trim())
   if (!first) return undefined
-  return first.replace(/^\s*(task|任务)\s*[:：]\s*/i, '').trim().slice(0, 160)
+  return first.replace(/^\s*(task|任务)\s*[:：]\s*/i, '').trim().slice(0, 72)
 }
 
 /**

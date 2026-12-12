@@ -47,7 +47,7 @@
 
 /* The canvas puts the delegating agent on the left and its fleet on the right,
    joined by a bar rather than a hairline. */
-.child-agents__canvas { display: grid; grid-template-columns: minmax(78px, 112px) 12px minmax(0, 1fr); align-items: center; }
+.child-agents__canvas { display: grid; grid-template-columns: minmax(84px, 116px) 26px minmax(0, 1fr); align-items: center; }
 .child-agents__root {
   display: flex; min-width: 0; align-items: center; gap: 7px;
   padding: 6px 9px; border-radius: 9px; font-size: 11px; color: var(--text-tertiary);
@@ -63,9 +63,9 @@
 /* Tiles never stretch to a neighbour's height: a folded child is one line, and
    the grid must not pad it out to match an expanded sibling. */
 .child-agents__list {
-  position: relative; display: grid; gap: 6px; align-items: start;
-  grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
-  margin: 0; padding: 0 0 0 14px; list-style: none;
+  position: relative; display: grid; gap: 10px; align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0; padding: 0 0 0 18px; list-style: none;
 }
 /* The stem runs between the first and last tile, and each tile reaches back to
    it with a short bar. One tile has nothing to join, so the stem disappears. */
@@ -87,12 +87,30 @@
   animation: child-agent-in 200ms ease-out both;
 }
 /* The bar back to the stem, drawn by the tile itself so it lands on its centre. */
-.child-agent::before { content: ""; position: absolute; left: -14px; top: calc(50% - 1px); width: 14px; height: 2px; background: var(--border-strong); }
+.child-agent::before { content: ""; position: absolute; left: -18px; top: calc(50% - 1px); width: 18px; height: 2px; background: var(--border-strong); }
 .child-agent:nth-child(2) { animation-delay: 40ms; }
 .child-agent:nth-child(3) { animation-delay: 80ms; }
 .child-agent:nth-child(4) { animation-delay: 120ms; }
 @keyframes child-agent-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .child-agent:hover { transform: translateY(-1px); box-shadow: 0 6px 16px -12px rgba(0, 0, 0, .55); }
+/* A running tile travels a rainbow arc along its own edge: the only colour on
+   the block, and only while something is actually alive. */
+@property --child-arc { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.child-agent.is-running::after {
+  content: ""; position: absolute; inset: 0; border-radius: 9px; padding: 1px; pointer-events: none;
+  background: conic-gradient(from var(--child-arc),
+    transparent 0deg, transparent 208deg,
+    color-mix(in srgb, var(--prime) 92%, transparent) 262deg,
+    #22d3ee 300deg,
+    color-mix(in srgb, var(--prime) 44%, #ff6ec7) 332deg,
+    transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: child-arc 2.8s linear infinite;
+}
+@keyframes child-arc { to { --child-arc: 360deg; } }
 .child-agent.is-running::before { background: var(--prime); }
 .child-agent.is-complete::before { background: color-mix(in srgb, var(--success) 62%, transparent); }
 .child-agent.is-failed::before { background: var(--danger); }
