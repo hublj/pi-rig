@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import type { HarnessId, TranscriptMessage } from '@/types/api'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -46,6 +46,8 @@ interface TranscriptProps {
   bottomDockHasChanges?: boolean
   queuedMessageCount?: number
   onOpenSessionReference?(sessionId: string, harness: HarnessId): void
+  /** Conversation-scoped extras that belong inside the scroll view, after the messages. */
+  trailing?: ReactNode
 }
 
 
@@ -69,7 +71,7 @@ function ActiveAssistantMessage({ message, harness, showReasoning, showTools }: 
 
 
 
-export function Transcript({ messages, harness = 'pi', loading, active = false, showReasoning = true, showTools = true, onSuggestion, suggestionsDisabled, bottomDockHasChanges = false, queuedMessageCount = 0, onOpenSessionReference }: TranscriptProps) {
+export function Transcript({ messages, harness = 'pi', loading, active = false, showReasoning = true, showTools = true, onSuggestion, suggestionsDisabled, bottomDockHasChanges = false, queuedMessageCount = 0, onOpenSessionReference, trailing }: TranscriptProps) {
   const { t } = useI18n()
   const groupedMessages = useMemo(() => coalesceAssistantTurns(messages), [messages])
   const { announcement, hiddenCount, scrollRef, showEarlier, updatePinnedState, visibleMessages } = useTranscriptScroll(groupedMessages, HARNESS_SHORT_NAMES[harness])
@@ -111,6 +113,7 @@ export function Transcript({ messages, harness = 'pi', loading, active = false, 
         {active && !activeAssistantId ? <article className="message message--assistant transcript-active-placeholder" aria-live="polite">
           <div className="assistant-mark"><HarnessMark harness={harness} /></div><div className="streaming-state"><ThinkingDots /> {t('transcript.isWorking', { harness: HARNESS_SHORT_NAMES[harness] })}</div>
         </article> : null}
+        {trailing}
         <div />
       </div>
     </div>

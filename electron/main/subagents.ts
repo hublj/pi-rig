@@ -13,7 +13,7 @@ const MAX_CHILDREN = 128
 const MAX_DEPTH = 8
 interface Admission { owner: number }
 interface Child { handle: string; path: string; parentId?: string; name: string }
-interface Scope { admission: Admission; owner: number; parent: string; identity: string; root: string; children: Map<string, Child> }
+interface Scope { admission: Admission; owner: number; parent: string; identity: string; root: string; legacyRoot: string; children: Map<string, Child> }
 interface Cursor { scope: Scope; child: Child; offset: number; identity: string }
 interface Dependencies {
   authorizeParent(path: unknown): Promise<string>
@@ -43,7 +43,7 @@ export class OmpChildService {
     try { live = await this.dependencies.liveRoster(scope.parent) } catch { /* Persisted children remain readable after runtime exit. */ }
     this.assertAdmission(scope.admission)
     const snapshots = isRecord(live) && Array.isArray(live.subagents) ? live.subagents.slice(0, MAX_CHILDREN) : []
-    const visit = async (directory: string, parentId: string | undefined, depth: number): Promise<void> => {
+    const visit = async (directory: string, parentId: string | undefined, depth: number, claimedOnly: boolean): Promise<void> => {
       if (depth > MAX_DEPTH) { truncated = true; return }
       try {
         await this.safeDirectory(scope, directory)
@@ -53,6 +53,7 @@ export class OmpChildService {
           if (++inspected > 2048 || children.length >= MAX_CHILDREN) { truncated = true; break }
           if (!entry.isFile() || !entry.name.endsWith('.jsonl') || entry.name.startsWith('.') || entry.name.includes('.bak') || entry.name.startsWith('__advisor')) continue
           const path = join(directory, entry.name)
+          if (path === scope.parent) continue
           try {
             const file = await this.openChild(scope, path)
             try {
@@ -68,12 +69,33 @@ export class OmpChildService {
               this.assertAdmission(scope.admission)
               let title = child.name
               let task: string | undefined
+              let claim: string | undefined
+              let header = false
+              let firstType: string | undefined
               for (const line of prefix.lines) {
                 let value: unknown
                 try { value = JSON.parse(line) } catch { continue }
                 if (!isRecord(value)) continue
+                if (firstType === undefined && typeof value.type === 'string') firstType = value.type
                 if (value.type === 'title' && typeof value.title === 'string' && value.title.trim()) title = value.title.slice(0, 200)
+                if (value.type === 'session') {
+                  header = true
+                  if (typeof value.parentSession === 'string') claim = value.parentSession
+                }
                 if (!task && value.type === 'message' && isRecord(value.message) && value.message.role === 'user') task = textFromContent(value.message.content, 1000)
+              }
+              // Only a conversation is a child: the same directory also holds
+              // bookkeeping (changes.jsonl) whose records are not session rows.
+              if (!header && firstType !== 'title' && firstType !== 'message') {
+                scope.children.delete(path)
+                continue
+              }
+              // Current OMP keeps descendants beside their parent and names the
+              // parent in the session header; a listing without that claim
+              // belongs to another session and must not be adopted.
+              if (claimedOnly && !sameSessionPath(claim, scope.parent)) {
+                scope.children.delete(path)
+                continue
               }
               const snapshot = snapshots.find((value) => isRecord(value) && value.sessionFile === path)
               const status = isRecord(snapshot) ? liveStatus(snapshot.status) : 'unknown'
@@ -84,15 +106,20 @@ export class OmpChildService {
             } finally { await file.close() }
           } catch { /* Ignore a disappeared, unreadable, or untrusted artifact. */ }
         }
+        if (claimedOnly) return
         for (const child of descendants) {
           if (children.length >= MAX_CHILDREN) { truncated = true; break }
-          await visit(child.path.slice(0, -6), child.handle, depth + 1)
+          await visit(child.path.slice(0, -6), child.handle, depth + 1, false)
         }
       } catch (error) {
         if (!isRecord(error) || error.code !== 'ENOENT') truncated = true
       }
     }
-    await visit(scope.root, undefined, 1)
+    // OMP keeps descendants in a directory named after the parent session (18
+    // did, and 19 still does); when that directory is absent, fall back to
+    // siblings that name this session as their parent.
+    if (await this.isDirectory(scope.legacyRoot)) await visit(scope.legacyRoot, undefined, 1, false)
+    else await visit(scope.root, undefined, 1, true)
     this.assertAdmission(scope.admission)
     // Bound retained handles too, while keeping IDs stable across ordinary refreshes.
     const found = new Set(children.map((child) => child.id))
@@ -176,7 +203,7 @@ export class OmpChildService {
       scope = undefined
     }
     if (!scope) {
-      scope = { admission, owner, parent, identity, root: parent.slice(0, -6), children: new Map() }
+      scope = { admission, owner, parent, identity, root: dirname(parent), legacyRoot: parent.slice(0, -6), children: new Map() }
       this.scopes.set(key, scope)
       while (this.scopes.size > 64) {
         const oldest = this.scopes.keys().next().value
@@ -188,6 +215,13 @@ export class OmpChildService {
       }
     }
     return scope
+  }
+
+  private async isDirectory(path: string): Promise<boolean> {
+    try {
+      const info = await lstat(path)
+      return info.isDirectory() && !info.isSymbolicLink()
+    } catch { return false }
   }
 
   private async safeDirectory(scope: Scope, directory: string): Promise<void> {
@@ -217,8 +251,14 @@ export class OmpChildService {
   }
 }
 
-function liveStatus(value: unknown): SessionStatus {
-  switch (value) {
+/** Session headers name the parent by absolute path; separators and drive-letter case vary by platform. */
+function sameSessionPath(candidate: string | undefined, parent: string): boolean {
+  if (!candidate) return false
+  const normalize = (value: string) => value.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase()
+  return normalize(candidate) === normalize(parent)
+}
+
+function liveStatus(value: unknown): SessionStatus {  switch (value) {
     case 'running': case 'started': case 'pending': return 'running'
     case 'completed': return 'complete'
     case 'failed': case 'aborted': return 'failed'

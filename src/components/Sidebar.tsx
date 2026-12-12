@@ -1,4 +1,4 @@
-import {
+﻿import {
   Archive,
   Bell,
   CalendarClock,
@@ -38,7 +38,6 @@ import { useI18n, type MessageKey } from '@/lib/i18n'
 import { shortcutLabel } from '@/lib/platform-shortcuts'
 import { sessionTitleText } from '@/lib/session-title'
 import { sessionAttentionSignature, signatureCleared } from '@/app/session-attention'
-import { ChildSessionRows, type ChildRosterView } from './ChildSessionRows'
 import { IconButton, Modal, useFocusTrap } from './ui'
 import { HarnessMark } from './HarnessMark'
 import { useDismissableLayer } from '@/hooks/useDismissableLayer'
@@ -48,7 +47,6 @@ const PROJECT_SORT_LABEL_KEYS = { recent: 'projects.sort.recent', alphabetical: 
 export interface SidebarProps {
   projects: ProjectRecord[]
   sessions: SessionRecord[]
-  childRoster?: ChildRosterView
   activeProjectId?: string
   activeSessionId?: string
   activeView: WorkspaceView
@@ -175,7 +173,7 @@ function updateConfirmCopy(state: AppUpdateState, t: Translate): { title: string
   }
 }
 
-function SidebarView({ projects, sessions, childRoster, activeProjectId, activeSessionId, activeView, activeHarness = 'omp', harnesses, clearedAttention = {}, updateState = { phase: 'unsupported' }, onUpdateAction, onSelectHarness, onSelectProject, onSelectSession, onNavigate, onNewSession, onAddProject, onRemoveProject, projectSortMode = 'recent', onSetProjectSortMode = () => undefined, onTogglePinProject = () => undefined, onClose, onOpenPalette, onRenameSession, onArchiveSession, overlay = false, platform = 'darwin' }: SidebarProps) {
+function SidebarView({ projects, sessions, activeProjectId, activeSessionId, activeView, activeHarness = 'omp', harnesses, clearedAttention = {}, updateState = { phase: 'unsupported' }, onUpdateAction, onSelectHarness, onSelectProject, onSelectSession, onNavigate, onNewSession, onAddProject, onRemoveProject, projectSortMode = 'recent', onSetProjectSortMode = () => undefined, onTogglePinProject = () => undefined, onClose, onOpenPalette, onRenameSession, onArchiveSession, overlay = false, platform = 'darwin' }: SidebarProps) {
   const { t } = useI18n()
   // Session titles are record data; only the main-process placeholder is
   // presented in the interface language (see `src/lib/session-title.ts`).
@@ -287,7 +285,7 @@ function SidebarView({ projects, sessions, childRoster, activeProjectId, activeS
           <div className="sidebar-search">
             <Search size={13} />
             <input id="session-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('sidebar.searchPlaceholder')} aria-label={t('sidebar.searchAria')} />
-            {query ? <button type="button" title={t('sidebar.clearSearch')} aria-label={t('sidebar.clearSearch')} onClick={() => setQuery('')}>×</button> : null}
+            {query ? <button type="button" title={t('sidebar.clearSearch')} aria-label={t('sidebar.clearSearch')} onClick={() => setQuery('')}>脳</button> : null}
           </div>
         ) : null}
         <button type="button" title={t('nav.projects')} className={activeView === 'projects' ? 'is-active' : ''} onClick={() => onNavigate('projects')}><Folder size={15} /><span>{t('nav.projects')}</span></button>
@@ -338,7 +336,7 @@ function SidebarView({ projects, sessions, childRoster, activeProjectId, activeS
                       ><Archive size={13}/></IconButton>
                       <IconButton size="small" className="session-row__more" label={t('sidebar.sessionOptionsFor', { title: displayTitle(session.title) })} onClick={(event) => openSessionMenu(session.id, event.currentTarget)}><MoreHorizontal size={13}/></IconButton>
                       {sessionMenu === session.id ? <div className="session-row__menu" style={sessionMenuStyle} aria-label={t('sidebar.sessionOptions')}><button type="button" onClick={() => { setCopyError(null); void copy(session.id); setSessionMenu(null) }}><Copy size={12}/> {t('sidebar.copySessionUuid')}</button><button type="button" onClick={() => { setRenameTarget(session); setRenameValue(session.title); setSessionMenu(null) }}><SquarePen size={12}/> {t('common.rename')}</button></div> : null}
-                    </div>{childRoster?.parentFile === session.filePath ? <ChildSessionRows roster={childRoster} /> : null}</Fragment>
+                    </div></Fragment>
                   ))}
                   {projectSessions.length > sessionLimit ? <button type="button" className="session-row session-row--empty" onClick={() => setSessionLimits((limits) => ({ ...limits, [project.id]: sessionLimit + SIDEBAR_SESSION_LIMIT }))}>{t('sidebar.moreSessions', { count: projectSessions.length - sessionLimit })}</button> : null}
                   {sessionLimit > SIDEBAR_SESSION_LIMIT ? <button type="button" className="session-row session-row--empty" onClick={() => { setSessionMenu(null); setSessionLimits((limits) => ({ ...limits, [project.id]: SIDEBAR_SESSION_LIMIT })) }}>{t('sidebar.showLess')}</button> : null}
