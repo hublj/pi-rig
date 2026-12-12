@@ -52,10 +52,12 @@
 .conversation-pane { position: relative; min-width: 360px; min-height: 0; flex: 1 1 auto; background: var(--canvas); overflow: hidden; container-type: inline-size; --fleet-col: max(360px, calc(var(--transcript-measure) - var(--fleet-inset, 0px) * 2)); }
 .conversation-bottom-dock, .transcript__inner, .composer-wrap { max-width: var(--fleet-col); margin: 0 auto; }
 /* Column grips: invisible until the pointer enters the very edge strip, then a
-   short violet dashed rule appears, hugging the column it reshapes. */
+   short violet dashed rule appears beside the column it reshapes. The strips
+   ride the gutter outside the measure, never the column itself, so a grab never
+   lands on the composer's send/stop button when the column is wide. */
 .fleet-grip { position: absolute; z-index: 14; top: 0; bottom: 0; width: 20px; cursor: ew-resize; touch-action: none; opacity: 0; transition: opacity .18s ease; }
-.fleet-grip--left { left: max(0px, calc((100% - var(--fleet-col)) / 2)); }
-.fleet-grip--right { right: max(0px, calc((100% - var(--fleet-col)) / 2)); }
+.fleet-grip--left { left: max(0px, calc((100% - var(--fleet-col)) / 2 - 20px)); }
+.fleet-grip--right { right: max(0px, calc((100% - var(--fleet-col)) / 2 - 20px)); }
 /* Revealed only while the pointer is inside the edge strip itself. */
 .fleet-grip:hover, .fleet-grip:active { opacity: 1; }
 .fleet-grip::after {
