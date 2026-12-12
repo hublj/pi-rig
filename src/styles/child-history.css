@@ -11,13 +11,23 @@
 .child-history-pane > header > div { min-width: 0; }
 .child-history-pane > header span, .child-history-pane > header p { margin: 0; font-size: 11px; color: var(--text-tertiary); }
 .child-history-pane h2 { margin: 5px 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 550; }
-.child-history-scroll { flex: 1; min-height: 0; padding: 18px 16px 24px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.child-history-scroll { flex: 1; min-height: 0; padding: 14px 16px 24px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .child-history-pane .prose pre, .child-history-pane .prose pre code { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
 .child-history-pane .prose pre { overflow-x: hidden; }
 .child-history-pane .prose table { display: block; max-width: 100%; overflow-x: auto; }
 .child-history-message { margin: 20px 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .child-history-message > h3, .child-history-task > h3 { margin: 0 0 8px; color: var(--text-tertiary); font-size: 11px; font-weight: 550; }
 .child-history-task { padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; line-height: 1.6; }
+.child-history-pane > .child-history-task { flex: none; max-height: 138px; margin: 12px 16px 0; overflow: auto; }
+.child-history-steps { display: flex; flex: none; flex-wrap: wrap; gap: 6px; margin: 10px 16px 0; padding: 0; list-style: none; }
+.child-history-steps li { display: flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-subtle); font-size: 10.5px; color: var(--text-secondary); }
+.child-history-steps li::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--border-strong, var(--border)); }
+.child-history-steps li.is-done::before { background: var(--success, #3f9d63); }
+.child-history-steps li.is-live::before { background: var(--accent); animation: child-step-pulse 1.4s ease-in-out infinite; }
+@keyframes child-step-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.child-history-steps__index { color: var(--text-tertiary); font: 10px var(--font-mono, monospace); }
+.child-history-steps li.is-done .child-history-steps__name { color: var(--text-tertiary); }
+.child-history-steps li.is-live { border-color: var(--border-strong, var(--border)); color: var(--text); }
 .child-history-task p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .child-history-pane .message { margin: 16px 0; }
 .child-history-pane .user-bubble { max-width: 100%; font-size: 12px; }
