@@ -37,6 +37,8 @@ export interface RuntimeInfo {
   cwd: string
   isStreaming: boolean
   sessionActions?: SessionActionSnapshot
+  /** Latest task list the harness reports for this session. */
+  todoPhases?: AgentTodoPhase[]
   isCompacting?: boolean
   model?: { provider?: string; id?: string; name?: string } | null
   /** Renderer-local notice; never persisted or used to update the model picker. */
@@ -51,6 +53,19 @@ export interface RuntimeInfo {
   sessionUsage?: SessionUsage
   /** Prefix pieces the harness reports at runtime; absent when it reports none. */
   promptPrefix?: PromptPrefixSection[]
+}
+export const AGENT_TODO_STATUSES = ['pending', 'in_progress', 'completed', 'abandoned'] as const
+export type AgentTodoStatus = (typeof AGENT_TODO_STATUSES)[number]
+/** One step of an OMP `todo` phase. */
+export interface AgentTodoItem {
+  content: string
+  status: AgentTodoStatus
+  details?: string
+  notes?: string
+}
+export interface AgentTodoPhase {
+  name: string
+  tasks: AgentTodoItem[]
 }
 export interface PrimeEventEnvelope {
   runtimeId: string

@@ -11,7 +11,7 @@ export interface CustomSkinImage {
   height: number
 }
 export type WorkspaceView = 'session' | 'projects' | 'activity' | 'scheduled' | 'plugins' | 'settings'
-export const INSPECTOR_TABS = ['summary', 'changes', 'browser', 'files'] as const
+export const INSPECTOR_TABS = ['summary', 'tasks', 'changes', 'browser', 'files'] as const
 export type InspectorTab = (typeof INSPECTOR_TABS)[number]
 /**
  * OMP tool-approval preference. 'inherit' defers to OMP's own

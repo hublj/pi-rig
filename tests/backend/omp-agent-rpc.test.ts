@@ -33,6 +33,7 @@ interface FakeOmpOptions {
   acceptNegotiate?: boolean
   sessionActions?: Record<string, unknown>
   queuedMessageCount?: number
+  todoPhases?: unknown[]
   /** Optional model payload served when the same fake is probed as an OMP catalog CLI. */
   catalogModels?: unknown[]
 }
@@ -77,6 +78,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
       contextUsage: contextUsage(),
       queuedMessageCount: ${options.queuedMessageCount ?? 0},
       ...(sessionActions ? { sessionActions } : {}),
+      ...(${JSON.stringify(options.todoPhases)} ? { todoPhases: ${JSON.stringify(options.todoPhases)} } : {}),
     } })
   } else if (command.type === 'get_subagents') {
     send({ id: command.id, type: 'response', command: 'get_subagents', success: true, data: { subagents: ${JSON.stringify(options.subagents ?? [])} } })
@@ -537,6 +539,32 @@ describe('OMP RPC event normalization', () => {
       queuedMessageCount: 1,
       queuedMessages: { steering: ['waiting'], followUp: [], liveSteered: 0 },
     }).sessionActions).toEqual({ queuedCount: 1, steering: ['waiting'], followUps: [] })
+  })
+
+  it('reads the OMP todo list out of get_state', () => {
+    const todoPhases = [{ name: 'Setup', tasks: [
+      { content: 'Install dependencies', status: 'completed' },
+      { content: 'Configure the workspace', status: 'in_progress' },
+      { content: 'Dropped idea', status: 'abandoned' },
+    ] }]
+    expect(OMP_RPC_ADAPTER.readState({ todoPhases }).todoPhases).toEqual(todoPhases)
+    expect(OMP_RPC_ADAPTER.readState({ todoPhases: 'nope' }).todoPhases).toBeUndefined()
+    expect(OMP_RPC_ADAPTER.readState({ todoPhases: [] }).todoPhases).toEqual([])
+  })
+
+  it('forwards the initial todo list as a session event', async () => {
+    const todoPhases = [{ name: 'Setup', tasks: [{ content: 'Install dependencies', status: 'completed' }] }]
+    const fake = fakeOmpAgent({ todoPhases })
+    const manager = ompManager(fake.executable)
+    const events: Array<Record<string, unknown>> = []
+    manager.setEventSink(({ event }) => events.push(event))
+
+    const runtime = await manager.start({ cwd: fake.cwd })
+
+    expect(runtime.todoPhases).toEqual(todoPhases)
+    await waitUntil(() => events.some((event) => event.type === 'session_todos'))
+    expect(events.find((event) => event.type === 'session_todos')).toEqual({ type: 'session_todos', todoPhases })
+    expect(manager.list()[0]?.todoPhases).toEqual(todoPhases)
   })
 
   it('restates OMP compaction end outcomes in Prime vocabulary', () => {

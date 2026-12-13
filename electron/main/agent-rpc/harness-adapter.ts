@@ -1,6 +1,7 @@
 import { parseContextUsage } from '../../../src/lib/usage'
 export { parseContextUsage, parseSessionUsage } from '../../../src/lib/usage'
-import type { HarnessId, PrimeContextUsage, RuntimeInfo, SessionActionSnapshot } from '../../../src/types/api'
+import type { AgentTodoPhase, HarnessId, PrimeContextUsage, RuntimeInfo, SessionActionSnapshot } from '../../../src/types/api'
+import { parseAgentTodoPhases } from '../../../src/lib/agent-todos'
 import { MAX_QUEUED_ACTIONS } from '../../../src/lib/session-actions'
 import { extensionInjections } from '../extension-manifest'
 import { HARNESSES } from '../harness'
@@ -33,6 +34,8 @@ export interface HarnessStateReading {
   serviceTier?: 'default' | 'priority'
   contextUsage?: PrimeContextUsage
   sessionActions?: SessionActionSnapshot
+  /** Task list the harness reports in get_state; absent when it reports none. */
+  todoPhases?: AgentTodoPhase[]
   /** Prefix pieces the harness reports in get_state; absent when it reports none. */
   promptPrefix?: PromptPrefixReading[]
 }
@@ -298,6 +301,8 @@ export const OMP_RPC_ADAPTER: HarnessRpcAdapter = {
         followUps: [],
       }
     }
+    const todoPhases = parseAgentTodoPhases(data.todoPhases)
+    if (todoPhases) reading.todoPhases = todoPhases
     // OMP reports what it puts ahead of the conversation, so the breakdown can
     // split the prefix instead of estimating it.
     const prefix = promptPrefixFromOmpState(data)

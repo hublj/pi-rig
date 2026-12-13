@@ -3,6 +3,7 @@ import { contextUsageFromEvent, promptPrefixFromEvent, sessionUsageFromEvent } f
 import { applySessionLifecycleEvent, sessionLifecycleChange } from '@/app/session-attention'
 import { fallbackModelFromRecord } from '@/lib/events/model-fallback'
 import { parseSessionActionSnapshot } from '@/lib/session-actions'
+import { parseAgentTodoPhases } from '@/lib/agent-todos'
 import type { WorkspaceSnapshot } from '@/app/workspace'
 import type { PiRigApi, RuntimeInfo, SessionActionSnapshot, SessionRecord } from '@/types/api'
 
@@ -101,6 +102,11 @@ export function useAgentEvents({
           setRuntime((current) => current?.runtimeId === runtimeId ? { ...current, sessionActions } : current)
           reconcileQueuedPrompts(sessionActions)
         }
+      }
+      if (type === 'session_todos') {
+        const todoPhases = parseAgentTodoPhases(event.todoPhases)
+        if (todoPhases) setRuntime((current) => current?.runtimeId === runtimeId ? { ...current, todoPhases } : current)
+        return
       }
 
       queueAgentEvent(event)

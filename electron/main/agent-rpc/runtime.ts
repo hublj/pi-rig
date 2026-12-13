@@ -1,8 +1,9 @@
 import { performance } from 'node:perf_hooks'
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import type { PrimeContextUsage, PrimeEventEnvelope, PrimeModelDescriptor, PrimeServiceTier, RuntimeInfo, SessionActionSnapshot } from '../../../src/types/api'
+import type { AgentTodoPhase, PrimeContextUsage, PrimeEventEnvelope, PrimeModelDescriptor, PrimeServiceTier, RuntimeInfo, SessionActionSnapshot } from '../../../src/types/api'
 import { emptySessionActionSnapshot, parseSessionActionSnapshot, sameSessionActions, withoutActiveAction } from '../../../src/lib/session-actions'
+import { sameAgentTodoPhases } from '../../../src/lib/agent-todos'
 import { logEvent } from '../lib/app-log'
 import { killProcessTree, prepareExecutableSpawn, safeChildEnvironment, waitForProcessExit } from '../process-utils'
 import { canonicalSessionPath } from '../session-paths'
@@ -360,6 +361,13 @@ export class RpcRuntime {
       if (!this.watchdogDisposed && raw && typeof raw.isCompacting === 'boolean' && requestedAt > this.lastRealCompactionEventAt) {
         this.observePolledCompaction(raw.isCompacting)
       }
+      // The same get_state round-trip carries the task list; OMP updates it
+      // from the todo tool without a dedicated event, so the panel rides the
+      // watchdog poll that already runs while a turn is active.
+      if (raw) {
+        const todoPhases = this.adapter.readState(raw).todoPhases
+        if (todoPhases) this.setTodoPhases(todoPhases)
+      }
     } catch { /* transient poll failures are ignored; the next tick retries */ }
     finally { this.compactionPollInFlight = false }
   }
@@ -672,6 +680,7 @@ export class RpcRuntime {
         this.pendingUi.reset()
         delete this.info.contextUsage
         delete this.info.sessionUsage
+        delete this.info.todoPhases
       }
       this.info.sessionId = raw.sessionId
     }
@@ -693,6 +702,7 @@ export class RpcRuntime {
     }
     if (reading.promptPrefix) this.applyPromptPrefix(reading.promptPrefix)
     if (sessionActions) this.setSessionActions(endedRun ? withoutActiveAction(sessionActions) : sessionActions)
+    if (reading.todoPhases) this.setTodoPhases(reading.todoPhases)
     if (isRecord(raw.model)) {
       this.info.model = {
         provider: typeof raw.model.provider === 'string' ? raw.model.provider : undefined,
@@ -757,6 +767,13 @@ export class RpcRuntime {
     const changed = !sameSessionActions(this.info.sessionActions, actions)
     this.info.sessionActions = actions
     if (changed && this.adapter.sessionActionEvents === false) this.emit({ type: 'session_action_update', actions, synthetic: true })
+  }
+
+  /** Forwards a changed task list so the inspector updates without re-reading the session. */
+  private setTodoPhases(todoPhases: AgentTodoPhase[]): void {
+    const changed = !sameAgentTodoPhases(this.info.todoPhases, todoPhases)
+    this.info.todoPhases = todoPhases
+    if (changed) this.emit({ type: 'session_todos', todoPhases })
   }
 
   private emit(event: RpcObject): void { this.eventForwarder.emit(event) }

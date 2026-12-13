@@ -11,6 +11,7 @@ const checkoutStrategies: Array<{ value: AppSettings['checkoutStrategy']; label:
 
 const inspectorTabs: Array<{ value: AppSettings['defaultInspectorTab']; label: MessageKey }> = [
   { value: 'summary', label: 'settings.general.inspectorTab.summary' },
+  { value: 'tasks', label: 'settings.general.inspectorTab.tasks' },
   { value: 'changes', label: 'settings.general.inspectorTab.changes' },
   { value: 'browser', label: 'settings.general.inspectorTab.browser' },
   { value: 'files', label: 'settings.general.inspectorTab.files' },
