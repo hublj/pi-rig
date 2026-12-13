@@ -46,6 +46,12 @@ it('compares every present prop, including newly introduced optional props', () 
   expect(areSidebarPropsEqual(previous, { ...previous, platform: 'linux' as NodeJS.Platform })).toBe(false)
 })
 
+it('marks the session and its project when background tasks are running', async () => {
+  await act(async () => { root.render(<Sidebar {...props()} backgroundTaskCounts={{ 'session-id': 2 }} />) })
+  expect(host.querySelector('.session-bg-tasks')?.textContent).toBe('2')
+  expect(host.querySelector('.project-bg-tasks')?.textContent).toBe('2')
+})
+
 it('keeps menu interaction inside the layer and dismisses outside or on Escape', async () => {
   await act(async () => { root.render(<Sidebar {...props()} />) })
   await click('.session-row__more')

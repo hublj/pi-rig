@@ -129,6 +129,7 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'sidebar.searchAria': 'プロジェクトとセッションを検索',
   'sidebar.clearSearch': '検索をクリア',
   'sidebar.agentWorking': 'エージェントが実行中',
+  'sidebar.backgroundTasksCount': 'バックグラウンドタスク {count} 件',
   'sidebar.noMatchingWork': '一致する作業はありません',
   'sidebar.expandProject': '{name} を展開',
   'sidebar.collapseProject': '{name} を折りたたむ',

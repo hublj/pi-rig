@@ -39,6 +39,14 @@ describe('AgentEventForwarder runtime_exit exemption', () => {
 
 
 describe('forwarded stream payloads', () => {
+  it('stamps envelopes with the runtime session file when it is known', () => {
+    const delivered: PrimeEventEnvelope[] = []
+    const events = new AgentEventForwarder('runtime-1', (envelope) => delivered.push(envelope))
+    events.setSessionFile(() => '/sessions/own.jsonl')
+    events.emit({ type: 'tool_execution_start', toolCallId: 'call-1', toolName: 'bash' })
+    expect(delivered[0]).toMatchObject({ runtimeId: 'runtime-1', sessionFile: '/sessions/own.jsonl' })
+  })
+
   it('removes repeated partial snapshots while preserving deltas, tool arguments, content and usage', () => {
     const event = {
       type: 'message_update', message: { role: 'assistant', usage: { output: 50 }, content: 'full snapshot' },

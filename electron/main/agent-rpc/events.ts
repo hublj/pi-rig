@@ -47,6 +47,7 @@ export class AgentEventForwarder {
   private windowBytes = 0
   private runtimeExitDelivered = false
   private readonly reportedLimits = new Set<string>()
+  private sessionFile?: () => string | undefined
 
   constructor(
     private readonly runtimeId: string,
@@ -56,6 +57,10 @@ export class AgentEventForwarder {
   ) {
     this.limits = { ...DEFAULT_AGENT_EVENT_LIMITS, ...limits }
     this.windowStarted = this.now()
+  }
+
+  setSessionFile(source: () => string | undefined): void {
+    this.sessionFile = source
   }
 
   emit(event: RpcObject): void {
@@ -78,7 +83,8 @@ export class AgentEventForwarder {
       if (this.eventCount > this.limits.maxEvents) { this.reportLimit('count', 'Agent event rate exceeded the desktop limit'); return }
     }
 
-    const envelope: PrimeEventEnvelope = { runtimeId: this.runtimeId, event }
+    const sessionFile = this.sessionFile?.()
+    const envelope: PrimeEventEnvelope = { runtimeId: this.runtimeId, ...(sessionFile ? { sessionFile } : {}), event }
     const bytes = this.serializedBytes(envelope)
     if (bytes === null || bytes > this.limits.maxEnvelopeBytes) {
       this.reportLimit('envelope', 'Agent event exceeded the desktop envelope byte limit')

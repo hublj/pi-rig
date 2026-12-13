@@ -138,6 +138,7 @@ export const englishCatalog = {
   'sidebar.searchAria': 'Search projects and sessions',
   'sidebar.clearSearch': 'Clear search',
   'sidebar.agentWorking': 'Agent working',
+  'sidebar.backgroundTasksCount': 'Background tasks: {count}',
   'sidebar.noMatchingWork': 'No matching work',
   'sidebar.expandProject': 'Expand {name}',
   'sidebar.collapseProject': 'Collapse {name}',

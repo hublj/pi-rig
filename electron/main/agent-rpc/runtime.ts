@@ -122,6 +122,7 @@ export class RpcRuntime {
     }, chunkAssemblyTiming)
     this.info = { runtimeId: this.runtimeId, harness: this.adapter.id, cwd, isStreaming: false, isCompacting: false, sessionActions: emptySessionActionSnapshot(), ...(this.adapter.buildServiceTierCommand ? {} : { fastModeAvailable: false }) }
     this.eventForwarder = new AgentEventForwarder(this.runtimeId, onEvent)
+    this.eventForwarder.setSessionFile(() => this.info.sessionFile)
     // Every harness runs in the authorized cwd; Pi has no --cwd flag.
     const invocation = prepareExecutableSpawn(executable, args, safeChildEnvironment(extraEnvironment))
     this.child = spawn(invocation.file, invocation.args, { cwd, env: invocation.env, shell: false, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, detached: process.platform !== 'win32' })

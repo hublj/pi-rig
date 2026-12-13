@@ -6,6 +6,8 @@ export interface BackgroundTask {
   /** Stable across the tool's start/update/end events. */
   id: string
   runtimeId: string
+  /** Session that owns this runtime, once the shell can resolve it. */
+  sessionFile?: string
   toolName: string
   kind: BackgroundTaskKind
   title: string

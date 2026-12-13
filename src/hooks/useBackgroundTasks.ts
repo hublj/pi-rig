@@ -1,30 +1,83 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { BackgroundTask, PiRigApi } from '@/types/api'
-import { activeBackgroundTaskCount, markBackgroundTaskStopping, reduceBackgroundTasks } from '@/lib/background-tasks'
+import {
+  activeBackgroundTaskCount,
+  backgroundTaskSessionCounts,
+  markBackgroundTaskStopping,
+  reduceBackgroundTasks,
+  visibleBackgroundTasks,
+} from '@/lib/background-tasks'
 import { errorMessage } from '@/lib/errors'
+
+export interface BackgroundTasksOptions {
+  /** Only rows from this conversation are exposed to the title bar. */
+  activeSessionFile?: string
+  /** A live runtime whose events belong to the active conversation before mapping finishes. */
+  activeRuntimeId?: string
+  runtimeSessionsRef?: RefObject<Map<string, string>>
+  reportError?(error: unknown): void
+}
 
 export interface BackgroundTasksController {
   tasks: BackgroundTask[]
   count: number
+  /** Running counts by session file, for sidebar rows outside the active conversation. */
+  sessionCounts: Record<string, number>
   stop(id: string): Promise<boolean>
   stopAll(): Promise<void>
 }
 
-/** Watches every runtime's tool events, so the title-bar task list survives session switches. */
-export function useBackgroundTasks(bridge: PiRigApi | null, reportError?: (error: unknown) => void): BackgroundTasksController {
+/** Watches every runtime's tool events, but only surfaces rows for the active session. */
+export function useBackgroundTasks(bridge: PiRigApi | null, options: BackgroundTasksOptions = {}): BackgroundTasksController {
+  const { activeSessionFile, activeRuntimeId, runtimeSessionsRef, reportError } = options
   const [tasks, setTasks] = useState<BackgroundTask[]>([])
   const tasksRef = useRef(tasks)
   tasksRef.current = tasks
 
+  const activeSessionFileRef = useRef(activeSessionFile)
+  const activeRuntimeIdRef = useRef(activeRuntimeId)
+  activeSessionFileRef.current = activeSessionFile
+  activeRuntimeIdRef.current = activeRuntimeId
+
+  const localSessionsRef = useRef<Map<string, string>>(new Map())
+  const sessionFor = useCallback(
+    (runtimeId: string): string | undefined => {
+      const map = runtimeSessionsRef?.current ?? localSessionsRef.current
+      const mapped = map.get(runtimeId)
+      if (mapped) return mapped
+      return activeRuntimeIdRef.current === runtimeId ? activeSessionFileRef.current : undefined
+    },
+    [runtimeSessionsRef],
+  )
+
+  const visibleTasks = useMemo(() => visibleBackgroundTasks(tasks, activeSessionFile), [tasks, activeSessionFile])
+  const visibleRef = useRef(visibleTasks)
+  visibleRef.current = visibleTasks
+  const sessionCountsRef = useRef<Record<string, number>>({})
+  const sessionCounts = useMemo(() => {
+    const next = backgroundTaskSessionCounts(tasks)
+    const previous = sessionCountsRef.current
+    const nextKeys = Object.keys(next)
+    const previousKeys = Object.keys(previous)
+    const unchanged =
+      nextKeys.length === previousKeys.length
+      && nextKeys.every((key) => previous[key] === next[key])
+    if (unchanged) return previous
+    sessionCountsRef.current = next
+    return next
+  }, [tasks])
+
   useEffect(() => {
     if (!bridge) return
     return bridge.agent.onEvent((envelope) => {
+      if (envelope.sessionFile) (runtimeSessionsRef?.current ?? localSessionsRef.current).set(envelope.runtimeId, envelope.sessionFile)
+      const sessionFile = envelope.sessionFile ?? sessionFor(envelope.runtimeId)
       setTasks((current) => {
-        const next = reduceBackgroundTasks(current, envelope)
+        const next = reduceBackgroundTasks(current, envelope, sessionFile)
         return next === current ? current : next
       })
     })
-  }, [bridge])
+  }, [bridge, runtimeSessionsRef, sessionFor])
 
   const stop = useCallback(
     async (id: string): Promise<boolean> => {
@@ -50,10 +103,12 @@ export function useBackgroundTasks(bridge: PiRigApi | null, reportError?: (error
   )
 
   const stopAll = useCallback(async (): Promise<void> => {
-    const runtimeIds = new Set(tasksRef.current.filter((task) => task.status === 'running').map((task) => task.runtimeId))
+    const visible = visibleRef.current
+    const runtimeIds = new Set(visible.filter((task) => task.status === 'running').map((task) => task.runtimeId))
     if (runtimeIds.size === 0) return
+    const ids = new Set(visible.filter((task) => task.status === 'running').map((task) => task.id))
     const at = Date.now()
-    setTasks((current) => current.map((task) => (task.status === 'running' ? { ...task, status: 'stopping', updatedAt: at } : task)))
+    setTasks((current) => current.map((task) => (ids.has(task.id) ? { ...task, status: 'stopping', updatedAt: at } : task)))
     await Promise.all(
       [...runtimeIds].map(async (runtimeId) => {
         try {
@@ -69,5 +124,5 @@ export function useBackgroundTasks(bridge: PiRigApi | null, reportError?: (error
     )
   }, [bridge, reportError])
 
-  return { tasks, count: activeBackgroundTaskCount(tasks), stop, stopAll }
+  return { tasks: visibleTasks, count: activeBackgroundTaskCount(visibleTasks), sessionCounts, stop, stopAll }
 }

@@ -96,10 +96,26 @@ function findTask(tasks: BackgroundTask[], runtimeId: string, toolName: string, 
 }
 
 function capTasks(tasks: BackgroundTask[]): BackgroundTask[] {
-  if (tasks.length <= MAX_TASKS) return tasks
-  const active = tasks.filter((task) => task.status === 'running' || task.status === 'stopping')
-  const ended = tasks.filter((task) => task.status !== 'running' && task.status !== 'stopping').sort((a, b) => b.startedAt - a.startedAt)
-  return [...active, ...ended.slice(0, Math.max(0, MAX_TASKS - active.length))].sort((a, b) => a.startedAt - b.startedAt)
+  // Keep the cap per session: work in one conversation must never evict the
+  // finished rows that belong to another conversation.
+  const bySession = new Map<string, BackgroundTask[]>()
+  for (const task of tasks) {
+    const key = task.sessionFile ?? ''
+    const bucket = bySession.get(key)
+    if (bucket) bucket.push(task)
+    else bySession.set(key, [task])
+  }
+  const kept: BackgroundTask[] = []
+  for (const bucket of bySession.values()) {
+    if (bucket.length <= MAX_TASKS) {
+      kept.push(...bucket)
+      continue
+    }
+    const active = bucket.filter((task) => task.status === 'running' || task.status === 'stopping')
+    const ended = bucket.filter((task) => task.status !== 'running' && task.status !== 'stopping').sort((a, b) => b.startedAt - a.startedAt)
+    kept.push(...active, ...ended.slice(0, Math.max(0, MAX_TASKS - active.length)))
+  }
+  return kept.sort((a, b) => a.startedAt - b.startedAt)
 }
 
 function endingTask(task: BackgroundTask, status: BackgroundTask['status'], at: number, output?: string): BackgroundTask {
@@ -114,7 +130,7 @@ function endingTask(task: BackgroundTask, status: BackgroundTask['status'], at: 
 }
 
 /** Replays agent events into the small background-task list shown in the title bar. */
-export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: PrimeEventEnvelope): BackgroundTask[] {
+export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: PrimeEventEnvelope, sessionFile?: string): BackgroundTask[] {
   const raw = record(envelope.event)
   if (!raw) return tasks
   const type = string(raw.type)
@@ -131,6 +147,7 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: PrimeEv
     const next: BackgroundTask = {
       id,
       runtimeId,
+      sessionFile: sessionFile ?? (existing >= 0 ? tasks[existing].sessionFile : undefined),
       toolName: name,
       kind: kindOf(name, command),
       title: titleOf(name, command),
@@ -147,53 +164,60 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: PrimeEv
     return capTasks([...tasks, next])
   }
 
+  // A runtime may only reveal its session file after the first event. Backfill
+  // the tag on every event so rows move to the right conversation when it does.
+  const tagged = sessionFile
+    ? tasks.map((task) => (task.runtimeId === runtimeId && task.sessionFile !== sessionFile ? { ...task, sessionFile } : task))
+    : tasks
+  const stable = tagged === tasks ? tasks : tagged
+
   if (type === 'tool_execution_update') {
     const name = string(raw.toolName) || 'Tool'
     const toolCallId = string(raw.toolCallId)
-    const index = findTask(tasks, runtimeId, name, toolCallId)
-    if (index < 0) return tasks
+    const index = findTask(stable, runtimeId, name, toolCallId)
+    if (index < 0) return stable
     const output = tail(cleanOutput(resultText(raw.partialResult)))
-    const updated: BackgroundTask = { ...tasks[index], output, updatedAt: now, ...parseProgress(output) }
-    return tasks.map((task, taskIndex) => (taskIndex === index ? updated : task))
+    const updated: BackgroundTask = { ...stable[index], output, updatedAt: now, ...parseProgress(output) }
+    return stable.map((task, taskIndex) => (taskIndex === index ? updated : task))
   }
 
   if (type === 'tool_execution_end') {
     const name = string(raw.toolName) || 'Tool'
     const toolCallId = string(raw.toolCallId)
-    const index = findTask(tasks, runtimeId, name, toolCallId)
-    if (index < 0) return tasks
+    const index = findTask(stable, runtimeId, name, toolCallId)
+    if (index < 0) return stable
     const output = resultText(raw.result)
     const failed = raw.isError === true
-    const ended = endingTask(tasks[index], failed ? 'failed' : 'completed', now, output)
+    const ended = endingTask(stable[index], failed ? 'failed' : 'completed', now, output)
     const progress = parseProgress(cleanOutput(output))
-    return capTasks(tasks.map((task, taskIndex) => (taskIndex === index ? { ...ended, ...progress, ...(failed ? {} : { progress: 100 }) } : task)))
+    return capTasks(stable.map((task, taskIndex) => (taskIndex === index ? { ...ended, ...progress, ...(failed ? {} : { progress: 100 }) } : task)))
   }
 
   if (type === 'message_end') {
     const message = record(raw.message)
-    if (message?.role !== 'toolResult' || message.isError !== true) return tasks
+    if (message?.role !== 'toolResult' || message.isError !== true) return stable
     const name = string(message.toolName) || string(message.name) || 'Tool'
     const toolCallId = string(message.toolCallId)
-    const index = findTask(tasks, runtimeId, name, toolCallId)
-    if (index < 0 || tasks[index].status !== 'running') return tasks
-    return tasks.map((task, taskIndex) => (taskIndex === index ? endingTask(task, 'failed', now) : task))
+    const index = findTask(stable, runtimeId, name, toolCallId)
+    if (index < 0 || stable[index].status !== 'running') return stable
+    return stable.map((task, taskIndex) => (taskIndex === index ? endingTask(task, 'failed', now) : task))
   }
 
   if (type === 'agent_start') {
-    return tasks.map((task) => {
+    return stable.map((task) => {
       if (task.runtimeId !== runtimeId || (task.status !== 'running' && task.status !== 'stopping')) return task
       return endingTask(task, 'stopped', now)
     })
   }
 
   if (type === 'agent_end' || type === 'runtime_exit') {
-    return tasks.map((task) => {
+    return stable.map((task) => {
       if (task.runtimeId !== runtimeId || (task.status !== 'running' && task.status !== 'stopping')) return task
       return endingTask(task, 'stopped', now)
     })
   }
 
-  return tasks
+  return stable
 }
 
 /** Turns a running row into the visible "stopping" state before the harness answers. */
@@ -220,4 +244,20 @@ export function backgroundTaskRows(tasks: BackgroundTask[]): BackgroundTask[] {
 /** The button counts live work; finished rows stay visible for context. */
 export function activeBackgroundTaskCount(tasks: BackgroundTask[]): number {
   return tasks.filter((task) => task.status === 'running' || task.status === 'stopping').length
+}
+
+/** Rows for one conversation. Untagged rows stay hidden until a runtime maps. */
+export function visibleBackgroundTasks(tasks: BackgroundTask[], sessionFile: string | undefined): BackgroundTask[] {
+  if (!sessionFile) return []
+  return tasks.filter((task) => task.sessionFile === sessionFile)
+}
+
+/** Running counts keyed by session file, used by the sidebar badges. */
+export function backgroundTaskSessionCounts(tasks: BackgroundTask[]): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const task of tasks) {
+    if (!task.sessionFile || (task.status !== 'running' && task.status !== 'stopping')) continue
+    counts[task.sessionFile] = (counts[task.sessionFile] ?? 0) + 1
+  }
+  return counts
 }

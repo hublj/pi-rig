@@ -96,7 +96,6 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
   const reportError = useCallback((error: unknown) => {
     setToast(errorMessage(error))
   }, [])
-  const backgroundTasks = useBackgroundTasks(bridge, reportError)
   // The shell handlers answer with false instead of rejecting, so the refusal
   // reaches the user as a toast rather than disappearing into a dropped result.
   const openExternal = useCallback((url: string) => {
@@ -166,6 +165,20 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
     })
   }, [activeHarness, settingsState.settings.modelRouting, settingsState.updateSettings])
   const activeSession = useMemo(() => sessions.find((session) => session.id === workspace.activeSessionId), [sessions, workspace.activeSessionId])
+  const backgroundTasks = useBackgroundTasks(bridge, {
+    activeSessionFile: activeSession?.filePath,
+    activeRuntimeId: workspace.runtime?.runtimeId,
+    runtimeSessionsRef: workspace.runtimeSessionsRef,
+    reportError,
+  })
+  const backgroundTaskCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const session of sessions) {
+      const count = session.filePath ? backgroundTasks.sessionCounts[session.filePath] : undefined
+      if (count) counts[session.id] = count
+    }
+    return counts
+  }, [backgroundTasks.sessionCounts, sessions])
   const provider = useProviderCatalog({
     bridge,
     ready: settingsState.initialized,
@@ -493,7 +506,7 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
 
   return <I18nProvider preference={settingsState.settings.locale}><div className="app-shell" aria-busy={!initialized} data-platform={platform} data-ready={initialized ? 'true' : 'false'}>
     {customSkin.image ? <div className={`app-skin${customSkin.active ? ' is-active' : ''}`} style={{ backgroundImage: `url("${customSkin.image.dataUrl}")` }} aria-hidden="true" /> : null}
-    {sidebarVisible && initialized ? <Sidebar projects={projects} sessions={sessions} clearedAttention={clearedAttention} activeProjectId={activeProject?.id} activeSessionId={workspace.activeSessionId} activeView={view} activeHarness={activeHarness} harnesses={meta?.harnesses ?? null} updateState={appUpdates.state} onUpdateAction={appUpdates.act} onSelectHarness={selectHarness} projectSortMode={settingsState.settings.projectSortMode} {...sidebarActions} overlay={layout.compactLayout} platform={platform} /> : null}
+    {sidebarVisible && initialized ? <Sidebar projects={projects} sessions={sessions} backgroundTaskCounts={backgroundTaskCounts} clearedAttention={clearedAttention} activeProjectId={activeProject?.id} activeSessionId={workspace.activeSessionId} activeView={view} activeHarness={activeHarness} harnesses={meta?.harnesses ?? null} updateState={appUpdates.state} onUpdateAction={appUpdates.act} onSelectHarness={selectHarness} projectSortMode={settingsState.settings.projectSortMode} {...sidebarActions} overlay={layout.compactLayout} platform={platform} /> : null}
     {sidebarVisible && initialized ? <button type="button" className="panel-scrim panel-scrim--sidebar" aria-label={t('app.scrim.closeSidebar')} onClick={toggleSidebar} /> : null}
     <div className="workbench" inert={layout.compactLayout && sidebarVisible ? true : undefined}>
       <TitleToolbar project={view === 'session' ? activeProject : undefined} gitBranch={git.branch} view={view} productName={HARNESS_PRODUCT_NAMES[activeHarness]} sidebarOpen={sidebarVisible} inspectorOpen={inspectorVisible} terminalOpen={terminalOpen} backgroundTasks={backgroundTasks.tasks} onStopBackgroundTask={backgroundTasks.stop} onStopAllBackgroundTasks={backgroundTasks.stopAll} activeProjectScriptKind={activeProjectScriptKind(activeProjectScriptRun, activeProject?.id)} onRunProjectScript={startProjectScript} onStopProjectScript={stopProjectScript} onSaveProjectScripts={saveProjectScripts} onToggleSidebar={toggleSidebar} onToggleInspector={toggleInspector} onToggleTerminal={toggleTerminal} onOpenBrowser={openBrowser} platform={platform} />

@@ -14,6 +14,7 @@
   FolderOpen,
   FolderPlus,
   ListFilter,
+  ListTodo,
   LoaderCircle,
   MessageCircleQuestion,
   NotebookPen,
@@ -47,6 +48,7 @@ const PROJECT_SORT_LABEL_KEYS = { recent: 'projects.sort.recent', alphabetical: 
 export interface SidebarProps {
   projects: ProjectRecord[]
   sessions: SessionRecord[]
+  backgroundTaskCounts?: Record<string, number>
   activeProjectId?: string
   activeSessionId?: string
   activeView: WorkspaceView
@@ -173,7 +175,7 @@ function updateConfirmCopy(state: AppUpdateState, t: Translate): { title: string
   }
 }
 
-function SidebarView({ projects, sessions, activeProjectId, activeSessionId, activeView, activeHarness = 'omp', harnesses, clearedAttention = {}, updateState = { phase: 'unsupported' }, onUpdateAction, onSelectHarness, onSelectProject, onSelectSession, onNavigate, onNewSession, onAddProject, onRemoveProject, projectSortMode = 'recent', onSetProjectSortMode = () => undefined, onTogglePinProject = () => undefined, onClose, onOpenPalette, onRenameSession, onArchiveSession, overlay = false, platform = 'darwin' }: SidebarProps) {
+function SidebarView({ projects, sessions, backgroundTaskCounts = {}, activeProjectId, activeSessionId, activeView, activeHarness = 'omp', harnesses, clearedAttention = {}, updateState = { phase: 'unsupported' }, onUpdateAction, onSelectHarness, onSelectProject, onSelectSession, onNavigate, onNewSession, onAddProject, onRemoveProject, projectSortMode = 'recent', onSetProjectSortMode = () => undefined, onTogglePinProject = () => undefined, onClose, onOpenPalette, onRenameSession, onArchiveSession, overlay = false, platform = 'darwin' }: SidebarProps) {
   const { t, locale } = useI18n()
   // Session titles are record data; only the main-process placeholder is
   // presented in the interface language (see `src/lib/session-title.ts`).
@@ -302,6 +304,7 @@ function SidebarView({ projects, sessions, activeProjectId, activeSessionId, act
           const isCollapsed = !normalized && (collapsed[project.id] ?? false)
           const sessionLimit = sessionLimits[project.id] ?? SIDEBAR_SESSION_LIMIT
           const running = projectSessions.some((session) => session.status === 'running')
+          const backgroundTasks = projectSessions.reduce((count, session) => count + (backgroundTaskCounts[session.id] ?? 0), 0)
           return (
             <div className={`project-group ${running ? 'is-running' : ''}`} key={project.id}>
               <div
@@ -317,6 +320,7 @@ function SidebarView({ projects, sessions, activeProjectId, activeSessionId, act
                   {project.pinned ? <Pin className="project-row__pin" size={11} fill="currentColor" /> : null}
                 </button>
                 <IconButton size="small" className="project-row__new-session row-action" label={t('nav.newSessionIn', { name: project.name })} onClick={() => { setProjectMenu(null); onNewSession(project) }}><NotebookPen size={13} /></IconButton>
+                {backgroundTasks ? <span className="project-bg-tasks" title={t('sidebar.backgroundTasksCount', { count: backgroundTasks })}><ListTodo size={10} /><span className="project-bg-tasks__pulse" /><span>{backgroundTasks}</span></span> : null}
                 {running ? <span className="project-working" title={t('sidebar.agentWorking')}><LoaderCircle className="spin" size={13} /></span> : null}
                 {projectMenu === project.id ? <div className="project-row__menu" role="menu" aria-label={t('sidebar.projectOptions', { name: project.name })}>{!project.inferred ? <button type="button" role="menuitem" onClick={() => { setProjectMenu(null); onTogglePinProject(project) }}><Pin size={12} /> {t(project.pinned ? 'projects.unpin' : 'projects.pin')}</button> : null}<button type="button" role="menuitem" onClick={() => { setProjectMenu(null); setRemoveTarget(project) }}><Trash2 size={12} /> {t('sidebar.removeProject')}</button></div> : null}
               </div>
@@ -326,7 +330,7 @@ function SidebarView({ projects, sessions, activeProjectId, activeSessionId, act
                     <Fragment key={session.id}><div className={`session-row-wrap session-row-wrap--${session.status} ${needsAttention(session) ? 'has-attention' : ''} ${activeSessionId === session.id && activeView === 'session' ? 'is-selected' : ''}`}>
                       <button type="button" title={displayTitle(session.title)} className="session-row" onClick={() => { setSessionMenu(null); onSelectSession(session) }} onContextMenu={(event) => { event.preventDefault(); openSessionMenu(session.id, event.currentTarget) }}>
                         <SessionStatusMark status={session.status} attention={needsAttention(session)} />
-                        <span className="session-row__text"><span className="session-row__title">{displayTitle(session.title)}</span><span className="session-row__meta" title={formatFullStamp(session.updatedAt, locale)}>{session.status === 'running' ? t('sidebar.sessionMeta.working') : session.status === 'waiting' ? t('sidebar.sessionMeta.attention') : formatSessionStamp(session.updatedAt, locale)}</span></span>
+                        <span className="session-row__text"><span className="session-row__title">{displayTitle(session.title)}</span><span className="session-row__meta" title={formatFullStamp(session.updatedAt, locale)}><span className="session-row__meta-text">{session.status === 'running' ? t('sidebar.sessionMeta.working') : session.status === 'waiting' ? t('sidebar.sessionMeta.attention') : formatSessionStamp(session.updatedAt, locale)}</span>{backgroundTaskCounts[session.id] ? <span className="session-bg-tasks" title={t('sidebar.backgroundTasksCount', { count: backgroundTaskCounts[session.id] })}><ListTodo size={10} /><span className="session-bg-tasks__pulse" /><span>{backgroundTaskCounts[session.id]}</span></span> : null}</span></span>
                       </button>
                       <IconButton
                         size="small"

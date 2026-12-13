@@ -1,5 +1,5 @@
 import type { BackgroundTask, PrimeEventEnvelope } from '../../src/types/api'
-import { activeBackgroundTaskCount, markBackgroundTaskStopping, reduceBackgroundTasks } from '../../src/lib/background-tasks'
+import { activeBackgroundTaskCount, backgroundTaskSessionCounts, markBackgroundTaskStopping, reduceBackgroundTasks, visibleBackgroundTasks } from '../../src/lib/background-tasks'
 import { describe, expect, it } from 'vitest'
 
 const runtimeId = 'runtime-1'
@@ -9,8 +9,12 @@ function envelope(event: Record<string, unknown>): PrimeEventEnvelope {
   return { runtimeId, event } as PrimeEventEnvelope
 }
 
-function start(toolName = 'bash', args: unknown = { command: 'curl -L -o app.exe https://example.com/app.exe' }): PrimeEventEnvelope {
-  return envelope({ type: 'tool_execution_start', toolCallId: 'call-1', toolName, args, timestamp: at })
+function start(
+  toolName = 'bash',
+  args: unknown = { command: 'curl -L -o app.exe https://example.com/app.exe' },
+  toolCallId = 'call-1',
+): PrimeEventEnvelope {
+  return envelope({ type: 'tool_execution_start', toolCallId, toolName, args, timestamp: at })
 }
 
 describe('background task reducer', () => {
@@ -98,5 +102,25 @@ describe('background task reducer', () => {
       }),
     )
     expect(tasks[0]).toMatchObject({ status: 'completed', kind: 'build' })
+  })
+
+  it('tags rows with their session and only surfaces that session', () => {
+    const first = 'C:/sessions/first.jsonl'
+    const second = 'C:/sessions/second.jsonl'
+    let tasks = reduceBackgroundTasks([], start(), first)
+    tasks = reduceBackgroundTasks(tasks, start('bash', { command: 'npm run build' }, 'call-2'), second)
+    expect(tasks.map((task) => task.sessionFile)).toEqual([first, second])
+
+    expect(visibleBackgroundTasks(tasks, first)).toHaveLength(1)
+    expect(visibleBackgroundTasks(tasks, second)[0].kind).toBe('build')
+    expect(visibleBackgroundTasks(tasks, undefined)).toHaveLength(0)
+    expect(backgroundTaskSessionCounts(tasks)).toEqual({ [first]: 1, [second]: 1 })
+  })
+
+  it('backfills a session tag when the runtime is resolved late', () => {
+    let tasks = reduceBackgroundTasks([], start(), undefined)
+    tasks = reduceBackgroundTasks(tasks, envelope({ type: 'agent_end', timestamp: at + 1000 }), 'C:/sessions/late.jsonl')
+    expect(tasks[0].sessionFile).toBe('C:/sessions/late.jsonl')
+    expect(tasks[0].status).toBe('stopped')
   })
 })

@@ -69,6 +69,8 @@ export interface AgentTodoPhase {
 }
 export interface PrimeEventEnvelope {
   runtimeId: string
+  /** Session owning this runtime when the main process already knows it. */
+  sessionFile?: string
   event: Record<string, unknown>
 }
 export interface SessionActionSnapshot {

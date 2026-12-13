@@ -126,6 +126,7 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'sidebar.searchAria': '搜索项目和会话',
   'sidebar.clearSearch': '清除搜索',
   'sidebar.agentWorking': '智能体工作中',
+  'sidebar.backgroundTasksCount': '后台任务 {count} 个',
   'sidebar.noMatchingWork': '无匹配项',
   'sidebar.expandProject': '展开{name}',
   'sidebar.collapseProject': '收起{name}',
