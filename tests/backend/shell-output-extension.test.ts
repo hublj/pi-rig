@@ -10,6 +10,16 @@ afterEach(async () => {
   await Promise.all(bridges.splice(0).map((bridge) => bridge.stop()))
 })
 
+interface ExecutableTool {
+  execute(
+    toolCallId: string,
+    params: { command: string; timeout?: number },
+    signal: AbortSignal | undefined,
+    onUpdate: () => void,
+    context: unknown,
+  ): Promise<{ content: Array<{ type: string; text: string }> }>
+}
+
 async function fixture() {
   const events: PrimeEventEnvelope[] = []
   const bridge = new AgentShellJobBridge()
@@ -21,9 +31,10 @@ async function fixture() {
   vi.stubEnv('PIRIG_SHELL_JOB_URL', environment.PIRIG_SHELL_JOB_URL!)
   vi.stubEnv('PIRIG_SHELL_JOB_TOKEN', environment.PIRIG_SHELL_JOB_TOKEN!)
   vi.resetModules()
-  let tool: any
+  let tool: ExecutableTool | undefined
   const extension = await import('../../assets/extensions/omp-work-shell-output')
-  extension.default({ registerTool: (definition: unknown) => { tool = definition } } as never)
+  extension.default({ registerTool: (definition: unknown) => { tool = definition as ExecutableTool } } as never)
+  if (!tool) throw new Error('The shell output extension did not register its bash tool')
   return { bridge, tool, events }
 }
 
