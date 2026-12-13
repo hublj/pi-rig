@@ -49,6 +49,7 @@ export interface CapabilityExtensionPaths {
   schedule: string
   browser: string
   askUser: string
+  subagentGuard: string
 }
 
 /**
@@ -80,7 +81,7 @@ export function extensionRuntimeEnvironment(
 
 export interface ExtensionHarnessEnvironmentDependencies extends RuntimeCapabilityBridges {
   harness: 'omp' | 'pi'
-  settings: Pick<AppSettings, 'browserEnabled' | 'askUserEnabled' | 'computerUseEnabled'>
+  settings: Pick<AppSettings, 'browserEnabled' | 'askUserEnabled' | 'computerUseEnabled' | 'ompSubagentsEnabled'>
   extensionPaths: CapabilityExtensionPaths
   cuaDriver: { executable(): string | null }
   computerUseSkillPath: string
@@ -88,6 +89,7 @@ export interface ExtensionHarnessEnvironmentDependencies extends RuntimeCapabili
   /** Re-registers the bash tool with OEM-aware stream decoding. */
   shellOutputExtensionPath?: string
   contextPrefixExtensionPath: string
+  subagentGuardExtensionPath: string
 }
 
 export function extensionHarnessRuntimeEnvironment(scope: RuntimeEnvironmentScope, dependencies: ExtensionHarnessEnvironmentDependencies): NodeJS.ProcessEnv {
@@ -97,6 +99,10 @@ export function extensionHarnessRuntimeEnvironment(scope: RuntimeEnvironmentScop
     ...extensionRuntimeEnvironment(mint('scheduleBridge', scope), () => mint('browserBridge', scope), dependencies.extensionPaths, settings.askUserEnabled && scope.interactive, settings.browserEnabled),
     ...mint('collaborationBridge', { ...scope, harness }),
     ...(harness === 'pi' ? { PIRIG_PI_FAST_MODE_EXTENSION_PATH: dependencies.piFastModeExtensionPath } : {}),
+    ...(harness === 'omp' ? {
+      PIRIG_OMP_SUBAGENTS_ENABLED: settings.ompSubagentsEnabled ? '1' : '0',
+      PIRIG_SUBAGENT_GUARD_EXTENSION_PATH: dependencies.subagentGuardExtensionPath,
+    } : {}),
     PIRIG_SHELL_OUTPUT_EXTENSION_PATH: dependencies.shellOutputExtensionPath,
     PIRIG_CUA_DRIVER_PATH: cuaDriverPath ?? undefined,
     PIRIG_COMPUTER_USE_SKILL_PATH: cuaDriverPath ? dependencies.computerUseSkillPath : undefined,

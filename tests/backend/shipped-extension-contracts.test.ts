@@ -91,6 +91,7 @@ const expectedRegistrations: Record<string, Registration[]> = {
     ...['scheduled_tasks_list', 'scheduled_task_create_once', 'scheduled_task_create_recurring', 'scheduled_task_update', 'scheduled_task_manage'].map((name) => ({ kind: 'tool' as const, name })),
   ],
   'omp-work-context-prefix.ts': [{ kind: 'event', name: 'before_agent_start' }],
+  'omp-work-subagent-guard.ts': [{ kind: 'event', name: 'tool_call' }],
   // Deliberately shadows the built-in tool: the extension re-registers `bash`
   // so command output is decoded with the OEM code page on Windows.
   'omp-work-shell-output.ts': [{ kind: 'tool', name: 'bash' }],

@@ -40,6 +40,8 @@ export const SETTINGS_FIELD_SECTIONS = {
   showToolCalls: 'agent',
   messageEnterAction: 'agent',
   childCardShape: 'agent',
+  piSubagentMode: 'agent',
+  ompSubagentsEnabled: 'agent',
   runtimePaths: 'agent',
   askUserEnabled: 'agent',
   askUserTimeoutMs: 'agent',

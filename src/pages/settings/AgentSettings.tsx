@@ -1,6 +1,6 @@
 import { Bot, Keyboard, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { CHILD_CARD_SHAPES, HARNESS_IDS, OMP_APPROVAL_MODES, type AgentShellCandidate, type ChildCardShape, type HarnessId, type HarnessStatus, type OmpApprovalMode } from '@/types/api'
+import { CHILD_CARD_SHAPES, HARNESS_IDS, OMP_APPROVAL_MODES, PI_SUBAGENT_MODES, type AgentShellCandidate, type ChildCardShape, type HarnessId, type HarnessStatus, type OmpApprovalMode, type PiSubagentMode } from '@/types/api'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import { errorMessage } from '@/lib/errors'
 import { HARNESS_AGENT_NAMES, HARNESS_PRODUCT_NAMES } from '@/lib/harness'
@@ -14,6 +14,12 @@ const APPROVAL_MODE_LABELS: Record<OmpApprovalMode, MessageKey> = {
   'always-ask': 'settings.agent.approval.alwaysAsk',
   'write': 'settings.agent.approval.write',
   'yolo': 'settings.agent.approval.yolo',
+}
+
+const PI_SUBAGENT_MODE_LABELS: Record<PiSubagentMode, MessageKey> = {
+  economy: 'settings.agent.subagents.pi.economy',
+  full: 'settings.agent.subagents.pi.full',
+  disabled: 'settings.agent.subagents.pi.disabled',
 }
 
 /** Version badge: "v0.10.0". */
@@ -158,6 +164,17 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
             {CHILD_CARD_SHAPES.map((shape: ChildCardShape) => <button key={shape} type="button" className={`button button--compact ${settings.childCardShape === shape ? 'is-active' : ''}`} role="radio" aria-checked={settings.childCardShape === shape} onClick={() => { void onUpdate({ childCardShape: shape }) }}>{shape === 'card' ? t('settings.agent.children.shapeCard') : t('settings.agent.children.shapeBadge')}</button>)}
           </span>
         </label>
+      </section>
+      <section className="settings-group">
+        <h2>{t('settings.agent.subagents.title')}</h2>
+        <label className="settings-row">
+          <span><strong>{t('settings.agent.subagents.pi.label')}</strong><small>{t('settings.agent.subagents.pi.description')}</small></span>
+          <select value={settings.piSubagentMode} aria-label={t('settings.agent.subagents.pi.label')} onChange={(event) => { void onUpdate({ piSubagentMode: event.target.value as PiSubagentMode }) }}>
+            {PI_SUBAGENT_MODES.map((mode) => <option key={mode} value={mode}>{t(PI_SUBAGENT_MODE_LABELS[mode])}</option>)}
+          </select>
+        </label>
+        <SettingsToggle checked={settings.ompSubagentsEnabled} onChange={(ompSubagentsEnabled) => { void onUpdate({ ompSubagentsEnabled }) }} label={t('settings.agent.subagents.omp.label')} description={t('settings.agent.subagents.omp.description')} />
+        <p className="settings-group__description">{t('settings.agent.subagents.note')}</p>
       </section>
       <section className="settings-group">
         <h2>{t('settings.agent.shortcuts.title')}</h2>

@@ -1,4 +1,5 @@
 import { BrowserWindow, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { homedir } from 'node:os'
 import { APPLICATION_MENU_NAMES, HARNESS_IDS, THEME_MODES, type ApplicationMenuName, type AppMeta, type AppSettings, type HarnessId, type SessionChangeEvent, type ThemeMode } from '../../src/types/api'
 import type { AgentRpcManager } from './agent-rpc'
 import { assertRendererCommand } from './agent-rpc/command-schema'
@@ -12,6 +13,8 @@ import type { ProjectService } from './projects'
 import type { CheckoutService } from './checkouts'
 import type { SettingsService } from './settings'
 import { DEFAULT_AGENT_SHELL_DEPS, detectAgentShells } from './agent-shell'
+import { writePiSubagentSettings } from './pi-subagents-settings'
+import { HARNESSES } from './harness'
 import type { AutomationService } from './schedules/service'
 import type { SessionService } from './sessions'
 import type { TerminalService } from './terminal'
@@ -524,6 +527,19 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
         services.pi.agents.requestRuntimeEnvironmentRefresh(),
       ])
     } else if (settings.ompApprovalMode !== previous.ompApprovalMode) {
+      await services.omp.agents.requestRuntimeEnvironmentRefresh()
+    }
+    // Pi reads its subagent policy from its own settings file; OMP gets the
+    // guard through the runtime environment. Both need a fresh child to apply.
+    if (settings.piSubagentMode !== previous.piSubagentMode) {
+      try {
+        writePiSubagentSettings(HARNESSES.pi.agentDir(homedir()), settings.piSubagentMode)
+      } catch (error) {
+        logEvent('subagents', 'write-failed', { message: boundedErrorMessage(error) })
+      }
+      await services.pi.agents.requestRuntimeEnvironmentRefresh()
+    }
+    if (settings.ompSubagentsEnabled !== previous.ompSubagentsEnabled) {
       await services.omp.agents.requestRuntimeEnvironmentRefresh()
     }
     // A new command shell only reaches the harness through its next process.

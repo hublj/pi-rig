@@ -169,6 +169,8 @@ describe('settings field ownership', () => {
       showToolCalls: 'agent',
       messageEnterAction: 'agent',
       childCardShape: 'agent',
+      piSubagentMode: 'agent',
+      ompSubagentsEnabled: 'agent',
       runtimePaths: 'agent',
       askUserEnabled: 'agent',
       askUserTimeoutMs: 'agent',

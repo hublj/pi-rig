@@ -32,6 +32,7 @@ import { PACKAGED_SMOKE_READY_EVENT, packagedSmokeMarker, packagedSmokeMarkerPat
 import { ProjectService } from './projects'
 import { SettingsService } from './settings'
 import { resolveAgentShellPath, writeAgentShellSetting } from './agent-shell'
+import { writePiSubagentSettings } from './pi-subagents-settings'
 import { HARNESSES } from './harness'
 import { ScheduledRunExecutor } from './schedules/executor'
 import { AutomationService } from './schedules/service'
@@ -315,6 +316,16 @@ const gitAdvanced = new GitAdvancedService(git)
       logEvent('agent-shell', 'write-failed', { message: boundedErrorMessage(error) })
     }
   }
+  const syncPiSubagents = (value: AppSettings): void => {
+    // Full is Pi's own default; leaving it untouched preserves a disableBuiltins
+    // choice the user made outside PiRig until they explicitly pick a mode here.
+    if (value.piSubagentMode === 'full') return
+    try {
+      writePiSubagentSettings(HARNESSES.pi.agentDir(homedir()), value.piSubagentMode)
+    } catch (error) {
+      logEvent('subagents', 'write-failed', { message: boundedErrorMessage(error) })
+    }
+  }
   const settings = new SettingsService(
     stateStore,
     (shell) => terminals!.validateShell(shell),
@@ -333,6 +344,7 @@ const gitAdvanced = new GitAdvancedService(git)
     },
   )
   syncAgentShell(stateStore.getSettings(), false)
+  syncPiSubagents(stateStore.getSettings())
   let stopCustomSkinWatch: (() => void) | null = null
   function syncCustomSkinWatch(path: string): void {
     stopCustomSkinWatch?.()
@@ -373,6 +385,7 @@ const gitAdvanced = new GitAdvancedService(git)
   const ompAskUserExtensionPath = extensionPathFor('omp', 'askUser')
   const collaborationExtensionPath = extensionPathFor('omp', 'collaboration')
   const contextPrefixExtensionPath = extensionPathFor('omp', 'contextPrefix')
+  const subagentGuardExtensionPath = extensionPathFor('omp', 'subagentGuard')
   const piFastModeExtensionPath = extensionPathFor('pi', 'piFastMode')
   const shellOutputExtensionPath = extensionPathFor('pi', 'shellOutput')
   // Extensions are handed to external harness processes by absolute path, so a
@@ -476,10 +489,11 @@ const gitAdvanced = new GitAdvancedService(git)
     schedule: ompScheduleExtensionPath,
     browser: ompBrowserExtensionPath,
     askUser: ompAskUserExtensionPath,
+    subagentGuard: subagentGuardExtensionPath,
   }
   ompManager.setRuntimeEnvironmentProvider((scope) => extensionHarnessRuntimeEnvironment(scope, {
     harness: 'omp', settings: stateStore.getSettings(), extensionPaths: capabilityExtensionPaths,
-    scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath,
+    scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
   }))
   ompManager.setRuntimeStartListener((environment, info) => bindRuntimeCapabilities(environment, info, {
     scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge,
@@ -489,7 +503,7 @@ const gitAdvanced = new GitAdvancedService(git)
   // is the ancestor of OMP's, so the omp-work-* files are shared by design.
   piManager.setRuntimeEnvironmentProvider((scope) => extensionHarnessRuntimeEnvironment(scope, {
     harness: 'pi', settings: stateStore.getSettings(), extensionPaths: capabilityExtensionPaths,
-    scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath,
+    scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
     piFastModeExtensionPath, shellOutputExtensionPath,
   }))
   piManager.setRuntimeStartListener((environment, info) => bindRuntimeCapabilities(environment, info, {

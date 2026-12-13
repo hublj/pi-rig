@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import type { HarnessId } from '../../src/types/api'
 
-export type ExtensionCapability = 'schedule' | 'browser' | 'askUser' | 'collaboration' | 'piFastMode' | 'contextPrefix' | 'shellOutput'
+export type ExtensionCapability = 'schedule' | 'browser' | 'askUser' | 'collaboration' | 'piFastMode' | 'contextPrefix' | 'shellOutput' | 'subagentGuard'
 export interface ExtensionInjection {
   readonly capability: ExtensionCapability
   readonly filename: string
@@ -15,6 +15,7 @@ const injectionsByHarness = {
     { capability: 'askUser', filename: 'omp-work-ask-user.ts', environmentVariable: 'PIRIG_ASK_USER_EXTENSION_PATH' },
     { capability: 'collaboration', filename: 'omp-work-collaboration.ts', environmentVariable: 'PIRIG_COLLABORATION_EXTENSION_PATH' },
     { capability: 'contextPrefix', filename: 'omp-work-context-prefix.ts', environmentVariable: 'PIRIG_CONTEXT_PREFIX_EXTENSION_PATH' },
+    { capability: 'subagentGuard', filename: 'omp-work-subagent-guard.ts', environmentVariable: 'PIRIG_SUBAGENT_GUARD_EXTENSION_PATH' },
   ],
   pi: [
     { capability: 'piFastMode', filename: 'pi-work-fast-mode.ts', environmentVariable: 'PIRIG_PI_FAST_MODE_EXTENSION_PATH' },

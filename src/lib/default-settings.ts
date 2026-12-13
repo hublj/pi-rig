@@ -23,6 +23,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showToolCalls: true,
   messageEnterAction: 'queue',
   childCardShape: 'card',
+  piSubagentMode: 'full',
+  ompSubagentsEnabled: true,
   runtimePaths: { omp: '', pi: '' },
   askUserEnabled: false,
 askUserTimeoutMs: 120_000,

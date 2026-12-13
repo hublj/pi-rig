@@ -7,15 +7,16 @@ function fixture() {
     revoke: vi.fn(() => true),
   })
   return {
-    settings: { browserEnabled: true, askUserEnabled: true, computerUseEnabled: true },
+    settings: { browserEnabled: true, askUserEnabled: true, computerUseEnabled: true, ompSubagentsEnabled: true },
     scheduleBridge: bridge('PIRIG_SCHEDULE_TOKEN', 'schedule'),
     browserBridge: bridge('PIRIG_BROWSER_TOKEN', 'browser'),
     collaborationBridge: bridge('PIRIG_COLLABORATION_TOKEN', 'collaboration'),
-    extensionPaths: { schedule: '/schedule.ts', browser: '/browser.ts', askUser: '/ask.ts' },
+    extensionPaths: { schedule: '/schedule.ts', browser: '/browser.ts', askUser: '/ask.ts', subagentGuard: '/subagent-guard.ts' },
     cuaDriver: { executable: vi.fn(() => '/cua') },
     computerUseSkillPath: '/computer-use/SKILL.md',
     piFastModeExtensionPath: '/pi-fast.ts',
     contextPrefixExtensionPath: '/context-prefix.ts',
+    subagentGuardExtensionPath: '/subagent-guard.ts',
   }
 }
 
@@ -42,6 +43,8 @@ describe('extension harness capability construction', () => {
     const environment = extensionHarnessRuntimeEnvironment({ cwd: '/work', interactive: true }, { ...deps, harness })
     expect(environment).toMatchObject({ PIRIG_SCHEDULE_TOKEN: 'schedule', PIRIG_BROWSER_TOKEN: 'browser', PIRIG_COLLABORATION_TOKEN: 'collaboration', PIRIG_CUA_DRIVER_PATH: '/cua', PIRIG_COMPUTER_USE_SKILL_PATH: deps.computerUseSkillPath })
     expect(environment.PIRIG_PI_FAST_MODE_EXTENSION_PATH).toBe(harness === 'pi' ? '/pi-fast.ts' : undefined)
+    expect(environment.PIRIG_OMP_SUBAGENTS_ENABLED).toBe(harness === 'omp' ? '1' : undefined)
+    expect(environment.PIRIG_SUBAGENT_GUARD_EXTENSION_PATH).toBe(harness === 'omp' ? '/subagent-guard.ts' : undefined)
     expect(deps.cuaDriver.executable).toHaveBeenCalledTimes(1)
     for (const bridge of [deps.scheduleBridge, deps.browserBridge, deps.collaborationBridge]) expect(bridge.revoke).not.toHaveBeenCalled()
   })

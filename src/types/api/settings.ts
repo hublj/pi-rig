@@ -25,6 +25,13 @@ export type MessageEnterAction = (typeof MESSAGE_ENTER_ACTIONS)[number]
 /** How a dispatched child agent announces itself in the transcript. */
 export const CHILD_CARD_SHAPES = ['card', 'badge'] as const
 export type ChildCardShape = (typeof CHILD_CARD_SHAPES)[number]
+/**
+ * Pi subagent prompt policy. Economy strips the parent system prompt from the
+ * one-shot `delegate` agent, Full keeps it for children that must behave like
+ * the parent, and Disabled turns every built-in subagent off at discovery.
+ */
+export const PI_SUBAGENT_MODES = ['economy', 'full', 'disabled'] as const
+export type PiSubagentMode = (typeof PI_SUBAGENT_MODES)[number]
 export type AgentShellKind = 'git-bash' | 'powershell' | 'pwsh' | 'cmd' | 'sh'
 /** One shell found on this machine, offerable to the agent as its command shell. */
 export interface AgentShellCandidate {
@@ -70,6 +77,10 @@ export interface AppSettings {
   messageEnterAction: MessageEnterAction
   /** Child agents rest as full cards or as compact round badges. */
   childCardShape: ChildCardShape
+  /** Pi subagent prompt policy; disabled turns every built-in subagent off. */
+  piSubagentMode: PiSubagentMode
+  /** OMP task subagents; disabled blocks the task tool at the extension boundary. */
+  ompSubagentsEnabled: boolean
   /** Optional absolute executable overrides; blank keeps automatic discovery. */
   runtimePaths: Record<HarnessId, string>
   /** PiRig-managed ask_user tool, shared by every interactive harness. */

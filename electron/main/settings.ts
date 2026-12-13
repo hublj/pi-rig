@@ -1,6 +1,6 @@
 import { session } from 'electron'
 import { isAbsolute } from 'node:path'
-import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, OMP_APPROVAL_MODES, BROWSER_PARTITION, HARNESS_IDS, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings, } from '../../src/types/api'
+import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, OMP_APPROVAL_MODES, BROWSER_PARTITION, HARNESS_IDS, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings, } from '../../src/types/api'
 import { MAX_CATALOG_PROVIDERS } from './model-catalog'
 import { createKeyedMutex } from './lib/async'
 import type { JsonStateStore } from './store'
@@ -76,6 +76,11 @@ export class SettingsService {
         if (!isOneOf(CHILD_CARD_SHAPES, value)) throw new TypeError('Invalid child card shape')
         return value
       },
+      piSubagentMode: (value) => {
+        if (!isOneOf(PI_SUBAGENT_MODES, value)) throw new TypeError('Invalid Pi subagent mode')
+        return value
+      },
+      ompSubagentsEnabled: (value) => requireBoolean(value, 'ompSubagentsEnabled'),
       runtimePaths: (value) => {
         if (!isRecord(value)) throw new TypeError('runtimePaths must be an object')
         rejectUnknownKeys(value, HARNESS_IDS, 'runtimePaths')
