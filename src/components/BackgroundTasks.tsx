@@ -84,10 +84,10 @@ export function BackgroundTasksButton({ tasks, onStop, onStopAll }: BackgroundTa
   }, [open, tasks])
 
   const rows = useMemo(() => backgroundTaskRows(tasks), [tasks])
-  if (rows.length === 0) return null
+  const liveCount = rows.filter((task) => task.status === 'running' || task.status === 'stopping').length
+  if (liveCount === 0) return null
 
   const tone = aggregateTone(rows)
-  const liveCount = rows.filter((task) => task.status === 'running' || task.status === 'stopping').length
 
   return (
     <div className="background-tasks" ref={rootRef}>
@@ -102,7 +102,7 @@ export function BackgroundTasksButton({ tasks, onStop, onStopAll }: BackgroundTa
         <span className={`background-tasks__trigger-dot is-${tone}`} aria-hidden="true" />
         <Activity size={14} />
         <span className="background-tasks__trigger-label">{t('backgroundTasks.button')}</span>
-        <span className="background-tasks__trigger-count">{rows.length}</span>
+        <span className="background-tasks__trigger-count">{liveCount}</span>
       </button>
       {open ? (
         <section className="background-tasks__popover" role="dialog" aria-label={t('backgroundTasks.title')}>

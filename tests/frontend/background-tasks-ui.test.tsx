@@ -64,7 +64,7 @@ describe('BackgroundTasksButton', () => {
 
     const trigger = container.querySelector('.background-tasks__trigger') as HTMLButtonElement
     expect(trigger.textContent).toContain('Tasks')
-    expect(trigger.textContent).toContain('2')
+    expect(trigger.textContent).toContain('1')
     expect(trigger.querySelector('.background-tasks__trigger-dot.is-running')).not.toBeNull()
 
     await act(async () => {
@@ -83,5 +83,21 @@ describe('BackgroundTasksButton', () => {
       stop.click()
     })
     expect(onStop).toHaveBeenCalledWith('run')
+  })
+
+  it('hides when only finished history remains', async () => {
+    await act(async () => {
+      root.render(
+        <I18nProvider preference="en">
+          <BackgroundTasksButton
+            tasks={[task({ id: 'done', status: 'completed' }), task({ id: 'bad', status: 'failed', kind: 'build' })]}
+            onStop={vi.fn()}
+            onStopAll={vi.fn()}
+          />
+        </I18nProvider>,
+      )
+    })
+
+    expect(container.querySelector('.background-tasks__trigger')).toBeNull()
   })
 })
