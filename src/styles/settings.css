@@ -28,6 +28,15 @@
 .settings-row select { max-width: min(280px, 46%); }
 .settings-row--stack { align-items: flex-start; flex-direction: column; gap: 9px; padding: 13px 0; }
 .settings-row--stack input { width: 100%; }
+.settings-row--surface { align-items: center; justify-content: flex-start; }
+/* The number must survive the narrow settings pane: the row packs from the
+   label instead of pinning the slider to the far edge of the scroll container. */
+.settings-row--surface > span { min-width: 0; max-width: 46%; }
+.surface-opacity { display: flex; align-items: center; flex: 0 0 auto; gap: 10px; }
+/* The shared settings-row input rule gives text fields height and a border;
+   a range keeps its own track and only inherits the theme accent. */
+.surface-opacity input[type='range'] { width: 150px; min-width: 0; height: 22px; padding: 0; border: 0; border-radius: 0; background: transparent; accent-color: var(--prime); }
+.surface-opacity output { min-width: 40px; color: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
 .settings-group__description { margin: -2px 0 10px; color: var(--text-tertiary); font-size: 10.5px; line-height: 1.45; }
 .theme-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 12px; }
 .theme-options button { min-height: 84px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto; gap: 5px; padding: 9px; border: 1px solid var(--border); border-radius: 9px; color: var(--text-secondary); background: var(--surface-subtle); text-align: left; }
@@ -82,8 +91,7 @@
 .provider-catalog-tabs button { min-height: 28px; flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 6px; color: var(--text-secondary); font-size: 10.5px; }
 .provider-catalog-tabs button:hover { color: var(--text); background: var(--surface-hover); }
 .provider-catalog-tabs button.is-active { color: var(--text); background: var(--surface-raised); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-.provider-catalog-tabs button span { color: var(--text-tertiary); font-size: 9.5px; font-variant-numeric: tabular-nums; }
-.provider-search { height: 34px; display: flex; align-items: center; gap: 7px; margin: 3px 0 8px; padding: 0 9px; border: 1px solid var(--border); border-radius: 7px; color: var(--text-tertiary); background: var(--surface-raised); }
+.provider-catalog-tabs button span { color: var(--text-tertiary); font-size: 9.5px; font-variant-numeric: tabular-nums; }.provider-search { height: 34px; display: flex; align-items: center; gap: 7px; margin: 3px 0 8px; padding: 0 9px; border: 1px solid var(--border); border-radius: 7px; color: var(--text-tertiary); background: var(--surface-raised); }
 .provider-search:focus-within { border-color: var(--focus); }
 .provider-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; font-size: 11.5px; }
 .provider-list { max-height: 420px; overflow: auto; border-top: 1px solid var(--border); }

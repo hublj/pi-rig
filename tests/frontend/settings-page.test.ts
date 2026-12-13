@@ -151,6 +151,7 @@ describe('settings field ownership', () => {
       customSkinPath: 'appearance',
       locale: 'appearance',
       interfaceFontScale: 'appearance',
+      surfaceOpacity: 'appearance',
       projectSortMode: 'general',
       sidebarOpen: 'general',
       inspectorOpen: 'general',

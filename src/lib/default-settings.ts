@@ -5,6 +5,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   customSkinPath: '',
   locale: 'system',
   interfaceFontScale: 110,
+  surfaceOpacity: 100,
   projectSortMode: 'recent',
   sidebarOpen: true,
   inspectorOpen: true,

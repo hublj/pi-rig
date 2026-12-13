@@ -118,6 +118,8 @@ describe('SettingsService.update', () => {
     await expect(service.update({ customSkinPath: 'relative.jpg' })).rejects.toThrow(/must be absolute/)
     await expect(service.update({ locale: 'fr' })).rejects.toThrow(/Invalid locale/)
     await expect(service.update({ interfaceFontScale: 111 })).rejects.toThrow(/Invalid interface font scale/)
+    await expect(service.update({ surfaceOpacity: 101 })).rejects.toThrow(/surfaceOpacity must be an integer from 0 to 100/)
+    await expect(service.update({ surfaceOpacity: 37.5 })).rejects.toThrow(/surfaceOpacity must be an integer from 0 to 100/)
     await expect(service.update({ projectSortMode: 'invalid' })).rejects.toThrow(/Invalid project sort mode/)
     await expect(service.update({ defaultInspectorTab: 'tools' })).rejects.toThrow(/Invalid inspector tab/)
     await expect(service.update({ checkoutStrategy: 'folders' })).rejects.toThrow(/Invalid checkout strategy/)

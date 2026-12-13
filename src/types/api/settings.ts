@@ -66,6 +66,8 @@ export interface AppSettings {
   locale: LocalePreference
   /** Bounded interface text scale; 110 is the designed default. */
   interfaceFontScale: InterfaceFontScale
+  /** Alpha for chat bubbles and the composer, 0–100; 100 keeps today's solid surfaces. */
+  surfaceOpacity: number
   /** Order the renderer derives for project lists; 'recent' keeps launch behaviour unchanged. */
   projectSortMode: ProjectSortMode
   sidebarOpen: boolean

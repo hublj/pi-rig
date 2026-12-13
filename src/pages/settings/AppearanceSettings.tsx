@@ -1,5 +1,5 @@
 import { Check, ImagePlus, Laptop, Moon, Sun, Trash2 } from 'lucide-react'
-import type { KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import { LOCALE_PREFERENCES, type InterfaceFontScale, type LocalePreference, type ThemeMode } from '@/types/api'
 import type { SettingsSectionProps } from './contracts'
@@ -41,6 +41,12 @@ function nextScaleIndex(key: string, current: number, count: number): number | n
 
 export function AppearanceSettings({ settings, onUpdate, customSkinPreview, onChooseCustomSkin }: SettingsSectionProps) {
   const { t } = useI18n()
+  // The slider previews on the live stylesheet while dragging and only writes a
+  // setting when the drag ends, so one gesture is not a hundred IPC updates.
+  const [opacity, setOpacity] = useState(settings.surfaceOpacity)
+  useEffect(() => { setOpacity(settings.surfaceOpacity) }, [settings.surfaceOpacity])
+  const previewOpacity = (value: number) => { document.documentElement.style.setProperty('--surface-opacity', `${value}%`) }
+  const commitOpacity = () => { if (opacity !== settings.surfaceOpacity) void onUpdate({ surfaceOpacity: opacity }) }
   const customSkinName = settings.customSkinPath.split(/[\\/]/).pop() ?? ''
   const selectedScale = Math.max(0, fontScales.findIndex((option) => option.value === settings.interfaceFontScale))
   const onScaleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -99,6 +105,32 @@ export function AppearanceSettings({ settings, onUpdate, customSkinPreview, onCh
             {locales.map((value) => <option key={value} value={value}>{localeEndonyms[value]}</option>)}
           </select>
         </label>
+      </section>
+      <section className="settings-group">
+        <h2>{t('appearance.surface.title')}</h2>
+        <div className="settings-row settings-row--surface">
+          <span><strong>{t('appearance.surface.label')}</strong><small>{t('appearance.surface.description')}</small></span>
+          <div className="surface-opacity">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={opacity}
+              aria-label={t('appearance.surface.aria')}
+              aria-valuetext={`${opacity}%`}
+              onChange={(event) => {
+                const next = Number(event.target.value)
+                setOpacity(next)
+                previewOpacity(next)
+              }}
+              onPointerUp={commitOpacity}
+              onKeyUp={commitOpacity}
+              onBlur={commitOpacity}
+            />
+            <output>{opacity}%</output>
+          </div>
+        </div>
       </section>
       <section className="settings-group">
         <h2>{t('appearance.text.title')}</h2>

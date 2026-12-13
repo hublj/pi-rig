@@ -172,7 +172,51 @@ async function navigation(page, outDir) {
   return proofs
 }
 
-async function settings(page, outDir) {
+async function surfaceTransparency(page, outDir, proofs, app) {
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click()
+  const heading = page.getByRole('heading', { name: 'Surface transparency', exact: true })
+  await heading.waitFor({ state: 'visible', timeout: 8_000 })
+  // The settings body scrolls itself; bring the group to the top of the pane.
+  await heading.evaluate((node) => node.scrollIntoView({ block: 'start' }))
+  await page.waitForTimeout(150)
+  await capture(page, outDir, 'settings-surface-opacity')
+  proofs.push('Appearance -> "Surface transparency" heading visible')
+
+  const skinPath = 'C:/work/project/design/theme-assets/ip01/ip01-frosted-violet.jpg'
+  // Pick a skin the way the app expects: the native dialog only stubs the file
+  // selection, the approval and the store write still go through the real IPC.
+  await app.evaluate(async ({ dialog }, path) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
+  }, skinPath)
+  await page.getByRole('button', { name: 'Choose image' }).click()
+  await page.waitForFunction(() => document.documentElement.dataset.skin === 'custom', undefined, { timeout: 15_000 })
+  const slider = page.getByRole('slider', { name: 'Bubble and composer opacity' })
+  await slider.click()
+  await slider.press('Home')
+  await page.waitForTimeout(300)
+  const alpha = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--surface-opacity').trim())
+  if (alpha !== '0%') throw new Error('Surface opacity did not reach the stylesheet: ' + alpha)
+  proofs.push('Dragging the slider to 0 moved --surface-opacity to 0%')
+  await page.waitForTimeout(300)
+  await capture(page, outDir, 'settings-surface-transparent')
+
+  await page.keyboard.press('Escape')
+  await page.locator(READY).waitFor({ state: 'visible', timeout: 8_000 })
+  await page.waitForTimeout(350)
+  await capture(page, outDir, 'welcome-surface-transparent')
+  proofs.push('Workspace captured over the wallpaper at 0% surface opacity')
+
+  await page.evaluate(async () => { await window.pirig.settings.update({ customSkinPath: '', surfaceOpacity: 100 }) })
+  await page.reload()
+  await page.waitForSelector(READY, { timeout: READY_TIMEOUT })
+  await dismissNoHarnessPrompt(page)
+  await page.locator('.sidebar__footer button').filter({ hasText: 'Settings' }).click()
+  await page.getByRole('heading', { name: 'General' }).waitFor({ state: 'visible', timeout: 8_000 })
+  await page.getByRole('button', { name: 'Harness', exact: true }).click()
+  await page.getByRole('heading', { name: 'Harness', exact: true }).first().waitFor({ state: 'visible', timeout: 8_000 })
+}
+
+async function settings(page, outDir, app) {
   const proofs = []
   // The fixture inherits the host UI language (Chinese on this Windows host);
   // pin English so the maintained accessible names in this recipe stay stable.
@@ -191,6 +235,8 @@ async function settings(page, outDir) {
     await capture(page, outDir, `settings-${section.toLowerCase()}`)
     proofs.push(`Settings section "${section}" -> heading visible`)
   }
+
+  await surfaceTransparency(page, outDir, proofs, app)
 
   const routing = page.getByRole('heading', { name: 'Model routing', exact: true })
   await routing.scrollIntoViewIfNeeded()
@@ -266,7 +312,7 @@ async function main() {
     session = await launch()
     log('app ready (.app-shell[data-ready=true])')
     const runner = command === 'doctor' ? doctor : SCENARIOS[scenarioName]
-    const proofs = await runner(session.page, outDir)
+    const proofs = await runner(session.page, outDir, session.app)
     if (session.errors.length) log(`renderer errors observed (non-fatal): ${session.errors.length}`)
     log('PROVEN:')
     for (const p of proofs) log(`  - ${p}`)

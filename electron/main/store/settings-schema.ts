@@ -54,6 +54,9 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
     // rewritten to the default when the state file is read back.
     locale: isOneOf(LOCALE_PREFERENCES, value.locale) ? value.locale : defaults.locale,
     interfaceFontScale: isOneOf(INTERFACE_FONT_SCALES, value.interfaceFontScale) ? value.interfaceFontScale : defaults.interfaceFontScale,
+    surfaceOpacity: typeof value.surfaceOpacity === 'number' && Number.isInteger(value.surfaceOpacity) && value.surfaceOpacity >= 0 && value.surfaceOpacity <= 100
+      ? value.surfaceOpacity
+      : defaults.surfaceOpacity,
     projectSortMode: isOneOf(PROJECT_SORT_MODES, value.projectSortMode) ? value.projectSortMode : defaults.projectSortMode,
     sidebarOpen: typeof value.sidebarOpen === 'boolean' ? value.sidebarOpen : defaults.sidebarOpen,
     inspectorOpen: typeof value.inspectorOpen === 'boolean' ? value.inspectorOpen : defaults.inspectorOpen,

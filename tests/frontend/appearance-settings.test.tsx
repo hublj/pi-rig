@@ -39,6 +39,28 @@ describe('AppearanceSettings', () => {
     expect(update).toHaveBeenCalledWith({ interfaceFontScale: 115 })
   })
 
+  it('previews and persists the shared bubble and composer transparency', () => {
+    const update = vi.fn()
+    act(() => root.render(<AppearanceSettings settings={DEFAULT_SETTINGS} onUpdate={update} />))
+
+    const slider = container.querySelector<HTMLInputElement>('.surface-opacity input')!
+    expect(slider.value).toBe('100')
+    expect(slider.getAttribute('aria-label')).toBe('Bubble and composer opacity')
+
+    act(() => {
+      // React tracks the DOM value, so drive the native setter before dispatching.
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(slider, '0')
+      slider.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    // Dragging only touches the live stylesheet; the setting is written once.
+    expect(document.documentElement.style.getPropertyValue('--surface-opacity')).toBe('0%')
+    expect(update).not.toHaveBeenCalled()
+
+    act(() => { slider.dispatchEvent(new Event('pointerup', { bubbles: true })) })
+    expect(update).toHaveBeenCalledWith({ surfaceOpacity: 0 })
+    document.documentElement.style.removeProperty('--surface-opacity')
+  })
+
   it('renders Simplified Chinese, translates accessibility text, and persists a locale override', () => {
     const update = vi.fn()
     act(() => root.render(

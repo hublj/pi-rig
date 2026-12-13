@@ -13,6 +13,17 @@ describe('settings schema browser home', () => {
   })
 })
 
+describe('settings schema surface opacity', () => {
+  it('keeps a bounded integer and falls back otherwise', () => {
+    expect(parseSettings({ surfaceOpacity: 0 }).surfaceOpacity).toBe(0)
+    expect(parseSettings({ surfaceOpacity: 37 }).surfaceOpacity).toBe(37)
+    expect(parseSettings({ surfaceOpacity: 101 }).surfaceOpacity).toBe(DEFAULT_SETTINGS.surfaceOpacity)
+    expect(parseSettings({ surfaceOpacity: 12.5 }).surfaceOpacity).toBe(DEFAULT_SETTINGS.surfaceOpacity)
+    expect(parseSettings({ surfaceOpacity: '40' }).surfaceOpacity).toBe(DEFAULT_SETTINGS.surfaceOpacity)
+    expect(parseSettings({}).surfaceOpacity).toBe(100)
+  })
+})
+
 describe('settings schema model routing', () => {
   it('keeps valid model keys and resets malformed routes per harness', () => {
     const settings = parseSettings({

@@ -37,10 +37,15 @@
   /* Conversation roles deliberately use two related accents: the user speaks
      in the blue annotation hue and the agent answers in the theme hue. */
   --chat-user: var(--annotation);
-  --chat-user-surface: color-mix(in srgb, var(--annotation) 7%, var(--surface-raised));
+  /* One alpha knob shared by bubbles and the composer. 100% keeps the mixed
+     surfaces exactly as they were; 0% leaves only text over the wallpaper. */
+  --surface-opacity: 100%;
+  --chat-user-surface: color-mix(in srgb, color-mix(in srgb, var(--annotation) 7%, var(--surface-raised)) var(--surface-opacity), transparent);
   --chat-assistant: var(--prime);
-  --chat-assistant-surface: color-mix(in srgb, var(--prime) 4%, var(--surface-raised));
-  --chat-assistant-border: color-mix(in srgb, var(--prime) 24%, var(--border));
+  --chat-assistant-surface: color-mix(in srgb, color-mix(in srgb, var(--prime) 4%, var(--surface-raised)) var(--surface-opacity), transparent);
+  --chat-assistant-border: color-mix(in srgb, color-mix(in srgb, var(--prime) 24%, var(--border)) var(--surface-opacity), transparent);
+  --composer-surface: color-mix(in srgb, var(--surface-raised) var(--surface-opacity), transparent);
+  --composer-border: color-mix(in srgb, var(--border-strong) var(--surface-opacity), transparent);
   /* Tool rows carry their own hue so a long activity log can be scanned by
      category without turning every line into a badge. These derive from the
      theme tokens, so custom skins move with them. */

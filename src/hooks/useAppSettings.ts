@@ -141,12 +141,15 @@ export function useAppSettings({ bridge, reportError }: UseAppSettingsOptions) {
     }
     applyTheme(settings.theme === 'system' ? media.matches ? 'dark' : 'light' : settings.theme)
     document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion)
+    // One knob moves both chat bubbles and the composer: 0 leaves the wallpaper
+    // visible, 100 keeps the solid surfaces the rest of the design assumes.
+    document.documentElement.style.setProperty('--surface-opacity', `${settings.surfaceOpacity}%`)
     const sync = () => {
       if (settings.theme === 'system') applyTheme(media.matches ? 'dark' : 'light')
     }
     media.addEventListener('change', sync)
     return () => media.removeEventListener('change', sync)
-  }, [bridge, settings.reduceMotion, settings.theme])
+  }, [bridge, settings.reduceMotion, settings.surfaceOpacity, settings.theme])
 
   const selectInspectorTab = useCallback((tab: InspectorTab) => {
     inspectorTabTouchedRef.current = true

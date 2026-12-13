@@ -42,6 +42,7 @@ export class SettingsService {
         if (!isOneOf(INTERFACE_FONT_SCALES, value)) throw new TypeError('Invalid interface font scale')
         return value
       },
+      surfaceOpacity: (value) => requireInteger(value, 'surfaceOpacity', 0, 100),
       projectSortMode: (value) => {
         if (!isOneOf(PROJECT_SORT_MODES, value)) throw new TypeError('Invalid project sort mode')
         return value

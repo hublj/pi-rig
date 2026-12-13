@@ -22,6 +22,7 @@ export const SETTINGS_FIELD_SECTIONS = {
   customSkinPath: 'appearance',
   locale: 'appearance',
   interfaceFontScale: 'appearance',
+  surfaceOpacity: 'appearance',
   projectSortMode: 'general',
   sidebarOpen: 'general',
   inspectorOpen: 'general',
