@@ -11,7 +11,7 @@ description: 在用户自己的代码仓库里写功能、修 bug、改界面时
 
 先 `Test-Path <项目>\.codegraph`。有图就先走 `tupu-graph` 技能（`query` 拿准名字 → `node` 看调用关系 → `impact` 看波及面），不要一上来就全仓 grep 或整文件读。没有图就明说一句“本仓未建图，这次按源码读”，并在改动跨 3 个以上文件时提示用户建图。
 
-正确的可执行文件是 `<codegraph-dir>\node_modules\.bin\codegraph.cmd`（1.6.7）；`%USERPROFILE%\.local\bin\codegraph.exe` 是同名的另一个工具（0.1.2），别用。调用前设 `$env:CODEGRAPH_TELEMETRY='0'`。
+先确认用的是 1.6.x 那份 codegraph（`codegraph --version`）；`%USERPROFILE%\.local\bin\codegraph.exe` 是同名的另一个旧版工具（0.1.2），别用。调用前设 `$env:CODEGRAPH_TELEMETRY='0'`。
 
 这一条是硬规则：技能装着不用，等于没有。
 

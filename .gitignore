@@ -8,6 +8,9 @@ test-results
 .DS_Store
 .env
 .env.*
+.verify/
+.codegraph/
+design/theme-preview/shots/
 .prime-gui.log
 .superdesign/
 .claude/worktrees/

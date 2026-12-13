@@ -10,10 +10,10 @@ function record(hash: string, short: string, author: string, date: string, subje
 
 describe('parseCommitLog', () => {
   it('reads the fields of each record in order', () => {
-    const output = record('a'.repeat(40), 'aaaaaaa', 'Ada Lovelace', '2026-12-09 22:40', 'feat: 克隆仓库') + record('b'.repeat(40), 'bbbbbbb', 'Ada Lovelace', '2026-12-08 10:00', 'fix: 远端同步')
+    const output = record('a'.repeat(40), 'aaaaaaa', 'Ada Lovelace', '2026-12-09 22:40', 'feat: clone repository') + record('b'.repeat(40), 'bbbbbbb', 'Ada Lovelace', '2026-12-08 10:00', 'fix: remote sync')
     expect(parseCommitLog(output).commits).toEqual([
-      { hash: 'a'.repeat(40), shortHash: 'aaaaaaa', author: 'Ada Lovelace', date: '2026-12-09 22:40', subject: 'feat: 克隆仓库' },
-      { hash: 'b'.repeat(40), shortHash: 'bbbbbbb', author: 'Ada Lovelace', date: '2026-12-08 10:00', subject: 'fix: 远端同步' },
+      { hash: 'a'.repeat(40), shortHash: 'aaaaaaa', author: 'Ada Lovelace', date: '2026-12-09 22:40', subject: 'feat: clone repository' },
+      { hash: 'b'.repeat(40), shortHash: 'bbbbbbb', author: 'Ada Lovelace', date: '2026-12-08 10:00', subject: 'fix: remote sync' },
     ])
   })
 

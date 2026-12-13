@@ -182,7 +182,8 @@ async function surfaceTransparency(page, outDir, proofs, app) {
   await capture(page, outDir, 'settings-surface-opacity')
   proofs.push('Appearance -> "Surface transparency" heading visible')
 
-  const skinPath = 'C:/work/project/design/theme-assets/ip01/ip01-frosted-violet.jpg'
+  // Repo-relative so the recipe carries no machine-specific path.
+  const skinPath = resolve(REPO_ROOT, 'design/theme-assets/ip01/ip01-frosted-violet.jpg')
   // Pick a skin the way the app expects: the native dialog only stubs the file
   // selection, the approval and the store write still go through the real IPC.
   await app.evaluate(async ({ dialog }, path) => {
