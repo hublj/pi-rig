@@ -139,6 +139,7 @@ export interface PiRigApi {
     start(options: { cwd: string; sessionPath?: string; model?: string; thinking?: string; fast?: boolean; harness?: HarnessId }): Promise<RuntimeInfo>
     command(runtimeId: string, command: AgentRpcCommand): Promise<Record<string, unknown>>
     stop(runtimeId: string): Promise<boolean>
+    cancelBackgroundTask(runtimeId: string, toolCallId: string): Promise<boolean>
     list(): Promise<RuntimeInfo[]>
     onEvent(callback: (envelope: PrimeEventEnvelope) => void): () => void
   }

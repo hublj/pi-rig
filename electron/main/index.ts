@@ -47,6 +47,7 @@ import { MediaService } from './media/service'
 import { AgentBrowserService } from './browser/agent-service'
 import { stopProjectResources } from './browser/project-cleanup'
 import { AgentCollaborationBridge } from './collaboration/agent-bridge'
+import { AgentShellJobBridge } from './shell-jobs/agent-bridge'
 import { configurePiRigAgentMessageSigning, loadOrCreatePiRigAgentMessageKey } from './collaboration/message-envelope'
 import { bundledResourcePath, extensionInjection, resolveExtensionPath, type ExtensionCapability } from './extension-manifest'
 import { SessionService } from './sessions'
@@ -72,6 +73,7 @@ let agentScheduleBridges: AgentScheduleBridge[] = []
 let agentBrowser: AgentBrowserService | null = null
 let agentBrowserBridge: AgentBrowserBridge | null = null
 let agentCollaborationBridge: AgentCollaborationBridge | null = null
+let agentShellJobs: AgentShellJobBridge | null = null
 let backgroundMode: MacBackgroundController | null = null
 let shutdownStarted = false
 let shutdownApproved = false
@@ -477,22 +479,26 @@ const gitAdvanced = new GitAdvancedService(git)
       pi: () => stateStore.getSettings().modelRouting.pi.subsession || stateStore.getSettings().modelRouting.pi.main,
     },
   })
+  const shellJobs = new AgentShellJobBridge()
   await Promise.all([
     ompScheduleBridge.start(),
     piScheduleBridge.start(),
     browserBridge.start(),
     collaborationBridge.start(),
     mediaBridge.start(),
+    shellJobs.start(),
   ])
   agentScheduleBridges = [ompScheduleBridge, piScheduleBridge]
   agentBrowserBridge = browserBridge
   agentCollaborationBridge = collaborationBridge
+  agentShellJobs = shellJobs
   const revokeRuntimeCapabilities = (environment: NodeJS.ProcessEnv, runtimeScheduleBridge: AgentScheduleBridge): void => {
     const claims: Array<[string, { revoke(token: string | undefined): boolean }, string | undefined]> = [
       ['schedule', runtimeScheduleBridge, environment.PIRIG_SCHEDULE_TOKEN],
       ['browser', browserBridge, environment.PIRIG_BROWSER_TOKEN],
       ['collaboration', collaborationBridge, environment.PIRIG_COLLABORATION_TOKEN],
       ['media', mediaBridge, environment.PIRIG_MEDIA_TOKEN],
+      ['shellJobs', shellJobs, environment.PIRIG_SHELL_JOB_TOKEN],
     ]
     for (const [name, bridge, token] of claims) {
       try { bridge.revoke(token) } catch (error) {
@@ -513,23 +519,23 @@ const gitAdvanced = new GitAdvancedService(git)
   }
   ompManager.setRuntimeEnvironmentProvider((scope) => extensionHarnessRuntimeEnvironment(scope, {
     harness: 'omp', settings: stateStore.getSettings(), extensionPaths: capabilityExtensionPaths,
-    scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, mediaBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
+    scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, mediaBridge, shellJobs, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
     subagentRouteExtensionPath, ompSubagentModel: stateStore.getSettings().modelRouting.omp.subagent || stateStore.getSettings().modelRouting.omp.main,
   }))
   ompManager.setRuntimeStartListener((environment, info) => bindRuntimeCapabilities(environment, info, {
-    scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, mediaBridge,
+    scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, mediaBridge, shellJobs,
   }))
   ompManager.setRuntimeEndListener((environment) => revokeRuntimeCapabilities(environment, ompScheduleBridge))
   // Pi runtimes receive the identical capability surface: pi's extension API
   // is the ancestor of OMP's, so the omp-work-* files are shared by design.
   piManager.setRuntimeEnvironmentProvider((scope) => extensionHarnessRuntimeEnvironment(scope, {
     harness: 'pi', settings: stateStore.getSettings(), extensionPaths: capabilityExtensionPaths,
-    scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge, mediaBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
+    scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge, mediaBridge, shellJobs, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
     subagentRouteExtensionPath,
     piFastModeExtensionPath, shellOutputExtensionPath,
   }))
   piManager.setRuntimeStartListener((environment, info) => bindRuntimeCapabilities(environment, info, {
-    scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge, mediaBridge,
+    scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge, mediaBridge, shellJobs,
   }))
   piManager.setRuntimeEndListener((environment) => revokeRuntimeCapabilities(environment, piScheduleBridge))
   if (shutdownStarted) return
@@ -571,6 +577,7 @@ const gitAdvanced = new GitAdvancedService(git)
     popupApplicationMenu, setTitleBarTheme,
     omp: { projects: ompProjects, sessions: ompSessions, agents: ompManager, catalog: ompCatalog, plugins: ompPlugins },
     pi: { projects: piProjects, sessions: piSessions, agents: piManager, catalog: piCatalog, plugins: piPlugins },
+    shellJobs,
     applyInterfaceZoom,
   }, trustedRendererUrl)
   // Both managers share the one renderer forwarding path: envelopes carry the
@@ -580,6 +587,7 @@ const gitAdvanced = new GitAdvancedService(git)
   }
   ompManager.setEventSink(forwardAgentEvent)
   piManager.setEventSink(forwardAgentEvent)
+  shellJobs.setEventSink(forwardAgentEvent)
   updates.setEventSink((state: AppUpdateState) => {
     if (!shutdownStarted) ipc?.broadcast('updates:changed', state)
   })
@@ -717,6 +725,7 @@ app.on('before-quit', (event) => {
     ...agentScheduleBridges.map((bridge) => bridge.stop()),
     agentBrowserBridge?.stop() ?? Promise.resolve(),
     agentCollaborationBridge?.stop() ?? Promise.resolve(),
+    agentShellJobs?.stop() ?? Promise.resolve(),
     automation?.stop() ?? Promise.resolve(),
     terminals?.killAll() ?? Promise.resolve(),
     ompAgents?.stopAll() ?? Promise.resolve(),

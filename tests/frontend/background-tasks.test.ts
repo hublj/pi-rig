@@ -123,4 +123,20 @@ describe('background task reducer', () => {
     expect(tasks[0].sessionFile).toBe('C:/sessions/late.jsonl')
     expect(tasks[0].status).toBe('stopped')
   })
+
+  it('attaches the real PID and closes the row when the shell reports a stop', () => {
+    let tasks = reduceBackgroundTasks([], start())
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({ type: 'background_task_process', toolCallId: 'call-1', pid: 4321, status: 'running', timestamp: at + 100 }),
+    )
+    expect(tasks[0]).toMatchObject({ toolCallId: 'call-1', processId: 4321, status: 'running' })
+
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({ type: 'background_task_process', toolCallId: 'call-1', pid: 4321, status: 'stopped', exitCode: 143, timestamp: at + 2_000 }),
+    )
+    expect(tasks[0]).toMatchObject({ processId: 4321, exitCode: 143, status: 'stopped', endedAt: at + 2_000 })
+    expect(activeBackgroundTaskCount(tasks)).toBe(0)
+  })
 })

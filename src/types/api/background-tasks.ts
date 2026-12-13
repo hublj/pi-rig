@@ -6,6 +6,8 @@ export interface BackgroundTask {
   /** Stable across the tool's start/update/end events. */
   id: string
   runtimeId: string
+  /** The harness tool call id, used to reconcile real process events. */
+  toolCallId?: string
   /** Session that owns this runtime, once the shell can resolve it. */
   sessionFile?: string
   toolName: string
@@ -19,6 +21,10 @@ export interface BackgroundTask {
   updatedAt: number
   /** Last streamed output, capped by the event reducer. */
   output: string
+  /** Actual PID reported by the Pi shell extension, when this task is tracked. */
+  processId?: number
+  /** Process exit code reported by the shell extension; absent while running or untracked. */
+  exitCode?: number
   /** Best-effort percentage parsed from download/build output. */
   progress?: number
   /** One-line progress summary, also derived from output. */

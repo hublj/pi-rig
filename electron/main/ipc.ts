@@ -20,6 +20,7 @@ import type { SessionService } from './sessions'
 import type { TerminalService } from './terminal'
 import type { UpdateService } from './updates'
 import type { AgentBrowserService } from './browser/agent-service'
+import type { AgentShellJobBridge } from './shell-jobs/agent-bridge'
 import type { MediaCredentials } from './media/credentials'
 import { assertUsableMediaKey } from './media/credentials'
 import type { MediaService } from './media/service'
@@ -44,6 +45,8 @@ interface Services {
   cuaDriver: CuaDriverService
   schedules: AutomationService
   browser: AgentBrowserService
+  /** Real shell PIDs reported by the Pi shell extension; cancelled before falling back to a runtime abort. */
+  shellJobs?: AgentShellJobBridge
   /** Image endpoints: `service` draws, `credentials` owns the keys the renderer must never see. */
   media: { credentials: MediaCredentials; service: MediaService }
   /** OMP-harness counterparts; always constructed, even when the omp CLI is absent. */
@@ -327,6 +330,11 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     return agentsForRuntime(runtimeId).command(runtimeId, command)
   })
   handle('agent:stop', (_event, runtimeId) => agentsForRuntime(runtimeId).stop(runtimeId))
+  handle('agent:cancel-background-task', (_event, runtimeId, toolCallId) => {
+    const id = requireString(runtimeId, 'runtimeId', { min: 1, max: 128, trim: true })
+    const call = requireString(toolCallId, 'toolCallId', { min: 1, max: 256, trim: true })
+    return services.shellJobs?.cancel(id, call) ?? false
+  })
   let childService: Promise<import('./subagents').OmpChildService> | undefined
   let loadedChildService: import('./subagents').OmpChildService | undefined
   const children = (): Promise<import('./subagents').OmpChildService> => childService ??= import('./subagents').then(({ OmpChildService }) => {

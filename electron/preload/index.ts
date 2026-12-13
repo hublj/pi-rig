@@ -77,6 +77,7 @@ const api: PiRigApi = {
     start: (options) => invoke('agent:start', options),
     command: (runtimeId, command) => invoke('agent:command', runtimeId, command),
     stop: (runtimeId) => invoke('agent:stop', runtimeId),
+    cancelBackgroundTask: (runtimeId, toolCallId) => invoke('agent:cancel-background-task', runtimeId, toolCallId),
     list: () => invoke('agent:list'),
     onEvent: (callback) => subscribe<PrimeEventEnvelope>('agent:event', callback),
   },

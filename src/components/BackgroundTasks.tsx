@@ -132,6 +132,7 @@ export function BackgroundTasksButton({ tasks, onStop, onStopAll }: BackgroundTa
                       <span className="background-task__title">{task.title}</span>
                       <span className="background-task__meta">
                         {statusLabel(task.status, t)} · {elapsed(task, now)}
+                        {task.processId !== undefined ? ` · PID ${task.processId}` : ''}
                         {task.progress !== undefined ? ` · ${Math.round(task.progress)}%` : ''}
                       </span>
                       {task.progressLabel && task.status === 'running' ? <span className="background-task__hint">{task.progressLabel}</span> : null}

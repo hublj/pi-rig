@@ -62,6 +62,27 @@ const MAX_LINES = 2_000
 const MAX_BYTES = 50 * 1024
 const STREAM_INTERVAL_MS = 100
 const OEM_ENCODINGS = ['gb18030', 'gbk']
+const SHELL_JOB_URL = process.env.PIRIG_SHELL_JOB_URL
+const SHELL_JOB_TOKEN = process.env.PIRIG_SHELL_JOB_TOKEN
+
+/**
+ * Report the real process identity to PiRig's main process. This is a
+ * best-effort side channel: the command's output never carries these frames,
+ * and a missing/closed bridge simply leaves the task untracked.
+ */
+async function reportShellJob(method: 'start' | 'finish', params: Record<string, unknown>): Promise<void> {
+  if (!SHELL_JOB_URL || !SHELL_JOB_TOKEN) return
+  try {
+    await fetch(SHELL_JOB_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${SHELL_JOB_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method, params }),
+      signal: AbortSignal.timeout(1_000),
+    })
+  } catch {
+    // Job tracking must never fail the user's command.
+  }
+}
 
 const BASH_PARAMETERS = {
   type: 'object',
@@ -205,7 +226,7 @@ function registerBash(pi: ExtensionApi): void {
     description: BASH_DESCRIPTION,
     parameters: BASH_PARAMETERS,
     executionMode: 'sequential',
-    async execute(_toolCallId, params, signal, onUpdate): Promise<ToolResult> {
+    async execute(toolCallId, params, signal, onUpdate): Promise<ToolResult> {
       const command = typeof params?.command === 'string' ? params.command : ''
       if (!command.trim()) throw new Error('command is required')
       const { spawn } = await import('node:child_process')
@@ -215,6 +236,7 @@ function registerBash(pi: ExtensionApi): void {
       let lastEmit = 0
       let timedOut = false
       let timeoutSeconds: number | undefined
+      const startedAt = Date.now()
 
       const child = spawn(shell, ['-c', command], {
         cwd: process.cwd(),
@@ -223,6 +245,14 @@ function registerBash(pi: ExtensionApi): void {
         detached: process.platform !== 'win32',
         windowsHide: true,
       })
+      if (child.pid) {
+        void reportShellJob('start', {
+          toolCallId,
+          pid: child.pid,
+          command,
+          startedAt,
+        })
+      }
 
       const push = (chunk: Buffer, final = false): void => {
         const text = decode(state, chunk, final)
@@ -262,6 +292,15 @@ function registerBash(pi: ExtensionApi): void {
       })
       if (timeoutHandle) clearTimeout(timeoutHandle)
       if (signal) signal.removeEventListener('abort', onAbort)
+      if (child.pid) {
+        void reportShellJob('finish', {
+          toolCallId,
+          exitCode: exitCode ?? 1,
+          aborted: signal?.aborted === true,
+          timedOut,
+          endedAt: Date.now(),
+        })
+      }
       // Flush whatever the streaming decoder still holds.
       push(Buffer.alloc(0), true)
 

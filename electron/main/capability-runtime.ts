@@ -14,6 +14,7 @@ export interface RuntimeCapabilityBridges {
   browserBridge: RuntimeCapabilityBridge
   collaborationBridge: RuntimeCapabilityBridge
   mediaBridge: RuntimeCapabilityBridge
+  shellJobs: RuntimeCapabilityBridge
 }
 
 const TOKEN_KEYS = {
@@ -21,6 +22,7 @@ const TOKEN_KEYS = {
   browserBridge: 'PIRIG_BROWSER_TOKEN',
   collaborationBridge: 'PIRIG_COLLABORATION_TOKEN',
   mediaBridge: 'PIRIG_MEDIA_TOKEN',
+  shellJobs: 'PIRIG_SHELL_JOB_TOKEN',
 } as const
 
 type BridgeName = keyof RuntimeCapabilityBridges
@@ -112,6 +114,7 @@ export function extensionHarnessRuntimeEnvironment(scope: RuntimeEnvironmentScop
     ...extensionRuntimeEnvironment(mint('scheduleBridge', scope), () => mint('browserBridge', scope), dependencies.extensionPaths, settings.askUserEnabled && scope.interactive, settings.browserEnabled,
       () => (settings.mediaImage.endpointId && settings.mediaImage.model ? mint('mediaBridge', scope) : {})),
     ...mint('collaborationBridge', { ...scope, harness }),
+    ...mint('shellJobs', { ...scope, harness }),
     ...(harness === 'pi' ? { PIRIG_PI_FAST_MODE_EXTENSION_PATH: dependencies.piFastModeExtensionPath } : {}),
     ...(harness === 'omp' ? {
       PIRIG_OMP_SUBAGENTS_ENABLED: settings.ompSubagentsEnabled ? '1' : '0',
@@ -133,7 +136,7 @@ interface RuntimeCapabilityBinding {
 
 /** Bind the first session discovered by a newly started runtime on every broker. */
 export function bindRuntimeCapabilities(environment: NodeJS.ProcessEnv, info: RuntimeInfo, bridges: Record<BridgeName, RuntimeCapabilityBinding>): void {
-  for (const name of ['scheduleBridge', 'browserBridge', 'collaborationBridge', 'mediaBridge'] as const) {
+  for (const name of ['scheduleBridge', 'browserBridge', 'collaborationBridge', 'mediaBridge', 'shellJobs'] as const) {
     bridges[name].bindSession(environment[TOKEN_KEYS[name]], info.sessionFile, info.runtimeId)
   }
 }

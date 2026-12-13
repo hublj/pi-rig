@@ -8,6 +8,11 @@ const TRACKED_TOOL = /^(bash|shell|powershell|pwsh|terminal_|browser_|computer_|
 const DOWNLOAD_COMMAND = /(curl|wget|invoke-webrequest|start-bitstransfer|git clone|\bdownload\b|winget|choco|pip install|npm install|pnpm install|yarn install)/i
 const BUILD_COMMAND = /(npm run (build|package|dist|compile)|pnpm (build|package)|yarn (build|package)|tsc\b|vite build|electron-builder|cargo build|go build|cmake|make\b|gradle|mvn\b)/i
 const ANSI_ESCAPE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
+const BACKGROUND_TASK_STATUSES = ['running', 'stopping', 'completed', 'failed', 'stopped'] as const
+
+function backgroundTaskStatus(value: string | undefined): BackgroundTask['status'] | undefined {
+  return value && (BACKGROUND_TASK_STATUSES as readonly string[]).includes(value) ? value as BackgroundTask['status'] : undefined
+}
 
 function nowOf(event: Record<string, unknown>): number {
   const value = event.timestamp
@@ -147,6 +152,7 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: PrimeEv
     const next: BackgroundTask = {
       id,
       runtimeId,
+      toolCallId,
       sessionFile: sessionFile ?? (existing >= 0 ? tasks[existing].sessionFile : undefined),
       toolName: name,
       kind: kindOf(name, command),
@@ -170,6 +176,33 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: PrimeEv
     ? tasks.map((task) => (task.runtimeId === runtimeId && task.sessionFile !== sessionFile ? { ...task, sessionFile } : task))
     : tasks
   const stable = tagged === tasks ? tasks : tagged
+
+  if (type === 'background_task_process') {
+    const toolCallId = string(raw.toolCallId)
+    if (!toolCallId) return stable
+    const index = stable.findIndex((task) => task.runtimeId === runtimeId && task.toolCallId === toolCallId)
+    if (index < 0) return stable
+    const current = stable[index]
+    const pid = typeof raw.pid === 'number' && Number.isFinite(raw.pid) && raw.pid > 0 ? raw.pid : undefined
+    const exitCode = typeof raw.exitCode === 'number' && Number.isFinite(raw.exitCode) ? raw.exitCode : undefined
+    const reported = backgroundTaskStatus(string(raw.status))
+    let updated: BackgroundTask = {
+      ...current,
+      ...(pid !== undefined ? { processId: pid } : {}),
+      ...(exitCode !== undefined ? { exitCode } : {}),
+      updatedAt: now,
+    }
+    if (reported === 'stopping' && (updated.status === 'running' || updated.status === 'stopping')) {
+      updated = { ...updated, status: 'stopping' }
+    } else if (reported === 'stopped') {
+      updated = endingTask(updated, 'stopped', now)
+    } else if (reported === 'failed' && (updated.status === 'running' || updated.status === 'stopping')) {
+      updated = endingTask(updated, 'failed', now)
+    } else if (reported === 'completed' && (updated.status === 'running' || updated.status === 'stopping')) {
+      updated = endingTask(updated, 'completed', now)
+    }
+    return stable.map((task, taskIndex) => (taskIndex === index ? updated : task))
+  }
 
   if (type === 'tool_execution_update') {
     const name = string(raw.toolName) || 'Tool'

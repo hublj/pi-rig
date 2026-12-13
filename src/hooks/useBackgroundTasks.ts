@@ -84,6 +84,21 @@ export function useBackgroundTasks(bridge: PiRigApi | null, options: BackgroundT
       const task = tasksRef.current.find((candidate) => candidate.id === id)
       if (task?.status !== 'running') return false
       setTasks((current) => markBackgroundTaskStopping(current, id))
+      if (task.toolCallId) {
+        try {
+          const cancelled = await bridge?.agent.cancelBackgroundTask(task.runtimeId, task.toolCallId)
+          if (cancelled) {
+            setTasks((current) => current.map((candidate) => (
+              candidate.id === id && (candidate.status === 'stopping' || candidate.status === 'running')
+                ? { ...candidate, status: 'stopped', endedAt: Date.now(), updatedAt: Date.now() }
+                : candidate
+            )))
+            return true
+          }
+        } catch (error) {
+          reportError?.(new Error(`Could not stop background task: ${errorMessage(error)}`))
+        }
+      }
       try {
         await bridge?.agent.command(task.runtimeId, { type: 'abort' })
         return true
@@ -103,25 +118,33 @@ export function useBackgroundTasks(bridge: PiRigApi | null, options: BackgroundT
   )
 
   const stopAll = useCallback(async (): Promise<void> => {
-    const visible = visibleRef.current
-    const runtimeIds = new Set(visible.filter((task) => task.status === 'running').map((task) => task.runtimeId))
-    if (runtimeIds.size === 0) return
-    const ids = new Set(visible.filter((task) => task.status === 'running').map((task) => task.id))
+    const targets = visibleRef.current.filter((task) => task.status === 'running')
+    if (targets.length === 0) return
     const at = Date.now()
+    const ids = new Set(targets.map((task) => task.id))
     setTasks((current) => current.map((task) => (ids.has(task.id) ? { ...task, status: 'stopping', updatedAt: at } : task)))
-    await Promise.all(
-      [...runtimeIds].map(async (runtimeId) => {
+    const failedRuntimes = new Set<string>()
+    await Promise.all(targets.map(async (task) => {
+      if (task.toolCallId) {
         try {
-          await bridge?.agent.command(runtimeId, { type: 'abort' })
-        } catch {
-          try {
-            await bridge?.agent.stop(runtimeId)
-          } catch (error) {
-            reportError?.(new Error(`Could not stop background tasks: ${errorMessage(error)}`))
-          }
+          if (await bridge?.agent.cancelBackgroundTask(task.runtimeId, task.toolCallId)) return
+        } catch (error) {
+          reportError?.(new Error(`Could not stop background task: ${errorMessage(error)}`))
         }
-      }),
-    )
+      }
+      failedRuntimes.add(task.runtimeId)
+    }))
+    await Promise.all([...failedRuntimes].map(async (runtimeId) => {
+      try {
+        await bridge?.agent.command(runtimeId, { type: 'abort' })
+      } catch {
+        try {
+          await bridge?.agent.stop(runtimeId)
+        } catch (error) {
+          reportError?.(new Error(`Could not stop background tasks: ${errorMessage(error)}`))
+        }
+      }
+    }))
   }, [bridge, reportError])
 
   return { tasks: visibleTasks, count: activeBackgroundTaskCount(visibleTasks), sessionCounts, stop, stopAll }

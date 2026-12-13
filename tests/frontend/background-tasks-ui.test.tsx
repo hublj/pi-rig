@@ -54,7 +54,7 @@ describe('BackgroundTasksButton', () => {
       root.render(
         <I18nProvider preference="en">
           <BackgroundTasksButton
-            tasks={[task({ id: 'run', status: 'running', title: 'Download cua-driver' }), task({ id: 'fail', status: 'failed', title: 'Build renderer', kind: 'build' })]}
+            tasks={[task({ id: 'run', status: 'running', title: 'Download cua-driver', processId: 4321 }), task({ id: 'fail', status: 'failed', title: 'Build renderer', kind: 'build' })]}
             onStop={onStop}
             onStopAll={vi.fn()}
           />
@@ -76,6 +76,7 @@ describe('BackgroundTasksButton', () => {
     expect(container.querySelector('.background-task__dot.is-failed')).not.toBeNull()
     expect(container.textContent).toContain('Running')
     expect(container.textContent).toContain('Failed')
+    expect(container.textContent).toContain('PID 4321')
 
     const stop = container.querySelector('.background-task__stop') as HTMLButtonElement
     await act(async () => {
