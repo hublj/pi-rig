@@ -1,8 +1,8 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useI18n } from '@/lib/i18n'
-import { MEDIA_PRESETS } from '@/lib/media-presets'
-import type { AppSettings, MediaEndpoint, MediaPreset } from '@/types/api'
+import { MEDIA_PRESETS, mediaPresetLabel } from '@/lib/media-presets'
+import type { AppSettings, MediaEndpoint, MediaPreset, MediaProtocol } from '@/types/api'
 import type { SettingsUpdate } from './contracts'
 import { DraftSettingField } from './DraftSettingField'
 
@@ -25,6 +25,10 @@ export function MediaSettings({ settings, onUpdate }: MediaSettingsProps) {
   const [error, setError] = useState('')
   const endpoints = settings.mediaEndpoints
   const target = settings.mediaImage
+  const presetLabels = {
+    openai: t('settings.agent.media.template.openai'),
+    gemini: t('settings.agent.media.template.gemini'),
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -67,7 +71,15 @@ export function MediaSettings({ settings, onUpdate }: MediaSettingsProps) {
       id = `${preset.id}-${suffix}`
       suffix += 1
     }
-    void commit({ mediaEndpoints: [...endpoints, { id, label: preset.label, protocol: preset.protocol, baseUrl: preset.baseUrl, models: preset.models }] })
+    void commit({
+      mediaEndpoints: [...endpoints, {
+        id,
+        label: mediaPresetLabel(preset, presetLabels),
+        protocol: preset.protocol,
+        baseUrl: preset.baseUrl,
+        models: preset.models,
+      }],
+    })
   }
 
   const saveKey = async (id: string) => {
@@ -138,6 +150,26 @@ export function MediaSettings({ settings, onUpdate }: MediaSettingsProps) {
             <button type="button" className="button button--compact" aria-label={t('settings.agent.media.remove', { name: endpoint.label })} onClick={() => remove(endpoint)}><Trash2 size={13} /> {t('common.remove')}</button>
           </div>
           <DraftSettingField
+            id={`media-name-${endpoint.id}`}
+            label={t('settings.agent.media.name')}
+            description={t('settings.agent.media.nameHint')}
+            committedValue={endpoint.label}
+            validate={(value) => (value.trim() ? '' : t('settings.agent.media.nameRequired'))}
+            normalize={(value) => value.trim()}
+            onCommit={(label) => replace(endpoint.id, { label })}
+          />
+          <label className="settings-row">
+            <span><strong>{t('settings.agent.media.protocolLabel')}</strong><small>{t('settings.agent.media.protocolHint')}</small></span>
+            <select
+              aria-label={t('settings.agent.media.protocolFor', { name: endpoint.label })}
+              value={endpoint.protocol}
+              onChange={(event) => replace(endpoint.id, { protocol: event.target.value as MediaProtocol })}
+            >
+              <option value="openai-images">{t('settings.agent.media.protocol.openai')}</option>
+              <option value="gemini">{t('settings.agent.media.protocol.gemini')}</option>
+            </select>
+          </label>
+          <DraftSettingField
             id={`media-base-${endpoint.id}`}
             label={t('settings.agent.media.baseUrl')}
             description={t('settings.agent.media.baseUrlHint')}
@@ -175,7 +207,7 @@ export function MediaSettings({ settings, onUpdate }: MediaSettingsProps) {
       <div className="media-presets">
         <small>{t('settings.agent.media.addPreset')}</small>
         {MEDIA_PRESETS.map((preset) => (
-          <button key={preset.id} type="button" className="button button--compact" onClick={() => add(preset)}><Plus size={12} /> {preset.label}</button>
+          <button key={preset.id} type="button" className="button button--compact" onClick={() => add(preset)}><Plus size={12} /> {mediaPresetLabel(preset, presetLabels)}</button>
         ))}
       </div>
       <p className="settings-group__description">{t('settings.agent.media.note')}</p>

@@ -17,7 +17,7 @@ export const MEDIA_PRESETS: readonly MediaPreset[] = [
     label: '日日新 SenseNova',
     protocol: 'openai-images',
     baseUrl: 'https://token.sensenova.cn/v1',
-    models: ['sensenova-u1.5-lite', 'sensenova-u1-fast', 'sensenova-u1-pro'],
+    models: ['sensenova-u1.6-lite', 'sensenova-u1.5-lite', 'sensenova-u1-fast', 'sensenova-u1-pro'],
     docsUrl: 'https://platform.sensenova.cn/docs',
   },
   {
@@ -44,14 +44,29 @@ export const MEDIA_PRESETS: readonly MediaPreset[] = [
     models: ['gemini-2.5-flash-image', 'gemini-2.5-flash-image-preview'],
     docsUrl: 'https://ai.google.dev/gemini-api/docs/image-generation',
   },
+  // Protocol templates: start empty so the user fills in whatever endpoint they
+  // run. A brand preset is only a shortcut; nothing here assumes a vendor.
   {
-    id: 'custom',
-    label: '自定义（OpenAI 兼容）',
+    id: 'custom-openai',
+    label: '',
     protocol: 'openai-images',
     baseUrl: '',
     models: [],
   },
+  {
+    id: 'custom-gemini',
+    label: '',
+    protocol: 'gemini',
+    baseUrl: '',
+    models: [],
+  },
 ]
+
+/** Human name for a preset: brand presets carry one, protocol templates get a localized label. */
+export function mediaPresetLabel(preset: MediaPreset, labels: { openai: string; gemini: string }): string {
+  if (preset.label) return preset.label
+  return preset.protocol === 'gemini' ? labels.gemini : labels.openai
+}
 
 /** Aspect ratios each protocol accepts; the tool clamps to the nearest one. */
 export const MEDIA_SIZES = ['1024x1024', '1536x1024', '1024x1536', '2048x2048'] as const

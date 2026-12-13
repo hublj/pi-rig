@@ -41,7 +41,24 @@ describe('MediaSettings', () => {
     const addSensenova = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('日日新')) as HTMLButtonElement
     await act(async () => { addSensenova.click() })
     expect(onUpdate).toHaveBeenCalledWith({
-      mediaEndpoints: [{ id: 'sensenova', label: '日日新 SenseNova', protocol: 'openai-images', baseUrl: 'https://token.sensenova.cn/v1', models: ['sensenova-u1.5-lite', 'sensenova-u1-fast', 'sensenova-u1-pro'] }],
+      mediaEndpoints: [{ id: 'sensenova', label: '日日新 SenseNova', protocol: 'openai-images', baseUrl: 'https://token.sensenova.cn/v1', models: ['sensenova-u1.6-lite', 'sensenova-u1.5-lite', 'sensenova-u1-fast', 'sensenova-u1-pro'] }],
+    })
+  })
+
+  it('adds a blank endpoint from a protocol template so nothing is tied to a vendor', async () => {
+    Object.defineProperty(window, 'pirig', { configurable: true, value: { media: { keys: async () => ({}), setKey: vi.fn() } } })
+    const onUpdate = vi.fn(async () => true)
+
+    await act(async () => {
+      root.render(<MediaSettings settings={{ ...DEFAULT_SETTINGS }} onUpdate={onUpdate} />)
+    })
+    await act(async () => { await Promise.resolve() })
+
+    const template = [...container.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Custom · OpenAI-compatible') as HTMLButtonElement
+    expect(template).toBeTruthy()
+    await act(async () => { template.click() })
+    expect(onUpdate).toHaveBeenCalledWith({
+      mediaEndpoints: [{ id: 'custom-openai', label: 'Custom · OpenAI-compatible', protocol: 'openai-images', baseUrl: '', models: [] }],
     })
   })
 
