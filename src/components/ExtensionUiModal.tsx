@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Check, Pencil, Sparkles } from 'lucide-react'
 import type { ExtensionUiQuestion, ExtensionUiRequest } from '@/lib/extension-ui'
 import { useI18n } from '@/lib/i18n'
-import { shortcutLabel } from '@/lib/platform-shortcuts'
 import { Modal } from './ui'
 
 // Matched against harness-supplied option strings, so the literal must stay
@@ -26,6 +26,10 @@ function remainingUntil(deadline: number | undefined): number | undefined {
   return deadline === undefined ? undefined : Math.max(0, deadline - Date.now())
 }
 
+function optionLetter(index: number): string {
+  return index < 26 ? String.fromCharCode(65 + index) : String(index + 1)
+}
+
 function questionnaireAnswer(
   question: ExtensionUiQuestion,
   selectedIndex: number,
@@ -47,7 +51,7 @@ function questionnaireAnswer(
   }
 }
 
-export function ExtensionUiModal({ request, deadline, onRespond, platform = 'darwin' }: ExtensionUiModalProps) {
+export function ExtensionUiModal({ request, deadline, onRespond }: ExtensionUiModalProps) {
   const { t } = useI18n()
   const prefill = request.method === 'editor' ? request.prefill : undefined
   const questionnaireDeadline = request.method === 'questionnaire' ? deadline : undefined
@@ -137,11 +141,13 @@ export function ExtensionUiModal({ request, deadline, onRespond, platform = 'dar
       return
     }
     setAnsweredByQuestion((current) => ({ ...current, [activeQuestion.id]: true }))
-    setQuestionIndex((current) => Math.min(current + 1, questionnaire?.questions.length ?? current + 1))
+    if ((questionnaire?.questions.length ?? 1) > 1) {
+      setQuestionIndex((current) => Math.min(current + 1, questionnaire?.questions.length ?? current + 1))
+    }
   }
 
   const submitQuestionnaire = () => {
-    if (!questionnaire || !allAnswered) return
+    if (!questionnaire) return
     const values: Record<string, string> = {}
     for (const question of questionnaire.questions) {
       const answer = questionnaireAnswer(question, selectedByQuestion[question.id] ?? 0, contexts)
@@ -184,6 +190,16 @@ export function ExtensionUiModal({ request, deadline, onRespond, platform = 'dar
     }
     if (event.key === 'Enter') {
       event.preventDefault()
+      if (questionnaire.questions.length === 1) {
+        const answer = questionnaireAnswer(activeQuestion, activeSelected, contexts)
+        if (!answer) {
+          commitQuestion()
+          return
+        }
+        setAnsweredByQuestion((current) => ({ ...current, [activeQuestion.id]: true }))
+        submitQuestionnaire()
+        return
+      }
       commitQuestion()
       return
     }
@@ -202,8 +218,10 @@ export function ExtensionUiModal({ request, deadline, onRespond, platform = 'dar
     // native key handling and typing context happens in the context field.
   }
 
+  const isCustomAnswer = activeQuestion?.options[activeSelected] === OTHER_OPTION
+
   return (
-    <Modal title={request.method === 'questionnaire' ? t('extensionUi.answerTitle', { count: request.total }) : request.title} onClose={cancel} footer={(
+    <Modal className="extension-ui-modal" title={request.method === 'questionnaire' ? t('extensionUi.answerTitle', { count: request.total }) : request.title} onClose={cancel} footer={(
       <>
         <button type="button" className="button" onClick={cancel}>{t('common.cancel')}</button>
         {request.method === 'confirm' ? <button type="button" className="button button--primary" onClick={() => onRespond({ confirmed: true })}>{t('common.confirm')}</button> : null}
@@ -216,62 +234,101 @@ export function ExtensionUiModal({ request, deadline, onRespond, platform = 'dar
           {!request.complete ? <p className="modal-intro">{t('extensionUi.preparing')}</p> : null}
           {request.complete ? (
             <>
-              {remainingMs !== undefined ? (
-                <div className="extension-questionnaire__timer" role="timer" aria-live="polite">
-                  <span>{t('extensionUi.timeRemaining')}</span>
-                  <strong aria-label={t('extensionUi.secondsRemaining', { count: Math.max(0, Math.ceil(remainingMs / 1_000)) })}>
-                    {Math.max(0, Math.ceil(remainingMs / 1_000))}s
-                  </strong>
+              <div className="extension-questionnaire__meta">
+                <span className="extension-questionnaire__eyebrow"><Sparkles size={13} aria-hidden="true"/>{t('extensionUi.eyebrow')}</span>
+                {remainingMs !== undefined ? (
+                  <div className="extension-questionnaire__timer" role="timer" aria-live="polite">
+                    <span>{t('extensionUi.timeRemaining')}</span>
+                    <strong aria-label={t('extensionUi.secondsRemaining', { count: Math.max(0, Math.ceil(remainingMs / 1_000)) })}>
+                      {Math.max(0, Math.ceil(remainingMs / 1_000))}s
+                    </strong>
+                  </div>
+                ) : null}
+              </div>
+              {request.questions.length > 1 ? (
+                <div className="extension-questionnaire__progress" aria-label={t('extensionUi.questionProgress')}>
+                  {request.questions.map((question, index) => (
+                    <button
+                      type="button"
+                      key={question.id}
+                      aria-label={t('extensionUi.questionOf', { current: index + 1, total: request.questions.length })}
+                      aria-current={questionIndex === index ? 'step' : undefined}
+                      className={`${questionIndex === index ? 'is-active' : ''}${answeredByQuestion[question.id] ? ' is-answered' : ''}`}
+                      onClick={() => navigateQuestion(index)}
+                    >
+                      <span className="sr-only">{index + 1}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    aria-label={t('extensionUi.submit')}
+                    aria-current={questionIndex === request.questions.length ? 'step' : undefined}
+                    className={questionIndex === request.questions.length ? 'is-active' : ''}
+                    onClick={() => navigateQuestion(request.questions.length)}
+                  >
+                    <span className="sr-only">{t('extensionUi.submit')}</span>
+                  </button>
                 </div>
               ) : null}
-              <div className="extension-questionnaire__progress" aria-label={t('extensionUi.questionProgress')}>
-                {request.questions.map((question, index) => (
-                  <button type="button" key={question.id} aria-current={questionIndex === index ? 'step' : undefined} className={questionIndex === index ? 'is-active' : ''} onClick={() => navigateQuestion(index)}>
-                    {answeredByQuestion[question.id] ? '✓' : '○'} {index + 1}
-                  </button>
-                ))}
-                <button type="button" aria-current={questionIndex === request.questions.length ? 'step' : undefined} className={questionIndex === request.questions.length ? 'is-active' : ''} onClick={() => navigateQuestion(request.questions.length)}>✓ {t('extensionUi.submit')}</button>
-              </div>
               {activeQuestion ? (
                 <div className="extension-questionnaire__question">
-                  <p className="modal-intro">{t('extensionUi.questionOf', { current: questionIndex + 1, total: request.questions.length })}</p>
+                  {request.questions.length > 1 ? <span className="extension-questionnaire__count">{t('extensionUi.questionOf', { current: questionIndex + 1, total: request.questions.length })}</span> : null}
                   <h3>{activeQuestion.title}</h3>
+                  <p className="extension-questionnaire__lede">{t('extensionUi.pickOne')}</p>
                   <div className="extension-question__options" role="listbox" aria-label={activeQuestion.title}>
                     {activeQuestion.options.map((option, index) => {
-                      const isSelected = activeSelected === index
+                      const isAnswered = Boolean(answeredByQuestion[activeQuestion.id])
+                      const isSelected = isAnswered && activeSelected === index
+                      const isCurrent = !isAnswered && activeSelected === index
+                      const label = option === OTHER_OPTION ? t('extensionUi.otherOption') : option
                       return <button
                         type="button"
                         role="option"
                         aria-selected={isSelected}
-                        className={isSelected ? 'is-selected' : ''}
+                        aria-label={label}
+                        className={`extension-question__option${isSelected ? ' is-selected' : ''}${isCurrent ? ' is-current' : ''}${option === OTHER_OPTION ? ' is-other' : ''}`}
                         key={`${option}-${index}`}
                         onClick={() => commitQuestion(index)}
                       >
-                        <span className="extension-question__option-index">{index + 1}</span>
-                        <span>{option === OTHER_OPTION ? t('extensionUi.otherOption') : option}</span>
+                        <span className="extension-question__option-index" aria-hidden="true">
+                          {option === OTHER_OPTION ? <Pencil size={12}/> : optionLetter(index)}
+                        </span>
+                        <span className="extension-question__option-label">{label}</span>
+                        {isSelected ? <Check className="extension-question__option-check" size={15} aria-hidden="true"/> : null}
                       </button>
                     })}
                   </div>
-                  <label className="field extension-questionnaire__context">
-                    <span>{t('extensionUi.typeToAddContext')}</span>
+                  <label className={`extension-questionnaire__context${isCustomAnswer ? ' is-answer' : ''}`}>
+                    <span>{isCustomAnswer ? t('extensionUi.response') : t('extensionUi.typeToAddContext')}</span>
                     <input
                       ref={(element) => { contextInputRefs.current[activeQuestion.id] = element }}
                       value={contexts[activeQuestion.id] ?? ''}
-                      placeholder={t('extensionUi.typeToAddContext')}
+                      placeholder={isCustomAnswer ? t('extensionUi.answerPlaceholder') : t('extensionUi.contextPlaceholder')}
                       aria-label={t('extensionUi.additionalContext')}
                       onChange={(event) => {
-                        setContexts((values) => ({ ...values, [activeQuestion.id]: event.target.value }))
-                        setAnsweredByQuestion((values) => ({ ...values, [activeQuestion.id]: false }))
+                        const next = event.target.value
+                        setContexts((values) => ({ ...values, [activeQuestion.id]: next }))
+                        if (isCustomAnswer) {
+                          setAnsweredByQuestion((values) => ({ ...values, [activeQuestion.id]: Boolean(next.trim()) }))
+                        }
                       }}
                     />
                   </label>
-                  <p className="extension-questionnaire__hint">{t('extensionUi.hint', { previous: shortcutLabel(platform, ['Primary', 'ArrowLeft']), next: shortcutLabel(platform, ['Primary', 'ArrowRight']) })}</p>
+                  <p className="extension-questionnaire__hint">{request.questions.length === 1 ? t('extensionUi.hintSingle') : t('extensionUi.hint')}</p>
                 </div>
               ) : (
-                <div className="extension-questionnaire__submit" role="listbox" aria-label={t('extensionUi.submitAnswers')}>
-                  {request.questions.map((question) => {
+                <div className="extension-questionnaire__review">
+                  <p className="modal-intro">{t('extensionUi.review')}</p>
+                  {request.questions.map((question, index) => {
                     const answer = questionnaireAnswer(question, selectedByQuestion[question.id] ?? 0, contexts)
-                    return <p key={question.id}><strong>{question.index + 1}.</strong> {answer?.answer ?? t('extensionUi.notAnswered')}</p>
+                    return <button type="button" className="extension-questionnaire__review-row" key={question.id} onClick={() => navigateQuestion(index)}>
+                      <span className="extension-questionnaire__review-index">{question.index + 1}</span>
+                      <span className="extension-questionnaire__review-copy">
+                        <strong>{question.title}</strong>
+                        <small>{answer?.answer ?? t('extensionUi.notAnswered')}</small>
+                      </span>
+                      <Pencil className="extension-questionnaire__review-edit" size={13} aria-hidden="true"/>
+                    </button>
                   })}
                 </div>
               )}
@@ -283,20 +340,25 @@ export function ExtensionUiModal({ request, deadline, onRespond, platform = 'dar
         <div className="extension-question">
           <p className="modal-intro">{t('extensionUi.chooseOption')}</p>
           <div className="extension-question__options" role="listbox" aria-label={request.title}>
-            {request.options.map((option, index) => (
-              <button
+            {request.options.map((option, index) => {
+              const label = option === OTHER_OPTION ? t('extensionUi.otherOption') : option
+              return <button
                 type="button"
                 role="option"
                 aria-selected={selected === index}
-                className={selected === index ? 'is-selected' : ''}
+                aria-label={label}
+                className={`extension-question__option${selected === index ? ' is-selected' : ''}${option === OTHER_OPTION ? ' is-other' : ''}`}
                 key={`${option}-${index}`}
                 onClick={() => { setSelected(index); onRespond({ value: option }) }}
                 onFocus={() => setSelected(index)}
               >
-                <span className="extension-question__option-index">{index + 1}</span>
-                <span>{option === OTHER_OPTION ? t('extensionUi.otherOption') : option}</span>
+                <span className="extension-question__option-index" aria-hidden="true">
+                  {option === OTHER_OPTION ? <Pencil size={12}/> : optionLetter(index)}
+                </span>
+                <span className="extension-question__option-label">{label}</span>
+                {selected === index ? <Check className="extension-question__option-check" size={15} aria-hidden="true"/> : null}
               </button>
-            ))}
+            })}
           </div>
         </div>
       ) : null}

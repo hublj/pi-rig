@@ -12,26 +12,57 @@
 .field > span { color: var(--text); font-size: 11px; font-weight: 540; }
 .field input, .field textarea, .field select { width: 100%; min-width: 0; }
 .field textarea { height: auto; padding: 8px; resize: vertical; }
-.extension-question__options { display: grid; gap: 7px; max-height: min(46vh, 360px); margin-top: 13px; overflow-y: auto; }
-.extension-question__options button { min-height: 43px; display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); background: var(--surface-subtle); text-align: left; }
-.extension-question__options button:hover, .extension-question__options button:focus-visible, .extension-question__options button.is-selected { color: var(--text); border-color: var(--warning); background: var(--warning-soft); }
-.extension-question__option-index { width: 22px; height: 22px; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text-tertiary); background: var(--surface-raised); font-size: 10px; }
-.extension-question__options button.is-selected .extension-question__option-index { color: var(--surface-raised); border-color: var(--warning); background: var(--warning); }
+.extension-ui-modal { width: min(100%, 540px); border-radius: 16px; }
+.extension-ui-modal .modal__header { height: 52px; padding: 0 16px 0 20px; }
+.extension-ui-modal .modal__header h2 { font-size: 13.5px; font-weight: 560; letter-spacing: -.01em; }
+.extension-ui-modal .modal__body { padding: 18px 20px 20px; }
+.extension-ui-modal .modal__footer { padding: 12px 20px; background: transparent; }
+.extension-questionnaire { display: flex; flex-direction: column; }
+.extension-questionnaire__meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.extension-questionnaire__eyebrow { display: inline-flex; align-items: center; gap: 7px; color: var(--text-tertiary); font-size: 10.5px; font-weight: 500; letter-spacing: .03em; }
+.extension-questionnaire__eyebrow svg { color: var(--warning); }
+.extension-questionnaire__timer { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-tertiary); background: var(--surface-subtle); font-size: 10px; white-space: nowrap; }
+.extension-questionnaire__timer strong { color: var(--warning); font-variant-numeric: tabular-nums; font-weight: 600; }
+.extension-questionnaire__progress { display: flex; align-items: center; gap: 5px; margin: 0 0 18px; }
+.extension-questionnaire__progress button { position: relative; width: 34px; height: 18px; padding: 0; border: 0; border-radius: 6px; background: transparent; }
+.extension-questionnaire__progress button::before { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 999px; background: var(--surface-selected); transition: background 140ms ease; }
+.extension-questionnaire__progress button.is-answered::before { background: color-mix(in srgb, var(--warning) 32%, var(--surface-selected)); }
+.extension-questionnaire__progress button.is-active::before { background: var(--warning); }
+.extension-questionnaire__progress button:hover::before, .extension-questionnaire__progress button:focus-visible::before { background: color-mix(in srgb, var(--warning) 70%, var(--surface-selected)); }
+.extension-questionnaire__progress button:last-child { width: 22px; }
+.extension-questionnaire__count { display: block; margin-bottom: 6px; color: var(--text-tertiary); font-size: 10px; }
+.extension-questionnaire__question h3 { margin: 0; color: var(--text); font-size: 16px; font-weight: 600; line-height: 1.45; letter-spacing: -.015em; }
+.extension-questionnaire__lede { margin: 6px 0 0; color: var(--text-tertiary); font-size: 11.5px; line-height: 1.5; }
+.extension-question__options { display: grid; gap: 8px; max-height: min(42vh, 340px); margin-top: 16px; overflow-y: auto; padding-right: 2px; }
+.extension-question__options button { min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 10px 13px; border: 1px solid var(--border); border-radius: 10px; color: var(--text-secondary); background: var(--surface-subtle); text-align: left; transition: border-color 120ms ease, background 120ms ease, transform 120ms ease; }
+.extension-question__options button:hover, .extension-question__options button:focus-visible { color: var(--text); border-color: var(--border-strong); background: var(--surface-hover); transform: translateY(-1px); }
+.extension-question__options button.is-selected { color: var(--text); border-color: color-mix(in srgb, var(--warning) 55%, var(--border)); background: var(--surface-raised); box-shadow: inset 2px 0 0 var(--warning), 0 0 0 1px color-mix(in srgb, var(--warning) 20%, transparent); }
+.extension-question__options button.is-current { color: var(--text); border-color: var(--border-strong); background: var(--surface-hover); }
+.extension-question__option-index { width: 26px; height: 26px; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid var(--border-strong); border-radius: 50%; color: var(--text-tertiary); background: var(--surface-raised); font-size: 10.5px; font-weight: 600; }
+.extension-question__options button.is-selected .extension-question__option-index { color: #1d1608; border-color: var(--warning); background: var(--warning); }
+.extension-question__option-label { min-width: 0; flex: 1; font-size: 12.5px; line-height: 1.45; }
+.extension-question__option-check { flex: 0 0 auto; color: var(--warning); }
+.extension-question__options button.is-other { border-style: dashed; }
+.extension-question__options button.is-other.is-selected { border-style: solid; }
+.extension-questionnaire__context { display: flex; flex-direction: column; gap: 5px; margin-top: 14px; }
+.extension-questionnaire__context > span { color: var(--text-tertiary); font-size: 10px; font-weight: 500; }
+.extension-questionnaire__context input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; color: var(--text); background: var(--surface-subtle); font-size: 11.5px; outline: none; transition: border-color 120ms ease, background 120ms ease; }
+.extension-questionnaire__context input::placeholder { color: var(--text-tertiary); }
+.extension-questionnaire__context input:focus { border-color: var(--border-strong); background: var(--surface-raised); }
+.extension-questionnaire__context.is-answer > span { color: var(--warning); }
+.extension-questionnaire__context.is-answer input { border-color: color-mix(in srgb, var(--warning) 50%, var(--border)); background: color-mix(in srgb, var(--warning) 7%, var(--surface-raised)); }
 .extension-question__message { margin: 0; white-space: pre-wrap; }
 .extension-question__field { margin-top: 0; }
-.extension-questionnaire__timer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px; color: var(--text-tertiary); background: var(--surface-subtle); font-size: 10px; }
-.extension-questionnaire__timer strong { color: var(--warning); font-variant-numeric: tabular-nums; font-weight: 600; }
-.extension-questionnaire__progress { display: flex; gap: 5px; margin-bottom: 14px; }
-.extension-questionnaire__progress button { min-height: 27px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-tertiary); background: var(--surface-subtle); font-size: 10px; }
-.extension-questionnaire__progress button:hover, .extension-questionnaire__progress button:focus-visible, .extension-questionnaire__progress button.is-active { color: var(--text); border-color: var(--warning); background: var(--warning-soft); }
-.extension-questionnaire__question h3 { margin: 5px 0 0; color: var(--text); font-size: 13px; font-weight: 560; line-height: 1.45; }
-.extension-questionnaire__context { margin-top: 14px; }
-.extension-questionnaire__hint { margin: 12px 0 0; color: var(--text-tertiary); font-size: 10px; }
-.extension-questionnaire__submit { display: grid; gap: 8px; }
-.extension-questionnaire__submit > button { min-height: 43px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); background: var(--surface-subtle); text-align: left; }
-.extension-questionnaire__submit > button:not(:disabled):hover, .extension-questionnaire__submit > button:not(:disabled):focus-visible { color: var(--text); border-color: var(--success); background: var(--success-soft); }
-.extension-questionnaire__submit > button:disabled { cursor: not-allowed; opacity: .55; }
-.extension-questionnaire__submit p { margin: 0; color: var(--text-secondary); font-size: 11px; }
+.extension-questionnaire__hint { margin: 13px 0 0; color: var(--text-tertiary); font-size: 9.5px; line-height: 1.5; opacity: .78; }
+.extension-questionnaire__review { display: grid; gap: 8px; }
+.extension-questionnaire__review > p { margin: 0 0 4px; }
+.extension-questionnaire__review-row { width: 100%; display: grid; grid-template-columns: 24px minmax(0, 1fr) 18px; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text-secondary); background: var(--surface-subtle); text-align: left; }
+.extension-questionnaire__review-row:hover, .extension-questionnaire__review-row:focus-visible { border-color: var(--border-strong); background: var(--surface-hover); }
+.extension-questionnaire__review-index { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, var(--surface-raised)); font-size: 10px; font-weight: 600; }
+.extension-questionnaire__review-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.extension-questionnaire__review-copy strong { overflow: hidden; color: var(--text); font-size: 11.5px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.extension-questionnaire__review-copy small { overflow: hidden; color: var(--text-tertiary); font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
+.extension-questionnaire__review-edit { color: var(--text-tertiary); }
 .command-palette { width: min(100%, 580px); align-self: flex-start; margin-top: min(14vh, 110px); overflow: hidden; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface-raised); box-shadow: var(--shadow-popover); animation: palette-in 150ms ease-out; }
 .command-search { height: 48px; display: flex; align-items: center; gap: 9px; padding: 0 12px; border-bottom: 1px solid var(--border); color: var(--text-tertiary); }
 .command-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; font-size: 13px; }

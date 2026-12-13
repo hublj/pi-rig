@@ -120,8 +120,30 @@ describe('extension questionnaire keyboard handling', () => {
     expect(contextInput.value).toBe('')
     // Digit shortcuts still select options from a focused button.
     pressKey(optionButton, { key: '2' })
-    const selected = questionnaireElement().querySelector<HTMLButtonElement>('.extension-question__options button.is-selected')!
-    expect(selected.textContent).toContain('Vue')
+    const current = questionnaireElement().querySelector<HTMLButtonElement>('.extension-question__options button.is-current')!
+    expect(current.textContent).toContain('Vue')
+  })
+})
+
+describe('extension questionnaire single question', () => {
+  it('submits in place without showing a summary step', async () => {
+    const onRespond = vi.fn()
+    const single: ExtensionUiRequest = {
+      method: 'questionnaire',
+      id: 'single-1',
+      title: 'One question',
+      total: 1,
+      complete: true,
+      questions: [{ id: 'q1', title: '2 + 2 = ?', options: ['4', '5'], index: 0 }],
+    }
+    await act(async () => { root.render(<ExtensionUiModal request={single} onRespond={onRespond} />) })
+    expect(document.querySelector('.extension-questionnaire__progress')).toBeNull()
+    await clickButton(questionnaireElement().querySelector<HTMLButtonElement>('.extension-question__options button')!)
+    expect(currentQuestionTitle()).toBe('2 + 2 = ?')
+    const submit = [...document.querySelectorAll<HTMLButtonElement>('.modal__footer button')].find((button) => button.textContent === 'Submit answers')!
+    expect(submit.disabled).toBe(false)
+    await clickButton(submit)
+    expect(onRespond).toHaveBeenCalledWith({ values: { q1: JSON.stringify({ answer: '4', answerSource: 'option' }) } })
   })
 })
 
