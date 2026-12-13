@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ChevronDown, ChevronRight, Download, Globe2, Hammer, Terminal } from 'lucide-react'
 import { useI18n, type MessageKey } from '@/lib/i18n'
+import { backgroundTaskRows } from '@/lib/background-tasks'
 import type { BackgroundTask, BackgroundTaskKind, BackgroundTaskStatus } from '@/types/api'
 
 type Tone = 'running' | 'failed' | 'completed' | 'stopped'
@@ -82,7 +83,7 @@ export function BackgroundTasksButton({ tasks, onStop, onStopAll }: BackgroundTa
     return () => window.clearInterval(timer)
   }, [open, tasks])
 
-  const rows = useMemo(() => [...tasks].sort((a, b) => b.startedAt - a.startedAt), [tasks])
+  const rows = useMemo(() => backgroundTaskRows(tasks), [tasks])
   if (rows.length === 0) return null
 
   const tone = aggregateTone(rows)

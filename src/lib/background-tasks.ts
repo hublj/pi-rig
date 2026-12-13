@@ -202,9 +202,19 @@ export function markBackgroundTaskStopping(tasks: BackgroundTask[], id: string):
   return tasks.map((task) => (task.id === id && task.status === 'running' ? { ...task, status: 'stopping', updatedAt: at } : task))
 }
 
-/** All rows, newest first, for the popover. */
+/** All rows for the popover: live work first, then failures, then finished work. */
 export function backgroundTaskRows(tasks: BackgroundTask[]): BackgroundTask[] {
-  return [...tasks].sort((a, b) => b.startedAt - a.startedAt)
+  const rank = (task: BackgroundTask): number => {
+    if (task.status === 'running' || task.status === 'stopping') return 0
+    if (task.status === 'failed') return 1
+    if (task.status === 'completed') return 2
+    return 3
+  }
+  return [...tasks].sort((a, b) => {
+    const byRank = rank(a) - rank(b)
+    if (byRank !== 0) return byRank
+    return (b.endedAt ?? b.startedAt) - (a.endedAt ?? a.startedAt)
+  })
 }
 
 /** The button counts live work; finished rows stay visible for context. */
