@@ -1,0 +1,24 @@
+/** A tool execution the shell can show as a background task. */
+export type BackgroundTaskStatus = 'running' | 'stopping' | 'completed' | 'failed' | 'stopped'
+export type BackgroundTaskKind = 'download' | 'build' | 'browser' | 'shell' | 'other'
+
+export interface BackgroundTask {
+  /** Stable across the tool's start/update/end events. */
+  id: string
+  runtimeId: string
+  toolName: string
+  kind: BackgroundTaskKind
+  title: string
+  /** The command, URL, or tool label shown in the detail body. */
+  command: string
+  status: BackgroundTaskStatus
+  startedAt: number
+  endedAt?: number
+  updatedAt: number
+  /** Last streamed output, capped by the event reducer. */
+  output: string
+  /** Best-effort percentage parsed from download/build output. */
+  progress?: number
+  /** One-line progress summary, also derived from output. */
+  progressLabel?: string
+}

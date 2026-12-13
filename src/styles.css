@@ -1,5 +1,6 @@
 @import './styles/base.css';
 @import './styles/workbench.css';
+@import './styles/background-tasks.css';
 @import './styles/sidebar.css';
 @import './styles/child-history.css';
 @import './styles/transcript.css';

@@ -1,6 +1,7 @@
 import { useTerminalSessions } from '@/hooks/useTerminalSessions'
 import { useProjectScriptRuns } from '@/hooks/useProjectScriptRuns'
 import { useAutomations } from '@/hooks/useAutomations'
+import { useBackgroundTasks } from '@/hooks/useBackgroundTasks'
 import { TerminalDrawerStack } from '@/components/TerminalDrawerStack'
 import { composerDraftScope } from '@/lib/composer-draft'
 import { compactPromptFor } from '@/lib/prompt-commands'
@@ -95,6 +96,7 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
   const reportError = useCallback((error: unknown) => {
     setToast(errorMessage(error))
   }, [])
+  const backgroundTasks = useBackgroundTasks(bridge, reportError)
   // The shell handlers answer with false instead of rejecting, so the refusal
   // reaches the user as a toast rather than disappearing into a dropped result.
   const openExternal = useCallback((url: string) => {
@@ -494,7 +496,7 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
     {sidebarVisible && initialized ? <Sidebar projects={projects} sessions={sessions} clearedAttention={clearedAttention} activeProjectId={activeProject?.id} activeSessionId={workspace.activeSessionId} activeView={view} activeHarness={activeHarness} harnesses={meta?.harnesses ?? null} updateState={appUpdates.state} onUpdateAction={appUpdates.act} onSelectHarness={selectHarness} projectSortMode={settingsState.settings.projectSortMode} {...sidebarActions} overlay={layout.compactLayout} platform={platform} /> : null}
     {sidebarVisible && initialized ? <button type="button" className="panel-scrim panel-scrim--sidebar" aria-label={t('app.scrim.closeSidebar')} onClick={toggleSidebar} /> : null}
     <div className="workbench" inert={layout.compactLayout && sidebarVisible ? true : undefined}>
-      <TitleToolbar project={view === 'session' ? activeProject : undefined} gitBranch={git.branch} view={view} productName={HARNESS_PRODUCT_NAMES[activeHarness]} sidebarOpen={sidebarVisible} inspectorOpen={inspectorVisible} terminalOpen={terminalOpen} activeProjectScriptKind={activeProjectScriptKind(activeProjectScriptRun, activeProject?.id)} onRunProjectScript={startProjectScript} onStopProjectScript={stopProjectScript} onSaveProjectScripts={saveProjectScripts} onToggleSidebar={toggleSidebar} onToggleInspector={toggleInspector} onToggleTerminal={toggleTerminal} onOpenBrowser={openBrowser} platform={platform} />
+      <TitleToolbar project={view === 'session' ? activeProject : undefined} gitBranch={git.branch} view={view} productName={HARNESS_PRODUCT_NAMES[activeHarness]} sidebarOpen={sidebarVisible} inspectorOpen={inspectorVisible} terminalOpen={terminalOpen} backgroundTasks={backgroundTasks.tasks} onStopBackgroundTask={backgroundTasks.stop} onStopAllBackgroundTasks={backgroundTasks.stopAll} activeProjectScriptKind={activeProjectScriptKind(activeProjectScriptRun, activeProject?.id)} onRunProjectScript={startProjectScript} onStopProjectScript={stopProjectScript} onSaveProjectScripts={saveProjectScripts} onToggleSidebar={toggleSidebar} onToggleInspector={toggleInspector} onToggleTerminal={toggleTerminal} onOpenBrowser={openBrowser} platform={platform} />
       <div className="workbench__content"><SessionWorkspace layout={layout} childPane={childHistory.pane} hidden={view !== 'session'}>
         <div ref={layout.sessionWorkspaceRef} className="conversation-column">
           {view === 'session' ? <main className="conversation-pane">

@@ -1,0 +1,102 @@
+import type { BackgroundTask, PrimeEventEnvelope } from '../../src/types/api'
+import { activeBackgroundTaskCount, markBackgroundTaskStopping, reduceBackgroundTasks } from '../../src/lib/background-tasks'
+import { describe, expect, it } from 'vitest'
+
+const runtimeId = 'runtime-1'
+const at = 1_700_000_000_000
+
+function envelope(event: Record<string, unknown>): PrimeEventEnvelope {
+  return { runtimeId, event } as PrimeEventEnvelope
+}
+
+function start(toolName = 'bash', args: unknown = { command: 'curl -L -o app.exe https://example.com/app.exe' }): PrimeEventEnvelope {
+  return envelope({ type: 'tool_execution_start', toolCallId: 'call-1', toolName, args, timestamp: at })
+}
+
+describe('background task reducer', () => {
+  it('tracks a download from start to completion', () => {
+    let tasks: BackgroundTask[] = []
+    tasks = reduceBackgroundTasks(tasks, start())
+    expect(tasks).toHaveLength(1)
+    expect(tasks[0]).toMatchObject({ status: 'running', kind: 'download' })
+    expect(tasks[0].title).toContain('curl -L')
+
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_update',
+        toolCallId: 'call-1',
+        toolName: 'bash',
+        partialResult: 'app.exe  45%  18.2 MB / 40.0 MB  1.8 MB/s',
+        timestamp: at + 10_000,
+      }),
+    )
+    expect(tasks[0]).toMatchObject({ progress: 45, status: 'running' })
+    expect(activeBackgroundTaskCount(tasks)).toBe(1)
+
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_end',
+        toolCallId: 'call-1',
+        toolName: 'bash',
+        result: 'app.exe  100%  40.0 MB',
+        timestamp: at + 20_000,
+      }),
+    )
+    expect(tasks[0]).toMatchObject({ status: 'completed', progress: 100 })
+    expect(tasks[0].endedAt).toBe(at + 20_000)
+    expect(activeBackgroundTaskCount(tasks)).toBe(0)
+  })
+
+  it('marks a failed tool red and ignores quick inspection tools', () => {
+    let tasks = reduceBackgroundTasks([], start())
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_end',
+        toolCallId: 'call-1',
+        toolName: 'bash',
+        result: 'curl: (7) Failed to connect',
+        isError: true,
+        timestamp: at + 5_000,
+      }),
+    )
+    expect(tasks[0].status).toBe('failed')
+
+    const unchanged = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_start',
+        toolCallId: 'read-1',
+        toolName: 'Read',
+        args: { path: 'README.md' },
+        timestamp: at + 6_000,
+      }),
+    )
+    expect(unchanged).toHaveLength(1)
+  })
+
+  it('keeps a stopping state and closes it when the turn ends', () => {
+    let tasks = reduceBackgroundTasks([], start('browser_navigate', { url: 'https://example.com' }))
+    expect(tasks[0].kind).toBe('browser')
+    tasks = markBackgroundTaskStopping(tasks, tasks[0].id)
+    expect(tasks[0].status).toBe('stopping')
+    tasks = reduceBackgroundTasks(tasks, envelope({ type: 'agent_end', timestamp: at + 1_000 }))
+    expect(tasks[0].status).toBe('stopped')
+  })
+
+  it('matches an end event that omits the call id to the running row', () => {
+    let tasks = reduceBackgroundTasks([], start('bash', { command: 'npm run build' }))
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_end',
+        toolName: 'bash',
+        result: 'build complete',
+        timestamp: at + 30_000,
+      }),
+    )
+    expect(tasks[0]).toMatchObject({ status: 'completed', kind: 'build' })
+  })
+})

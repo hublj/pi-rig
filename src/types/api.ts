@@ -14,6 +14,7 @@ import type { AutomationScheduleRecord, ScheduleTiming, SchedulePreview, Schedul
 import type { ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
 import type { MediaTestResult } from './api/media'
 export type { ChildSession, ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
+export type { BackgroundTask, BackgroundTaskKind, BackgroundTaskStatus } from './api/background-tasks'
 export type { CustomSkinImage } from './api/settings'
 export type {
   CustomModelEntry,

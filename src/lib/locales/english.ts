@@ -203,6 +203,23 @@ export const englishCatalog = {
   'toolbar.openBrowserShortcut': 'Open browser ({shortcut})',
   'toolbar.toggleInspector': 'Toggle inspector',
 
+  // Title-bar background task list.
+  'backgroundTasks.tooltip': 'Show background tasks ({count} running)',
+  'backgroundTasks.button': 'Tasks',
+  'backgroundTasks.title': 'Background tasks',
+  'backgroundTasks.summary': '{count} running · {total} total',
+  'backgroundTasks.stopAll': 'Stop all',
+  'backgroundTasks.stop': 'Stop',
+  'backgroundTasks.stopping': 'Stopping…',
+  'backgroundTasks.command': 'Command',
+  'backgroundTasks.output': 'Output',
+  'backgroundTasks.noOutput': 'No output yet',
+  'backgroundTasks.status.running': 'Running',
+  'backgroundTasks.status.stopping': 'Stopping',
+  'backgroundTasks.status.completed': 'Done',
+  'backgroundTasks.status.failed': 'Failed',
+  'backgroundTasks.status.stopped': 'Stopped',
+
   // Settings page chrome (the section panels use their own settings.* keys).
   'settings.page.backToSession': 'Back to session',
   'settings.page.clearBrowserTitle': 'Clear browser data?',

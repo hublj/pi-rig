@@ -191,6 +191,23 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'toolbar.openBrowserShortcut': 'ブラウザを開く（{shortcut}）',
   'toolbar.toggleInspector': 'インスペクターを切り替え',
 
+  // タイトルバーのバックグラウンドタスク一覧。
+  'backgroundTasks.tooltip': 'バックグラウンドタスクを表示（実行中 {count} 件）',
+  'backgroundTasks.button': 'タスク',
+  'backgroundTasks.title': 'バックグラウンドタスク',
+  'backgroundTasks.summary': '実行中 {count} 件 · 全 {total} 件',
+  'backgroundTasks.stopAll': 'すべて停止',
+  'backgroundTasks.stop': '停止',
+  'backgroundTasks.stopping': '停止中…',
+  'backgroundTasks.command': 'コマンド',
+  'backgroundTasks.output': '出力',
+  'backgroundTasks.noOutput': '出力はまだありません',
+  'backgroundTasks.status.running': '実行中',
+  'backgroundTasks.status.stopping': '停止中',
+  'backgroundTasks.status.completed': '完了',
+  'backgroundTasks.status.failed': '失敗',
+  'backgroundTasks.status.stopped': '停止済み',
+
   'settings.page.backToSession': 'セッションに戻る',
   'settings.page.clearBrowserTitle': 'ブラウザのデータを消去しますか？',
   'settings.page.clearBrowserBody': 'PiRig で開いたウェブサイトからサインアウトし、履歴、キャッシュ、Cookie、保存された権限を削除します。この操作は取り消せません。',
