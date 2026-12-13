@@ -338,7 +338,7 @@ describe('sidebar archive', () => {
       )
     })
 
-    await press(container.querySelector('[aria-label="Archive Session"]')!)
+    await press(container.querySelector('.session-row__archive')!)
     const dialog = document.body.querySelector('[role="dialog"]')
     expect(dialog?.textContent).toContain('归档进行中的聊天')
     expect(dialog?.textContent).toContain('「Session」还在工作中')
