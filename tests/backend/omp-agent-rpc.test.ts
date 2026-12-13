@@ -492,6 +492,53 @@ describe('OMP RPC event normalization', () => {
     expect(manager.list()[0]).toMatchObject({ isStreaming: false, isCompacting: false })
   })
 
+  it('translates queue_update into the renderer session-action snapshot', async () => {
+    const fake = fakeOmpAgent({ promptScript: `
+    send({ type: 'agent_start' })
+    send({ type: 'queue_update', steering: ['change direction'], followUp: ['summarize'], liveSteered: 0 })
+    send({ type: 'queue_update', steering: ['change direction'], followUp: ['summarize'], liveSteered: 1 })
+    send({ type: 'queue_update', steering: [], followUp: [], liveSteered: 0 })
+    send({ type: 'agent_end', isTerminal: true })` })
+    const manager = ompManager(fake.executable)
+    const events: Array<Record<string, unknown>> = []
+    manager.setEventSink(({ event }) => events.push(event))
+    const runtime = await manager.start({ cwd: fake.cwd })
+
+    await manager.command(runtime.runtimeId, { type: 'prompt', message: 'continue' })
+
+    await waitUntil(() => events.filter((event) => event.type === 'session_action_update').length === 3)
+    const actions = (index: number) => (events.filter((event) => event.type === 'session_action_update')[index] as { actions: unknown }).actions
+    const running = { kind: 'turn', phase: 'running' }
+    // Both messages are still queued.
+    expect(actions(0)).toEqual({ queuedCount: 2, steering: ['change direction'], followUps: ['summarize'], active: running })
+    // OMP 19 keeps a live-injected steer in the list; only the follow-up still waits.
+    expect(actions(1)).toEqual({ queuedCount: 1, steering: [], followUps: ['summarize'], active: running })
+    expect(actions(2)).toEqual({ queuedCount: 0, steering: [], followUps: [], active: running })
+    // The raw Pi-family event never reaches the renderer, which has no
+    // reducer branch for it; only the translated snapshot carries the queue.
+    expect(events.some((event) => event.type === 'queue_update')).toBe(false)
+  })
+
+  it('reads the full queue preview out of get_state', () => {
+    expect(OMP_RPC_ADAPTER.readState({
+      isStreaming: true,
+      queuedMessageCount: 2,
+      queuedMessages: { steering: ['delivered live', 'waiting'], followUp: ['next'], liveSteered: 1 },
+    }).sessionActions).toEqual({
+      queuedCount: 2,
+      steering: ['waiting'],
+      followUps: ['next'],
+      active: { kind: 'turn', phase: 'running' },
+    })
+    // An idle reading carries no active turn, so a vanished preview is a queue
+    // cancel rather than a pickup.
+    expect(OMP_RPC_ADAPTER.readState({
+      isStreaming: false,
+      queuedMessageCount: 1,
+      queuedMessages: { steering: ['waiting'], followUp: [], liveSteered: 0 },
+    }).sessionActions).toEqual({ queuedCount: 1, steering: ['waiting'], followUps: [] })
+  })
+
   it('restates OMP compaction end outcomes in Prime vocabulary', () => {
     const state = { runtimeId: 'runtime', harness: 'omp' as const, cwd: '/project', isStreaming: false }
     const end = (fields: Record<string, unknown>) => OMP_RPC_ADAPTER.normalizeEvent({ type: 'auto_compaction_end', action: 'shake', aborted: false, willRetry: false, ...fields }, state)

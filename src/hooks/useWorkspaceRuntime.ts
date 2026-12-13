@@ -507,6 +507,10 @@ export function useWorkspaceRuntime({
   const acceptSteer = useCallback((id: string) => {
     const prompt = pendingQueuedPromptsRef.current.find((candidate) => candidate.id === id && candidate.intent === 'steer')
     if (prompt) {
+      // The command response proves the harness took this steer. Treat it as
+      // observed so a later snapshot without its preview settles the row even
+      // when the queue update announcing the admission was coalesced away.
+      observedSteerIdsRef.current.add(id)
       queueAgentEvent(createSteerAcceptedEvent(prompt))
       return
     }

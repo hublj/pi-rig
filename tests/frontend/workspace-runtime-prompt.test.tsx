@@ -185,6 +185,35 @@ describe('prompt admission versus background transcript reads', () => {
     ])
   })
 
+  it('settles an accepted steer whose admission preview was coalesced away', () => {
+    let flushFrame: FrameRequestCallback | undefined
+    vi.stubGlobal('requestAnimationFrame', vi.fn((callback: FrameRequestCallback) => { flushFrame = callback; return 1 }))
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    act(() => { root.render(createElement(Probe, { bridge: null })) })
+    act(() => {
+      latest.setMessages([{ id: 'assistant-live', role: 'assistant', timestamp: 1, streaming: true, parts: [] }])
+      const id = latest.queuePrompt('coalesced steer', 'steer', [{ type: 'text', text: 'coalesced steer' }], 2)
+      // OMP coalesces the admission update away; only the later delivery
+      // snapshot reaches the renderer, but the command response already
+      // proved the steer was taken.
+      latest.acceptSteer(id)
+      latest.reconcileQueuedPrompts({
+        queuedCount: 0,
+        steering: [],
+        followUps: [],
+        active: { kind: 'turn', phase: 'running' },
+      })
+      flushFrame?.(3)
+    })
+
+    expect(latest.pendingQueuedPrompts).toEqual([])
+    expect(latest.messages).toMatchObject([
+      { id: 'assistant-live', role: 'assistant', streaming: false },
+      { role: 'user', steerState: 'read', timestamp: 2, parts: [{ type: 'text', text: 'coalesced steer' }] },
+      { role: 'system', kind: 'steer-read-marker', parts: [{ type: 'text', text: 'Steer read here' }] },
+    ])
+  })
+
   it('settles a Rust Prime steer from the synthetic pickup and keeps both answers apart', () => {
     let flushFrame: FrameRequestCallback | undefined
     vi.stubGlobal('requestAnimationFrame', vi.fn((callback: FrameRequestCallback) => { flushFrame = callback; return 1 }))

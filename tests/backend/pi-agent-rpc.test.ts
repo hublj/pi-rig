@@ -303,6 +303,33 @@ describe('pi RPC event normalization', () => {
     expect(manager.list()[0]?.isStreaming).toBe(false)
   })
 
+  it('translates queue_update into the renderer session-action snapshot', async () => {
+    const fake = fakePiAgent({ promptScript: `
+    send({ type: 'agent_start' })
+    send({ type: 'queue_update', steering: ['change direction'], followUp: [] })
+    send({ type: 'queue_update', steering: [], followUp: [] })
+    send({ type: 'agent_end' })` })
+    const manager = piManager(fake.executable)
+    const events: Array<Record<string, unknown>> = []
+    manager.setEventSink(({ event }) => events.push(event))
+    const runtime = await manager.start({ cwd: fake.cwd })
+
+    await manager.command(runtime.runtimeId, { type: 'prompt', message: 'continue' })
+
+    await waitUntil(() => events.filter((event) => event.type === 'session_action_update').length === 2)
+    expect(events.filter((event) => event.type === 'session_action_update')).toEqual([
+      {
+        type: 'session_action_update',
+        actions: { queuedCount: 1, steering: ['change direction'], followUps: [], active: { kind: 'turn', phase: 'running' } },
+      },
+      {
+        type: 'session_action_update',
+        actions: { queuedCount: 0, steering: [], followUps: [], active: { kind: 'turn', phase: 'running' } },
+      },
+    ])
+    expect(events.some((event) => event.type === 'queue_update')).toBe(false)
+  })
+
   it('reads {} from get_state for harness fields', () => {
     expect(PI_RPC_ADAPTER.readState({
       serviceTier: 'priority',

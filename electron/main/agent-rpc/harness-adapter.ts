@@ -89,6 +89,54 @@ export interface HarnessRpcAdapter {
 
 const unsafeArgValue = (value: string): boolean => value.startsWith('-') || /[\r\n]/.test(value)
 
+function queuePreviews(value: unknown): string[] | null {
+  return Array.isArray(value) && value.every((entry) => typeof entry === 'string') ? value : null
+}
+
+function liveSteeredCount(value: unknown, steeringLength: number): number {
+  return typeof value === 'number' && Number.isSafeInteger(value)
+    ? Math.min(Math.max(value, 0), steeringLength)
+    : 0
+}
+
+/** The Prime-vocabulary queue view of one steering/follow-up snapshot. */
+function queueSnapshot(
+  steering: string[],
+  followUps: string[],
+  liveSteered: number,
+  streaming: boolean,
+): SessionActionSnapshot {
+  // OMP keeps a steer in its steering list after injecting it live into the
+  // streaming response; those leading entries are already delivered, so only
+  // the rest still wait in the tray. Pi omits the field and has none.
+  const pendingSteering = steering.slice(liveSteered)
+  return {
+    queuedCount: Math.min(MAX_QUEUED_ACTIONS, pendingSteering.length + followUps.length),
+    steering: pendingSteering.slice(0, MAX_QUEUED_ACTIONS),
+    followUps: followUps.slice(0, MAX_QUEUED_ACTIONS),
+    // Delivery removes a steer from the queue while its run is still active;
+    // the renderer uses this marker to tell a pickup from a cancelled queue.
+    ...(streaming ? { active: { kind: 'turn', phase: 'running' } } : {}),
+  }
+}
+
+/**
+ * Pi and OMP report their whole steering/follow-up queue on every change as
+ * `queue_update`. The shared runtime and renderer track that queue through the
+ * Prime-vocabulary `session_action_update`, so translate here instead of
+ * letting a queue change reach the renderer as an unknown event: without this
+ * mapping a picked-up steer stays in the composer tray forever.
+ */
+function queueUpdateEvent(event: RpcObject, state: Readonly<RuntimeInfo>): RpcObject | null {
+  const steering = queuePreviews(event.steering)
+  const followUps = queuePreviews(event.followUp)
+  if (!steering || !followUps) return null
+  return {
+    type: 'session_action_update',
+    actions: queueSnapshot(steering, followUps, liveSteeredCount(event.liveSteered, steering.length), state.isStreaming),
+  }
+}
+
 const stripStreamingBehavior = (command: RpcObject): RpcObject => {
   if (command.type !== 'prompt' || command.streamingBehavior === undefined) return command
   // Pi and OMP drop streamingBehavior pending compatibility verification.
@@ -206,7 +254,8 @@ export const OMP_RPC_ADAPTER: HarnessRpcAdapter = {
     if (command.type === 'get_fork_messages') return { ...command, type: 'get_branch_messages' }
     return stripStreamingBehavior(command)
   },
-  normalizeEvent: (event) => {
+  normalizeEvent: (event, state) => {
+    if (event.type === 'queue_update') return queueUpdateEvent(event, state)
     if (event.type === 'auto_compaction_start') return { ...event, type: 'compaction_start' }
     if (event.type === 'auto_compaction_end') {
       // OMP flags a benign no-op with skipped, which Prime reports as a
@@ -228,7 +277,21 @@ export const OMP_RPC_ADAPTER: HarnessRpcAdapter = {
     if (typeof data.fastModeEnabled === 'boolean') reading.serviceTier = data.fastModeEnabled ? 'priority' : 'default'
     const usage = parseContextUsage(data.contextUsage)
     if (usage) reading.contextUsage = usage
-    if (Number.isSafeInteger(data.queuedMessageCount) && Number(data.queuedMessageCount) >= 0 && Number(data.queuedMessageCount) <= MAX_QUEUED_ACTIONS) {
+    const queued = isRecord(data.queuedMessages) ? data.queuedMessages : undefined
+    const steering = queued ? queuePreviews(queued.steering) : null
+    const followUps = queued ? queuePreviews(queued.followUp) : null
+    if (steering && followUps) {
+      // OMP 19 reports the full queue, including live-injected steers, so a
+      // get_state refresh can stand in for a lost queue_update event.
+      reading.sessionActions = queueSnapshot(
+        steering,
+        followUps,
+        liveSteeredCount(queued?.liveSteered, steering.length),
+        data.isStreaming === true,
+      )
+    } else if (Number.isSafeInteger(data.queuedMessageCount) && Number(data.queuedMessageCount) >= 0 && Number(data.queuedMessageCount) <= MAX_QUEUED_ACTIONS) {
+      // Older OMP reports only the count, so the queue holds no previews to
+      // reconcile against; the count still drives the idle and holding rows.
       reading.sessionActions = {
         queuedCount: Number(data.queuedMessageCount),
         steering: [],
@@ -275,7 +338,7 @@ export const PI_RPC_ADAPTER: HarnessRpcAdapter = {
     return args
   },
   translateCommand: (command) => stripStreamingBehavior(rejectPiCommands(command)),
-  normalizeEvent: (event) => event,
+  normalizeEvent: (event, state) => event.type === 'queue_update' ? queueUpdateEvent(event, state) : event,
   // Pi has no native tier command. Its prompt RPC invokes the bundled private
   // slash command, whose provider hook applies service_tier to supported models.
   buildServiceTierCommand: (serviceTier) => ({ type: 'prompt', message: `/pirig-fast-mode ${serviceTier}` }),
