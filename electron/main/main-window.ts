@@ -7,6 +7,7 @@ import type { IpcRegistration } from './ipc'
 import type { MacBackgroundController } from './background'
 import type { ShutdownPrompt } from './app-lifecycle'
 import type { ApplicationMenuName, ThemeMode } from '../../src/types/api'
+import type { MenuLocale } from './application-menu'
 
 interface InitialRendererWindow {
   loadURL(url: string): Promise<unknown>
@@ -106,6 +107,7 @@ interface MainWindowContext {
   readonly preloadPath: string
   readonly theme: ThemeMode | undefined
   readonly zoomFactor: number
+  readonly menuLocale: MenuLocale
   readonly ipc: Pick<IpcRegistration, 'authorize' | 'revoke'> | null
   readonly background: Pick<MacBackgroundController, 'isBackgrounded' | 'handleWindowClose'> | null
   iconPath(): string
@@ -190,6 +192,7 @@ export class MainWindowController {
     hardenRenderer(window, () => this.context.rendererUrl, {
       approveGuest: (contents) => this.context.approveGuest(contents),
       cancelDownloads: (ownerId) => this.context.cancelDownloads(ownerId),
+      menuLocale: this.context.menuLocale,
     })
     renderer.on('before-input-event', (event, input) => {
       if (!isMacWindowCloseShortcut(input)) return

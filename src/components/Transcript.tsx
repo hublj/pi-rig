@@ -1,4 +1,4 @@
-import { Fragment, useMemo, type ReactNode } from 'react'
+import { Fragment, useCallback, useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { LoaderCircle, ArrowDown } from 'lucide-react'
 import type { HarnessId, TranscriptMessage } from '@/types/api'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -8,6 +8,7 @@ import { coalesceAssistantTurns } from '@/lib/assistant-turns'
 import { useI18n } from '@/lib/i18n'
 import { HarnessMark } from './HarnessMark'
 import { ActivityMessage, AgentMessage, AssistantMessage, GoalMessage, SteerReadMarker, UserMessage } from './transcript/messages'
+import { MessageContextMenu, type MessageMenuRequest } from './transcript/MessageContextMenu'
 import { nextUserEntryId, previousUserPrompt, type ForkRequest } from '@/lib/fork-targets'
 import { useTranscriptScroll } from './transcript/scroll'
 import { LiveElapsed, ThinkingDots, WorkDisclosure } from './transcript/timeline'
@@ -65,11 +66,43 @@ function ActiveAssistantMessage({ message, harness, showReasoning, showTools }: 
 
 
 
+/** Message text without the trailing copy/quote row, for the context menu. */
+function menuTextFor(messageElement: HTMLElement): string {
+  const source = messageElement.querySelector<HTMLElement>('.user-bubble')
+    ?? messageElement.querySelector<HTMLElement>('.message__content')
+    ?? messageElement
+  const clone = source.cloneNode(true) as HTMLElement
+  for (const extra of clone.querySelectorAll('.message-meta, .message-actions')) extra.remove()
+  return clone.innerText.trim()
+}
+
 export function Transcript({ messages, harness = 'pi', loading, active = false, showReasoning = true, showTools = true, onSuggestion, suggestionsDisabled, bottomDockHasChanges = false, queuedMessageCount = 0, onOpenSessionReference, onFork, trailing, childCards, onOpenLink, onOpenPath }: TranscriptProps) {
   const { t } = useI18n()
   const groupedMessages = useMemo(() => coalesceAssistantTurns(messages), [messages])
   const { announcement, atBottom, hiddenCount, scrollRef, scrollToBottom, showEarlier, updatePinnedState, visibleMessages } = useTranscriptScroll(groupedMessages, HARNESS_SHORT_NAMES[harness])
   const activeAssistantId = useMemo(() => active && groupedMessages.at(-1)?.role === 'assistant' ? groupedMessages.at(-1)?.id : undefined, [active, groupedMessages])
+  const [messageMenu, setMessageMenu] = useState<MessageMenuRequest | null>(null)
+  const closeMessageMenu = useCallback(() => setMessageMenu(null), [])
+
+  // Right-clicking a message opens a small localized menu. Images and editable
+  // fields keep Electron's native menu, which already handles clipboard roles.
+  const openMessageMenu = (event: ReactMouseEvent<HTMLDivElement>): void => {
+    const target = event.target
+    if (!(target instanceof HTMLElement) || target.closest('img, input, textarea')) return
+    const messageElement = target.closest<HTMLElement>('.message')
+    if (!messageElement) return
+    const selection = window.getSelection()
+    const selected = selection && !selection.isCollapsed && selection.anchorNode && messageElement.contains(selection.anchorNode)
+      ? selection.toString().trim()
+      : ''
+    const content = messageElement.querySelector<HTMLElement>('.user-bubble')
+      ?? messageElement.querySelector<HTMLElement>('.message__content')
+      ?? messageElement
+    const text = selected || menuTextFor(messageElement)
+    if (!text) return
+    event.preventDefault()
+    setMessageMenu({ x: event.clientX, y: event.clientY, text, content })
+  }
   const transcriptClasses = [
     'transcript',
     'scroll-area',
@@ -80,7 +113,7 @@ export function Transcript({ messages, harness = 'pi', loading, active = false, 
   const transcriptActions = useMemo(() => ({ openLink: onOpenLink, openPath: onOpenPath }), [onOpenLink, onOpenPath])
 
   return <TranscriptActionsProvider value={transcriptActions}>
-    <div ref={scrollRef} className={transcriptClasses} aria-busy={loading} onScroll={updatePinnedState}>
+    <div ref={scrollRef} className={transcriptClasses} aria-busy={loading} onScroll={updatePinnedState} onContextMenu={openMessageMenu}>
       <div className="sr-only" role="status" aria-live="polite">{announcement}</div>
       <div className="transcript__inner">
         {loading ? <div className="transcript-loading"><LoaderCircle className="spin" size={16} /> {t('transcript.loadingSession')}</div> : null}
@@ -122,6 +155,7 @@ export function Transcript({ messages, harness = 'pi', loading, active = false, 
       </div>
     </div>
     <TurnRail scrollRef={scrollRef} messages={visibleMessages} />
+    {messageMenu ? <MessageContextMenu menu={messageMenu} onClose={closeMessageMenu} /> : null}
     {!atBottom ? <button type="button" className="transcript__to-bottom" aria-label={t('transcript.scrollToBottom')} title={t('transcript.scrollToBottom')} onClick={scrollToBottom}>
       <ArrowDown size={16} aria-hidden="true" />
     </button> : null}

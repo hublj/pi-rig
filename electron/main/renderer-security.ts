@@ -4,6 +4,7 @@ import { extname, isAbsolute, join, relative, resolve, win32 as win32Path } from
 import { pathToFileURL } from 'node:url'
 import { BROWSER_PARTITION } from '../../src/types/api'
 import { isAllowedBrowserUrl } from '../../src/lib/browser-url'
+import { menuLabels, type MenuLocale } from './application-menu'
 import { isTrustedRendererUrl } from './ipc'
 import { PACKAGED_RENDERER_URL } from './packaged-smoke'
 
@@ -56,10 +57,18 @@ export function resolveRendererUrl(options: { isPackaged: boolean; rendererRoot:
 }
 
 
-export function hardenRenderer(window: BrowserWindow, trustedUrl: () => string, hooks: { approveGuest?(contents: WebContents): void; cancelDownloads?(ownerId: number): void } = {}): void {
+export interface RendererSecurityOptions {
+  approveGuest?(contents: WebContents): void
+  cancelDownloads?(ownerId: number): void
+  /** Locale for the native right-click menu; mirrors Settings → Language. */
+  menuLocale?: MenuLocale
+}
+
+export function hardenRenderer(window: BrowserWindow, trustedUrl: () => string, options: RendererSecurityOptions = {}): void {
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('context-menu', (_event, params) => {
     const contents = window.webContents
+    const labels = menuLabels(options.menuLocale ?? 'en')
     const template: MenuItemConstructorOptions[] = []
     if (params.isEditable) {
       if (params.misspelledWord) {
@@ -67,20 +76,20 @@ export function hardenRenderer(window: BrowserWindow, trustedUrl: () => string, 
           label: suggestion,
           click: () => { if (!contents.isDestroyed()) contents.replaceMisspelling(suggestion) },
         })
-        template.push({ label: 'Add to Dictionary', click: () => {
+        template.push({ label: labels.addToDictionary, click: () => {
           if (!contents.isDestroyed()) contents.session.addWordToSpellCheckerDictionary(params.misspelledWord)
         } }, { type: 'separator' })
       }
       template.push(
-        { role: 'undo', enabled: params.editFlags.canUndo }, { role: 'redo', enabled: params.editFlags.canRedo }, { type: 'separator' },
-        { role: 'cut', enabled: params.editFlags.canCut }, { role: 'copy', enabled: params.editFlags.canCopy },
-        { role: 'paste', enabled: params.editFlags.canPaste }, { type: 'separator' }, { role: 'selectAll' },
+        { role: 'undo', label: labels.undo, enabled: params.editFlags.canUndo }, { role: 'redo', label: labels.redo, enabled: params.editFlags.canRedo }, { type: 'separator' },
+        { role: 'cut', label: labels.cut, enabled: params.editFlags.canCut }, { role: 'copy', label: labels.copy, enabled: params.editFlags.canCopy },
+        { role: 'paste', label: labels.paste, enabled: params.editFlags.canPaste }, { type: 'separator' }, { role: 'selectAll', label: labels.selectAll },
       )
-    } else if (params.selectionText) template.push({ role: 'copy', enabled: params.editFlags.canCopy })
+    } else if (params.selectionText) template.push({ role: 'copy', label: labels.copy, enabled: params.editFlags.canCopy })
     if (params.mediaType === 'image' && params.hasImageContents) {
       if (template.length) template.push({ type: 'separator' })
       template.push({
-        label: 'Copy Image',
+        label: labels.copyImage,
         click: () => { if (!window.isDestroyed() && !contents.isDestroyed()) contents.copyImageAt(params.x, params.y) },
       })
     }
@@ -104,10 +113,10 @@ export function hardenRenderer(window: BrowserWindow, trustedUrl: () => string, 
     contents.on('will-navigate', (event, target) => { if (!isAllowedBrowserUrl(target)) event.preventDefault() })
     contents.on('will-redirect', (event) => { if (!isAllowedBrowserUrl(event.url)) event.preventDefault() })
     contents.on('will-frame-navigate', (event) => { if (!isAllowedBrowserUrl(event.url)) event.preventDefault() })
-    contents.once('destroyed', () => hooks.cancelDownloads?.(contents.id))
+    contents.once('destroyed', () => options.cancelDownloads?.(contents.id))
     // Guests reaching this point passed the will-attach-webview partition and
     // URL gates above, which makes them eligible for agent control.
-    hooks.approveGuest?.(contents)
+    options.approveGuest?.(contents)
   })
   window.webContents.on('will-navigate', (event, target) => {
     const current = window.webContents.getURL()

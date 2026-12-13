@@ -38,6 +38,8 @@ interface MenuLabels {
   pasteAndMatchStyle: string
   delete: string
   selectAll: string
+  addToDictionary: string
+  copyImage: string
   startSpeaking: string
   stopSpeaking: string
   reload: string
@@ -75,6 +77,8 @@ const LABELS: Record<MenuLocale, MenuLabels> = {
     pasteAndMatchStyle: '粘贴并匹配样式',
     delete: '删除',
     selectAll: '全选',
+    addToDictionary: '添加到词典',
+    copyImage: '复制图片',
     startSpeaking: '开始朗读',
     stopSpeaking: '停止朗读',
     reload: '重新加载',
@@ -110,6 +114,8 @@ const LABELS: Record<MenuLocale, MenuLabels> = {
     pasteAndMatchStyle: 'Paste and Match Style',
     delete: 'Delete',
     selectAll: 'Select All',
+    addToDictionary: 'Add to Dictionary',
+    copyImage: 'Copy Image',
     startSpeaking: 'Start Speaking',
     stopSpeaking: 'Stop Speaking',
     reload: 'Reload',
@@ -145,6 +151,8 @@ const LABELS: Record<MenuLocale, MenuLabels> = {
     pasteAndMatchStyle: 'ペーストしてスタイルを合わせる',
     delete: '削除',
     selectAll: 'すべてを選択',
+    addToDictionary: '辞書に追加',
+    copyImage: '画像をコピー',
     startSpeaking: '読み上げを開始',
     stopSpeaking: '読み上げを停止',
     reload: '再読み込み',
@@ -155,6 +163,11 @@ const LABELS: Record<MenuLocale, MenuLabels> = {
     zoomOut: '縮小',
     toggleFullScreen: 'フルスクリーン',
   },
+}
+
+/** Labels for native surfaces that are not part of the application menu bar. */
+export function menuLabels(locale: MenuLocale): MenuLabels {
+  return LABELS[locale]
 }
 
 /**

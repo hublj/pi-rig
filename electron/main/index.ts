@@ -9,7 +9,7 @@ import { isAllowedBrowserUrl } from '../../src/lib/browser-url'
 import { assertNoMcpAuthenticationCommand } from '../../src/lib/mcp-policy'
 import { BROWSER_PARTITION, type AppMeta, type AppSettings, type AppUpdateState, type HarnessId, type PrimeEventEnvelope, type ProviderAuthEvent } from '../../src/types/api'
 import { AgentRpcManager, OMP_RPC_ADAPTER, PI_RPC_ADAPTER } from './agent-rpc'
-import { installApplicationMenu } from './application-menu'
+import { installApplicationMenu, resolveMenuLocale } from './application-menu'
 import { MainWindowController, popupApplicationMenu, setTitleBarTheme } from './main-window'
 import { MacBackgroundController, shouldStartInBackground } from './background'
 import { BrowserDownloadGuard } from './browser-downloads'
@@ -92,6 +92,7 @@ const windows = new MainWindowController({
   preloadPath: join(__dirname, '../preload/index.js'),
   get theme() { return store?.getSettings().theme },
   get zoomFactor() { return interfaceZoomFactor() },
+  get menuLocale() { return resolveMenuLocale(store?.getSettings().locale, app.getLocale()) },
   get ipc() { return ipc },
   get background() { return backgroundMode },
   iconPath: appIconPath,

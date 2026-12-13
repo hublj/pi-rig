@@ -1342,6 +1342,7 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'transcript.role.user': 'ユーザー',
   'transcript.copyMessage': '{role} のメッセージを {action}',
   'transcript.quote': '引用',
+  'transcript.selectAll': 'すべて選択',
   'transcript.quoteMessage': '選択範囲または {role} のメッセージを引用',
   'transcript.time.yesterday': '昨日 {time}',
   'transcript.time.today': '今日 {time}',

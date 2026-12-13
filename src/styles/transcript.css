@@ -294,3 +294,33 @@
 .turn-artifact:hover .turn-artifact__open { color: var(--prime); opacity: 1; }
 .turn-artifacts__more { margin-top: 6px; padding: 2px 0; color: var(--text-label); font-size: 10px; }
 .turn-artifacts__more:hover { color: var(--prime); }
+
+/* Transcript right-click menu. Native Chromium role labels stay English, so
+   message actions use this small localized surface instead. */
+.message-menu {
+  position: fixed;
+  z-index: 80;
+  min-width: 154px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  box-shadow: 0 12px 32px color-mix(in srgb, #000 24%, transparent);
+}
+.message-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text);
+  background: transparent;
+  font-size: 12.5px;
+  text-align: start;
+}
+.message-menu button:hover,
+.message-menu button:focus-visible { background: var(--surface-hover); outline: none; }
+.message-menu button svg { flex: 0 0 auto; color: var(--text-secondary); }
+

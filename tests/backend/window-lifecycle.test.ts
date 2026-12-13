@@ -205,7 +205,7 @@ describe('application window lifecycle', () => {
   })
 })
 
-function hardenedWindow(currentUrl = 'pirig://app/index.html') {
+function hardenedWindow(currentUrl = 'pirig://app/index.html', options: { menuLocale?: 'en' | 'zh-CN' | 'ja' } = {}) {
   const handlers = new Map<string, Handler>()
   const webContents = {
     on: (name: string, listener: Handler) => { handlers.set(name, listener) },
@@ -218,7 +218,7 @@ function hardenedWindow(currentUrl = 'pirig://app/index.html') {
     session: { addWordToSpellCheckerDictionary: vi.fn() },
   }
   const window = { webContents, isDestroyed: vi.fn(() => false) }
-  hardenRenderer(window as unknown as BrowserWindow, () => 'pirig://app/index.html')
+  hardenRenderer(window as unknown as BrowserWindow, () => 'pirig://app/index.html', options)
   const handler = (name: string): Handler => {
     const listener = handlers.get(name)
     if (!listener) throw new Error(`No ${name} handler was registered`)
@@ -286,8 +286,8 @@ describe('renderer hardening', () => {
     const { handler, webContents } = hardenedWindow()
     handler('context-menu')(...[{}, { isEditable: true, misspelledWord: 'teh', dictionarySuggestions: ['the'], editFlags: { canUndo: false, canRedo: false, canCopy: false, canCut: false, canPaste: true } }] as never[])
     const template = electron.Menu.buildFromTemplate.mock.calls[0]?.[0]
-    expect(template).toContainEqual({ role: 'paste', enabled: true })
-    expect(template).toContainEqual({ role: 'cut', enabled: false })
+    expect(template).toContainEqual({ role: 'paste', label: 'Paste', enabled: true })
+    expect(template).toContainEqual({ role: 'cut', label: 'Cut', enabled: false })
     template?.find((item) => item.label === 'the')?.click?.(undefined as never, undefined as never, undefined as never)
     expect(webContents.replaceMisspelling).toHaveBeenCalledWith('the')
     template?.find((item) => item.label === 'Add to Dictionary')?.click?.(undefined as never, undefined as never, undefined as never)
@@ -295,6 +295,17 @@ describe('renderer hardening', () => {
     webContents.isDestroyed.mockReturnValue(true)
     template?.find((item) => item.label === 'the')?.click?.(undefined as never, undefined as never, undefined as never)
     expect(webContents.replaceMisspelling).toHaveBeenCalledOnce()
+  })
+
+  it('localizes native clipboard and spellcheck labels for the app language', () => {
+    electron.Menu.buildFromTemplate.mockClear()
+    const { handler } = hardenedWindow('pirig://app/index.html', { menuLocale: 'zh-CN' })
+    handler('context-menu')(...[{}, { isEditable: true, misspelledWord: 'teh', dictionarySuggestions: ['the'], editFlags: { canUndo: true, canRedo: true, canCopy: true, canCut: true, canPaste: true } }] as never[])
+    const template = electron.Menu.buildFromTemplate.mock.calls[0]?.[0]
+
+    expect(template).toContainEqual({ role: 'copy', label: '复制', enabled: true })
+    expect(template).toContainEqual({ role: 'selectAll', label: '全选' })
+    expect(template?.find((item) => item.label === '添加到词典')).toBeDefined()
   })
 
   it('offers native image copying only for decoded images in the trusted renderer', () => {

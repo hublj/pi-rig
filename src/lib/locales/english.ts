@@ -1368,6 +1368,7 @@ export const englishCatalog = {
   'transcript.role.user': 'user',
   'transcript.copyMessage': '{action} {role} message',
   'transcript.quote': 'Quote',
+  'transcript.selectAll': 'Select All',
   'transcript.quoteMessage': 'Quote the selection or {role} message',
   'transcript.time.yesterday': 'Yesterday {time}',
   'transcript.time.today': 'Today {time}',

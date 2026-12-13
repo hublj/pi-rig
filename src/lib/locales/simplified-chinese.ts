@@ -1317,6 +1317,7 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'transcript.role.user': '用户',
   'transcript.copyMessage': '{action} {role}消息',
   'transcript.quote': '引用',
+  'transcript.selectAll': '全选',
   'transcript.quoteMessage': '引用选中内容或{role}消息',
   'transcript.time.yesterday': '昨天 {time}',
   'transcript.time.today': '今天 {time}',
