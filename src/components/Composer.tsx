@@ -5,9 +5,8 @@ import { ComposerAttachments } from './composer/ComposerAttachments'
 import { useComposerSuggestions } from '@/hooks/useComposerSuggestions'
 import { COMPOSER_INSERT_EVENT } from '@/lib/composer-insert'
 import { HARNESS_AGENT_NAMES, HARNESS_SHORT_NAMES } from '@/lib/harness'
-import { THINKING_LEVEL_KEYS } from '@/lib/thinking-levels'
 import { rpcRequestFrameBytes, RPC_WRITE_FRAME_LIMIT_BYTES } from '@/lib/rpc-frame'
-import { ArrowUp, Gauge, Paperclip, Plus, Square, Zap } from 'lucide-react'
+import { ArrowUp, Paperclip, Plus, Square, Zap } from 'lucide-react'
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type {
   BrowserAnnotation,
@@ -35,7 +34,8 @@ import { clearComposerDraft, readComposerDraft, restoreComposerDraft, saveCompos
 import { useI18n } from '@/lib/i18n'
 import { messageActionForKey } from '@/lib/message-shortcuts'
 import { useComposerImages } from '@/hooks/useComposerImages'
-import { IconButton, SelectControl } from './ui'
+import { IconButton } from './ui'
+import { EffortPicker } from './composer/EffortPicker'
 import { ExecutingModelChip, type ExecutingModelChipProps } from './ExecutingModelChip'
 import { ModelPicker } from './ModelPicker'
 import { CheckoutPicker } from './CheckoutPicker'
@@ -439,13 +439,7 @@ export const Composer = memo(function Composer({
             />
             <ModelPicker value={model} modelsByProvider={modelsByProvider} providers={providers} onChange={onModelChange} />
             <ExecutingModelChip executingModel={executingModel} />
-            <SelectControl label={t('composer.effort.label')} compact icon={<Gauge size={12} />} value={effort} onChange={(event) => onEffortChange(event.target.value as PrimeThinkingLevel)}>
-              {reasoningLevels.map((level) => (
-                <option key={level} value={level}>
-                  {t(THINKING_LEVEL_KEYS[level])}
-                </option>
-              ))}
-            </SelectControl>
+            <EffortPicker value={effort} levels={reasoningLevels} onChange={onEffortChange} />
             {fastSupported ? (
               <button
                 type="button"

@@ -279,6 +279,8 @@ export const englishCatalog = {
   'composer.command.status': 'Show runtime status',
   'composer.command.mcp': 'View MCP integrations and local servers',
   'composer.effort.label': 'Reasoning effort',
+  'composer.effort.menuTitle': 'Reasoning effort',
+  'composer.effort.menuHint': '{count} levels for this model',
   'composer.effort.off': 'Off',
   'composer.effort.minimal': 'Minimal',
   'composer.effort.low': 'Low',

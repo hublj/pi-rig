@@ -265,6 +265,8 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'composer.command.status': '実行状態を表示',
   'composer.command.mcp': 'MCP 連携とローカルサーバーを表示',
   'composer.effort.label': '推論の強度',
+  'composer.effort.menuTitle': '思考の強さ',
+  'composer.effort.menuHint': 'このモデルは {count} 段階',
   'composer.effort.off': 'オフ',
   'composer.effort.minimal': '最小',
   'composer.effort.low': '低',

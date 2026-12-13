@@ -256,6 +256,8 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'composer.command.status': '显示运行时状态',
   'composer.command.mcp': '查看 MCP 集成和本地服务器',
   'composer.effort.label': '推理力度',
+  'composer.effort.menuTitle': '思考强度',
+  'composer.effort.menuHint': '当前模型支持 {count} 个档位',
   'composer.effort.off': '关闭',
   'composer.effort.minimal': '最小',
   'composer.effort.low': '低',
