@@ -118,7 +118,7 @@ export const EffortPicker = memo(function EffortPicker({ value, levels, disabled
             <strong>{t('composer.effort.menuTitle')}</strong>
             <small>{t('composer.effort.menuHint', { count: levels.length })}</small>
           </div>
-          <div className="effort-picker__list" id={listId} role="listbox" aria-label={t('composer.effort.label')} aria-activedescendant={`${listId}-${active}`}>
+          <div className="effort-picker__list" id={listId} role="listbox" aria-label={t('composer.effort.label')} aria-activedescendant={`${listId}-${active}`} tabIndex={0}>
             {levels.map((level) => {
               const isSelected = level === selected
               const isActive = level === active
