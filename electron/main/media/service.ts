@@ -1,0 +1,166 @@
+import { mkdir, writeFile } from 'node:fs/promises'
+import { isAbsolute, join, relative, resolve } from 'node:path'
+import type { AppSettings, MediaEndpoint } from '../../../src/types/api'
+import { isMediaSize } from '../../../src/lib/media-presets'
+import type { MediaCredentials } from './credentials'
+
+export interface ImageRequest {
+  prompt: string
+  size?: string
+  count?: number
+  filename?: string
+}
+
+export interface ImageResult {
+  path: string
+  model: string
+  endpoint: string
+  bytes: number
+  size: string
+}
+
+interface MediaServiceOptions {
+  credentials: MediaCredentials
+  settings: () => AppSettings
+  fetchImpl?: typeof fetch
+}
+
+const MAX_PROMPT = 4_000
+const MAX_IMAGE_BYTES = 40 * 1024 * 1024
+const TIMEOUT_MS = 180_000
+
+/**
+ * Image generation for one configured endpoint.
+ *
+ * PiRig keeps this in the main process for two reasons: the API key stays
+ * there, and the generated file lands in the task's own working directory so
+ * the transcript can render it as a normal local file chip.
+ */
+export class MediaService {
+  constructor(private readonly options: MediaServiceOptions) {}
+
+  private get fetchImpl(): typeof fetch {
+    return this.options.fetchImpl ?? fetch
+  }
+
+  /** Resolved target; throws a plain message the agent can read and act on. */
+  target(): { endpoint: MediaEndpoint; model: string } | null {
+    const settings = this.options.settings()
+    const endpoint = settings.mediaEndpoints.find((entry) => entry.id === settings.mediaImage.endpointId)
+    if (!endpoint || !settings.mediaImage.model) return null
+    return { endpoint, model: settings.mediaImage.model }
+  }
+
+  async generate(request: ImageRequest, cwd: string): Promise<ImageResult> {
+    const target = this.target()
+    if (!target) throw new Error('Image generation is not configured; pick an endpoint and model in Settings → Image generation')
+    const key = await this.options.credentials.read(target.endpoint.id)
+    if (!key) throw new Error(`No API key stored for ${target.endpoint.label}; add one in Settings → Image generation`)
+
+    const prompt = (request.prompt ?? '').trim()
+    if (!prompt) throw new Error('prompt is required')
+    if (prompt.length > MAX_PROMPT) throw new Error(`prompt exceeds ${MAX_PROMPT} characters`)
+    const size = isMediaSize(request.size) ? request.size : '1024x1024'
+    const count = Math.min(Math.max(Math.round(request.count ?? 1), 1), 4)
+
+    const images = target.endpoint.protocol === 'gemini'
+      ? await this.gemini(target.endpoint, target.model, key, prompt, count)
+      : await this.openAiImages(target.endpoint, target.model, key, prompt, size, count)
+
+    const directory = resolve(join(cwd, 'pirig-images'))
+    await mkdir(directory, { recursive: true })
+
+    const saved: ImageResult[] = []
+    for (const [index, bytes] of images.entries()) {
+      const extension = sniffExtension(bytes)
+      const name = sanitizeFilename(request.filename, index)
+      const file = resolve(directory, `${name}.${extension}`)
+      const relativePath = relative(directory, file)
+      if (relativePath.startsWith('..') || isAbsolute(relativePath)) continue
+      await writeFile(file, bytes)
+      saved.push({ path: file, model: target.model, endpoint: target.endpoint.label, bytes: bytes.byteLength, size })
+    }
+    if (!saved.length) throw new Error('The provider returned no image data')
+    return saved[0]
+  }
+
+  private async openAiImages(endpoint: MediaEndpoint, model: string, key: string, prompt: string, size: string, count: number): Promise<Buffer[]> {
+    const url = `${endpoint.baseUrl.replace(/\/+$/, '')}/images/generations`
+    const body = { model, prompt, n: count, size, response_format: 'b64_json' }
+    const payload = await this.post(url, { Authorization: `Bearer ${key}` }, body)
+    const entries = (payload as { data?: Array<{ b64_json?: unknown; url?: unknown }> }).data
+    if (!Array.isArray(entries) || !entries.length) throw new Error('The provider returned no image data')
+    const images: Buffer[] = []
+    for (const entry of entries.slice(0, count)) {
+      if (typeof entry?.b64_json === 'string' && entry.b64_json) {
+        images.push(assertSize(Buffer.from(entry.b64_json, 'base64')))
+        continue
+      }
+      if (typeof entry?.url === 'string' && entry.url) {
+        const response = await this.fetchImpl(entry.url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+        if (!response.ok) throw new Error(`Image download failed (${response.status})`)
+        images.push(assertSize(Buffer.from(await response.arrayBuffer())))
+        continue
+      }
+      throw new Error('The provider returned neither base64 data nor a URL')
+    }
+    return images
+  }
+
+  private async gemini(endpoint: MediaEndpoint, model: string, key: string, prompt: string, count: number): Promise<Buffer[]> {
+    const url = `${endpoint.baseUrl.replace(/\/+$/, '')}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`
+    const images: Buffer[] = []
+    for (let index = 0; index < count; index += 1) {
+      const payload = await this.post(url, {}, {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ['IMAGE'] },
+      })
+      const parts = (payload as { candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data?: unknown } }> } }> }).candidates?.[0]?.content?.parts
+      const encoded = Array.isArray(parts) ? parts.find((part) => typeof part?.inlineData?.data === 'string')?.inlineData?.data : undefined
+      if (typeof encoded !== 'string' || !encoded) throw new Error('Gemini returned no image data')
+      images.push(assertSize(Buffer.from(encoded, 'base64')))
+    }
+    return images
+  }
+
+  private async post(url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
+    const response = await this.fetchImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+    const text = await response.text()
+    if (!response.ok) throw new Error(`Image provider refused the request (${response.status}): ${bounded(text)}`)
+    try {
+      return JSON.parse(text)
+    } catch {
+      throw new Error(`Image provider returned a non-JSON body: ${bounded(text)}`)
+    }
+  }
+}
+
+function bounded(text: string): string {
+  const trimmed = text.replace(/[A-Za-z0-9_-]{32,}/g, '[redacted]').trim()
+  return trimmed.length > 300 ? `${trimmed.slice(0, 300)}…` : trimmed
+}
+
+function assertSize(bytes: Buffer): Buffer {
+  if (!bytes.byteLength) throw new Error('The provider returned an empty image')
+  if (bytes.byteLength > MAX_IMAGE_BYTES) throw new Error('The provider returned an image larger than 40 MB')
+  return bytes
+}
+
+function sniffExtension(bytes: Buffer): string {
+  if (bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50) return 'png'
+  if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8) return 'jpg'
+  if (bytes.length > 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'webp'
+  return 'png'
+}
+
+function sanitizeFilename(value: unknown, index: number): string {
+  const requested = typeof value === 'string' ? value.trim().replace(/\.(png|jpg|jpeg|webp)$/i, '') : ''
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)
+  const stem = requested ? requested.replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 48) : `image-${stamp}`
+  return index === 0 ? stem : `${stem}-${index + 1}`
+}

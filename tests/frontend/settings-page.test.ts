@@ -177,6 +177,8 @@ describe('settings field ownership', () => {
       askUserTimeoutMs: 'agent',
       browserEnabled: 'agent',
       computerUseEnabled: 'agent',
+      mediaEndpoints: 'agent',
+      mediaImage: 'agent',
       disabledProviders: 'providers',
       disabledModels: 'providers',
       ompDisabledProviders: 'providers',

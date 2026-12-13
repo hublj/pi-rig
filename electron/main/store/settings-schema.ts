@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path'
 import { DEFAULT_SETTINGS } from '../../../src/lib/default-settings'
-import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, HARNESS_IDS, OMP_APPROVAL_MODES, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings, type ModelRouting } from '../../../src/types/api'
+import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, HARNESS_IDS, OMP_APPROVAL_MODES, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, MEDIA_PROTOCOLS, type AppSettings, type ModelRouting, type MediaEndpoint, type MediaRouting } from '../../../src/types/api'
 import { MAX_CATALOG_PROVIDERS } from '../model-catalog'
 import { isProviderId, isModelKey, isOneOf, isRecord } from '../validation'
 
@@ -43,6 +43,8 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
         pi: parseModelRouting(value.modelRouting.pi, defaults.modelRouting.pi),
       }
     : defaults.modelRouting
+  const mediaEndpoints = parseMediaEndpoints(value.mediaEndpoints, defaults.mediaEndpoints)
+  const mediaImage = parseMediaRouting(value.mediaImage, defaults.mediaImage, mediaEndpoints)
   return {
     theme: isOneOf(THEME_MODES, value.theme) ? value.theme : defaults.theme,
     customSkinPath: typeof value.customSkinPath === 'string' && value.customSkinPath.length <= 4_096 && (!value.customSkinPath || isAbsolute(value.customSkinPath))
@@ -75,6 +77,8 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
     piSubagentMode: isOneOf(PI_SUBAGENT_MODES, value.piSubagentMode) ? value.piSubagentMode : defaults.piSubagentMode,
     ompSubagentsEnabled: typeof value.ompSubagentsEnabled === 'boolean' ? value.ompSubagentsEnabled : defaults.ompSubagentsEnabled,
     modelRouting,
+    mediaEndpoints,
+    mediaImage,
     runtimePaths,
     askUserEnabled: typeof value.askUserEnabled === 'boolean' ? value.askUserEnabled : defaults.askUserEnabled,
     askUserTimeoutMs: typeof value.askUserTimeoutMs === 'number' && Number.isInteger(value.askUserTimeoutMs) && value.askUserTimeoutMs >= 0 && value.askUserTimeoutMs <= 1_800_000 ? value.askUserTimeoutMs : defaults.askUserTimeoutMs,
@@ -128,4 +132,49 @@ function parseDisabledModels(value: unknown, fallback: string[]): string[] {
   return [...new Set(value.filter((item): item is string => (
     typeof item === 'string' && isModelKey(item)
   )))].slice(0, 5_000)
+}
+
+const MEDIA_ENDPOINT_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
+
+/** Endpoint metadata only: secrets live in the main process key store, never in settings. */
+function parseMediaEndpoints(value: unknown, fallback: MediaEndpoint[]): MediaEndpoint[] {
+  if (!Array.isArray(value)) return fallback
+  const seen = new Set<string>()
+  const endpoints: MediaEndpoint[] = []
+  for (const entry of value.slice(0, 12)) {
+    if (!isRecord(entry)) continue
+    const id = typeof entry.id === 'string' ? entry.id : ''
+    if (!MEDIA_ENDPOINT_ID.test(id) || seen.has(id)) continue
+    if (!isOneOf(MEDIA_PROTOCOLS, entry.protocol)) continue
+    const baseUrl = typeof entry.baseUrl === 'string' ? entry.baseUrl.trim() : ''
+    if (!baseUrl || baseUrl.length > 2_048) continue
+    try {
+      const url = new URL(baseUrl)
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') continue
+    } catch {
+      continue
+    }
+    const label = typeof entry.label === 'string' && entry.label.trim()
+      ? entry.label.trim().slice(0, 60)
+      : id
+    const models = Array.isArray(entry.models)
+      ? [...new Set(entry.models
+          .filter((model): model is string => typeof model === 'string' && model.trim().length > 0 && model.length <= 120)
+          .map((model) => model.trim()))].slice(0, 24)
+      : []
+    seen.add(id)
+    endpoints.push({ id, label, protocol: entry.protocol, baseUrl, models })
+  }
+  return endpoints
+}
+
+/** A target must point at a configured endpoint and one of that endpoint's models. */
+function parseMediaRouting(value: unknown, fallback: MediaRouting, endpoints: MediaEndpoint[]): MediaRouting {
+  if (!isRecord(value)) return fallback
+  const endpointId = typeof value.endpointId === 'string' ? value.endpointId : ''
+  const model = typeof value.model === 'string' ? value.model : ''
+  const endpoint = endpoints.find((entry) => entry.id === endpointId)
+  if (!endpoint) return { endpointId: '', model: '' }
+  if (model && !endpoint.models.includes(model)) return { endpointId: '', model: '' }
+  return { endpointId, model }
 }

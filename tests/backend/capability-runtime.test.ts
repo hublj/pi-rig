@@ -7,11 +7,12 @@ function fixture() {
     revoke: vi.fn(() => true),
   })
   return {
-    settings: { browserEnabled: true, askUserEnabled: true, computerUseEnabled: true, ompSubagentsEnabled: true },
+    settings: { browserEnabled: true, askUserEnabled: true, computerUseEnabled: true, ompSubagentsEnabled: true, mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' } },
     scheduleBridge: bridge('PIRIG_SCHEDULE_TOKEN', 'schedule'),
     browserBridge: bridge('PIRIG_BROWSER_TOKEN', 'browser'),
     collaborationBridge: bridge('PIRIG_COLLABORATION_TOKEN', 'collaboration'),
-    extensionPaths: { schedule: '/schedule.ts', browser: '/browser.ts', askUser: '/ask.ts', subagentGuard: '/subagent-guard.ts', subagentRoute: '/subagent-route.ts' },
+    mediaBridge: { environmentFor: vi.fn(() => ({ PIRIG_MEDIA_TOKEN: 'media', PIRIG_MEDIA_URL: 'http://127.0.0.1:9/v1/call' })), revoke: vi.fn(() => true) },
+    extensionPaths: { schedule: '/schedule.ts', browser: '/browser.ts', askUser: '/ask.ts', subagentGuard: '/subagent-guard.ts', subagentRoute: '/subagent-route.ts', image: '/image.ts' },
     cuaDriver: { executable: vi.fn(() => '/cua') },
     computerUseSkillPath: '/computer-use/SKILL.md',
     piFastModeExtensionPath: '/pi-fast.ts',
@@ -24,11 +25,12 @@ function fixture() {
 
 describe('extension harness capability construction', () => {
   it('binds every broker to the same discovered session and runtime', () => {
-    const bridges = { scheduleBridge: { bindSession: vi.fn() }, browserBridge: { bindSession: vi.fn() }, collaborationBridge: { bindSession: vi.fn() } }
-    bindRuntimeCapabilities({ PIRIG_SCHEDULE_TOKEN: 'schedule', PIRIG_BROWSER_TOKEN: 'browser', PIRIG_COLLABORATION_TOKEN: 'collaboration' }, { runtimeId: 'runtime', harness: 'omp', cwd: '/work', isStreaming: false, sessionFile: '/session' }, bridges)
+    const bridges = { scheduleBridge: { bindSession: vi.fn() }, browserBridge: { bindSession: vi.fn() }, collaborationBridge: { bindSession: vi.fn() }, mediaBridge: { bindSession: vi.fn() } }
+    bindRuntimeCapabilities({ PIRIG_SCHEDULE_TOKEN: 'schedule', PIRIG_BROWSER_TOKEN: 'browser', PIRIG_COLLABORATION_TOKEN: 'collaboration', PIRIG_MEDIA_TOKEN: 'media' }, { runtimeId: 'runtime', harness: 'omp', cwd: '/work', isStreaming: false, sessionFile: '/session' }, bridges)
     expect(bridges.scheduleBridge.bindSession).toHaveBeenCalledWith('schedule', '/session', 'runtime')
     expect(bridges.browserBridge.bindSession).toHaveBeenCalledWith('browser', '/session', 'runtime')
     expect(bridges.collaborationBridge.bindSession).toHaveBeenCalledWith('collaboration', '/session', 'runtime')
+    expect(bridges.mediaBridge.bindSession).toHaveBeenCalledWith('media', '/session', 'runtime')
   })
 
   it.each(['omp', 'pi'] as const)('cleans every earlier claim when %s collaboration construction fails', (harness) => {
@@ -43,14 +45,24 @@ describe('extension harness capability construction', () => {
   it.each(['omp', 'pi'] as const)('retains successful %s claims and reads the enabled driver once', (harness) => {
     const deps = fixture()
     const environment = extensionHarnessRuntimeEnvironment({ cwd: '/work', interactive: true }, { ...deps, harness })
-    expect(environment).toMatchObject({ PIRIG_SCHEDULE_TOKEN: 'schedule', PIRIG_BROWSER_TOKEN: 'browser', PIRIG_COLLABORATION_TOKEN: 'collaboration', PIRIG_CUA_DRIVER_PATH: '/cua', PIRIG_COMPUTER_USE_SKILL_PATH: deps.computerUseSkillPath })
+    expect(environment).toMatchObject({ PIRIG_SCHEDULE_TOKEN: 'schedule', PIRIG_BROWSER_TOKEN: 'browser', PIRIG_COLLABORATION_TOKEN: 'collaboration', PIRIG_MEDIA_TOKEN: 'media', PIRIG_CUA_DRIVER_PATH: '/cua', PIRIG_COMPUTER_USE_SKILL_PATH: deps.computerUseSkillPath })
+    expect(environment.PIRIG_MEDIA_EXTENSION_PATH).toBe('/image.ts')
     expect(environment.PIRIG_PI_FAST_MODE_EXTENSION_PATH).toBe(harness === 'pi' ? '/pi-fast.ts' : undefined)
     expect(environment.PIRIG_OMP_SUBAGENTS_ENABLED).toBe(harness === 'omp' ? '1' : undefined)
     expect(environment.PIRIG_OMP_SUBAGENT_MODEL).toBe(harness === 'omp' ? 'openai/gpt-5.6-luna' : undefined)
     expect(environment.PIRIG_SUBAGENT_GUARD_EXTENSION_PATH).toBe(harness === 'omp' ? '/subagent-guard.ts' : undefined)
     expect(environment.PIRIG_SUBAGENT_ROUTE_EXTENSION_PATH).toBe(harness === 'omp' ? '/subagent-route.ts' : undefined)
     expect(deps.cuaDriver.executable).toHaveBeenCalledTimes(1)
-    for (const bridge of [deps.scheduleBridge, deps.browserBridge, deps.collaborationBridge]) expect(bridge.revoke).not.toHaveBeenCalled()
+    for (const bridge of [deps.scheduleBridge, deps.browserBridge, deps.collaborationBridge, deps.mediaBridge]) expect(bridge.revoke).not.toHaveBeenCalled()
+  })
+
+  it('leaves the image tool out entirely when no image model is chosen', () => {
+    const deps = fixture()
+    deps.settings.mediaImage = { endpointId: '', model: '' }
+    const environment = extensionHarnessRuntimeEnvironment({ cwd: '/work', interactive: true }, { ...deps, harness: 'omp' })
+    expect(environment.PIRIG_MEDIA_TOKEN).toBeUndefined()
+    expect(environment.PIRIG_MEDIA_EXTENSION_PATH).toBeUndefined()
+    expect(deps.mediaBridge.environmentFor).not.toHaveBeenCalled()
   })
 
   it('attempts all earlier revocations even if one cleanup throws', () => {

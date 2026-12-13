@@ -9,6 +9,7 @@ import { groupModelsByProvider } from '@/hooks/useProviderCatalog'
 import { detectRendererPlatform, shortcutLabel } from '@/lib/platform-shortcuts'
 import type { SettingsMetaSectionProps } from './contracts'
 import { DraftSettingField } from './DraftSettingField'
+import { MediaSettings } from './MediaSettings'
 import { SettingsToggle } from './SettingsToggle'
 
 const APPROVAL_MODE_LABELS: Record<OmpApprovalMode, MessageKey> = {
@@ -251,6 +252,7 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
         </label>
         <p className="settings-group__description">{t('settings.agent.modelRouting.note')}</p>
       </section>
+      <MediaSettings settings={settings} onUpdate={onUpdate} />
       <section className="settings-group">
         <h2>{t('settings.agent.shortcuts.title')}</h2>
         <label className="settings-row">

@@ -9,6 +9,8 @@ opens it, switches sections, and closes it back to the workspace.
 - `settings-open` opens Settings on the `General` section.
 - `settings-section` switches to another section by its sidebar button.
 - `settings-model-routing` opens `Harness` and proves the `Model routing` group renders.
+- `settings-image-generation` proves the `Image generation` group renders and that
+  adding a provider preset persists into the settings store.
 - `settings-close` closes Settings and returns to the app shell.
 
 ## How to get to it (user POV)
@@ -30,12 +32,16 @@ Preconditions:
   `Settings section "Appearance" -> heading visible`,
   `Settings section "Harness" -> heading visible`,
   `Harness -> "Model routing" heading visible`,
+  `Harness -> "Image generation" heading visible`,
+  `Added the SenseNova endpoint -> provider card visible`,
+  `Endpoint persisted in the settings store (sensenova)`,
   `Escape closed Settings -> returned to app shell`.
 - **Proof.** The run writes `settings-general.png`, `settings-appearance.png`,
-  `settings-harness.png`, and `settings-model-routing.png` (plus `.aria.txt`) to
-  the `--out` dir. Appearance shows the System/Light/Dark theme control;
-  Harness scrolled to the model-routing group shows the main, subsession, and
-  subagent selects.
+  `settings-harness.png`, `settings-model-routing.png`, `settings-image-generation.png`,
+  and `settings-image-endpoint.png` (plus `.aria.txt`) to the `--out` dir. Appearance
+  shows the System/Light/Dark theme control; Harness scrolled to the model-routing
+  group shows the main, subsession, and subagent selects, and the image group
+  shows the target picker plus one card per configured endpoint.
 
 ## Gotchas
 

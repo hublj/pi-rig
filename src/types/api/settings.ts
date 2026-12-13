@@ -1,5 +1,6 @@
 import type { CheckoutStrategy } from './git'
 import type { HarnessId } from './harness'
+import type { MediaEndpoint, MediaRouting } from './media'
 export const THEME_MODES = ['system', 'light', 'dark'] as const
 export type ThemeMode = (typeof THEME_MODES)[number]
 /** One image chosen for the custom skin. The data URL is renderer-only and is never persisted in settings. */
@@ -94,6 +95,10 @@ export interface AppSettings {
   ompSubagentsEnabled: boolean
   /** Per-harness model routing for main sessions, chat-capable subsessions, and one-shot subagents. */
   modelRouting: Record<HarnessId, ModelRouting>
+  /** Image-generation endpoints the user added; secrets are held by the main process only. */
+  mediaEndpoints: MediaEndpoint[]
+  /** Endpoint and model the injected image tool uses; blank ids keep image generation off. */
+  mediaImage: MediaRouting
   /** Optional absolute executable overrides; blank keeps automatic discovery. */
   runtimePaths: Record<HarnessId, string>
   /** PiRig-managed ask_user tool, shared by every interactive harness. */

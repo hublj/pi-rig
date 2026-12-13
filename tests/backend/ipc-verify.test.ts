@@ -36,6 +36,7 @@ function services(): Record<string, unknown> {
     heartbeats: serviceStub(),
     schedules: { ...serviceStub(), onDidChange: vi.fn(() => () => undefined) },
     browser: { ...serviceStub(), onDidChange: vi.fn(() => vi.fn()), onPointer: vi.fn(() => vi.fn()), onActivity: vi.fn(() => vi.fn()) },
+    media: { credentials: serviceStub(), service: serviceStub() },
     omp: harnessStub(),
     pi: harnessStub(),
     applyInterfaceZoom: vi.fn(),

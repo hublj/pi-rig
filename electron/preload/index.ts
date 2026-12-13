@@ -150,6 +150,10 @@ const api: PiRigApi = {
     setSkillEnabled: (path, enabled, harness) => invoke('plugins:set-skill-enabled', path, enabled, harness),
     removeSkill: (path, harness) => invoke('plugins:remove-skill', path, harness),
   },
+  media: {
+    keys: () => invoke('media:key-presence'),
+    setKey: (endpointId, key) => invoke('media:set-key', { endpointId, key }),
+  },
   settings: {
     get: () => invoke('settings:get'),
     update: (patch) => invoke('settings:update', patch),

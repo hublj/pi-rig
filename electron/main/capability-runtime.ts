@@ -13,12 +13,14 @@ export interface RuntimeCapabilityBridges {
   scheduleBridge: RuntimeCapabilityBridge
   browserBridge: RuntimeCapabilityBridge
   collaborationBridge: RuntimeCapabilityBridge
+  mediaBridge: RuntimeCapabilityBridge
 }
 
 const TOKEN_KEYS = {
   scheduleBridge: 'PIRIG_SCHEDULE_TOKEN',
   browserBridge: 'PIRIG_BROWSER_TOKEN',
   collaborationBridge: 'PIRIG_COLLABORATION_TOKEN',
+  mediaBridge: 'PIRIG_MEDIA_TOKEN',
 } as const
 
 type BridgeName = keyof RuntimeCapabilityBridges
@@ -51,6 +53,7 @@ export interface CapabilityExtensionPaths {
   askUser: string
   subagentGuard: string
   subagentRoute: string
+  image: string
 }
 
 /**
@@ -66,23 +69,29 @@ export function extensionRuntimeEnvironment(
   extensionPaths: CapabilityExtensionPaths,
   askUserEnabled = true,
   browserEnabled = true,
+  mediaBridgeEnvironment: () => NodeJS.ProcessEnv = () => ({}),
 ): NodeJS.ProcessEnv {
   const { PIRIG_SCHEDULE_SKILL_PATH: _scheduleSkill, ...scheduleEnvironment } = scheduleBridgeEnvironment
   const browserEnvironment = browserEnabled ? browserBridgeEnvironment() : {}
   const { PIRIG_BROWSER_SKILL_PATH: _browserSkill, ...runtimeBrowserEnvironment } = browserEnvironment
+  const mediaEnvironment = mediaBridgeEnvironment()
   return {
     ...scheduleEnvironment,
     ...runtimeBrowserEnvironment,
+    ...mediaEnvironment,
     PIRIG_SCHEDULE_EXTENSION_PATH: extensionPaths.schedule,
     PIRIG_BROWSER_EXTENSION_PATH: browserEnabled ? extensionPaths.browser : undefined,
     PIRIG_ASK_USER_EXTENSION_PATH: askUserEnabled ? extensionPaths.askUser : undefined,
+    // No broker claim means image generation is off: the extension stays unloaded
+    // rather than registering a tool that can only fail.
+    PIRIG_MEDIA_EXTENSION_PATH: mediaEnvironment.PIRIG_MEDIA_URL ? extensionPaths.image : undefined,
     PIRIG_MANAGES_ASK_USER: '1',
   }
 }
 
 export interface ExtensionHarnessEnvironmentDependencies extends RuntimeCapabilityBridges {
   harness: 'omp' | 'pi'
-  settings: Pick<AppSettings, 'browserEnabled' | 'askUserEnabled' | 'computerUseEnabled' | 'ompSubagentsEnabled'>
+  settings: Pick<AppSettings, 'browserEnabled' | 'askUserEnabled' | 'computerUseEnabled' | 'ompSubagentsEnabled' | 'mediaImage'>
   extensionPaths: CapabilityExtensionPaths
   cuaDriver: { executable(): string | null }
   computerUseSkillPath: string
@@ -100,7 +109,8 @@ export function extensionHarnessRuntimeEnvironment(scope: RuntimeEnvironmentScop
   const { settings, harness } = dependencies
   const cuaDriverPath = settings.computerUseEnabled ? dependencies.cuaDriver.executable() : null
   return buildCapabilityEnvironment(dependencies, (mint) => ({
-    ...extensionRuntimeEnvironment(mint('scheduleBridge', scope), () => mint('browserBridge', scope), dependencies.extensionPaths, settings.askUserEnabled && scope.interactive, settings.browserEnabled),
+    ...extensionRuntimeEnvironment(mint('scheduleBridge', scope), () => mint('browserBridge', scope), dependencies.extensionPaths, settings.askUserEnabled && scope.interactive, settings.browserEnabled,
+      () => (settings.mediaImage.endpointId && settings.mediaImage.model ? mint('mediaBridge', scope) : {})),
     ...mint('collaborationBridge', { ...scope, harness }),
     ...(harness === 'pi' ? { PIRIG_PI_FAST_MODE_EXTENSION_PATH: dependencies.piFastModeExtensionPath } : {}),
     ...(harness === 'omp' ? {
@@ -123,7 +133,7 @@ interface RuntimeCapabilityBinding {
 
 /** Bind the first session discovered by a newly started runtime on every broker. */
 export function bindRuntimeCapabilities(environment: NodeJS.ProcessEnv, info: RuntimeInfo, bridges: Record<BridgeName, RuntimeCapabilityBinding>): void {
-  for (const name of ['scheduleBridge', 'browserBridge', 'collaborationBridge'] as const) {
+  for (const name of ['scheduleBridge', 'browserBridge', 'collaborationBridge', 'mediaBridge'] as const) {
     bridges[name].bindSession(environment[TOKEN_KEYS[name]], info.sessionFile, info.runtimeId)
   }
 }

@@ -1,6 +1,6 @@
 import { session } from 'electron'
 import { isAbsolute } from 'node:path'
-import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, MODEL_ROUTE_FIELDS, OMP_APPROVAL_MODES, BROWSER_PARTITION, HARNESS_IDS, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings, } from '../../src/types/api'
+import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, MODEL_ROUTE_FIELDS, MEDIA_PROTOCOLS, OMP_APPROVAL_MODES, BROWSER_PARTITION, HARNESS_IDS, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings, type MediaEndpoint } from '../../src/types/api'
 import { MAX_CATALOG_PROVIDERS } from './model-catalog'
 import { createKeyedMutex } from './lib/async'
 import type { JsonStateStore } from './store'
@@ -158,6 +158,22 @@ export class SettingsService {
         }
         return routing
       },
+      mediaEndpoints: (value) => this.mediaEndpoints(value),
+      mediaImage: (value) => {
+        if (!isRecord(value)) throw new TypeError('mediaImage must be an object')
+        rejectUnknownKeys(value, ['endpointId', 'model'], 'mediaImage')
+        const endpointId = requireString(value.endpointId, 'mediaImage.endpointId', { max: 40, trim: true })
+        const model = requireString(value.model, 'mediaImage.model', { max: 120, trim: true })
+        if (!endpointId) {
+          if (model) throw new TypeError('mediaImage.model needs an endpoint')
+          return { endpointId: '', model: '' }
+        }
+        const endpoint = this.get().mediaEndpoints.find((entry) => entry.id === endpointId)
+        if (!endpoint) throw new TypeError(`mediaImage.endpointId ${endpointId} is not configured`)
+        if (!model) throw new TypeError('mediaImage.model is required')
+        if (!endpoint.models.includes(model)) throw new TypeError(`mediaImage.model ${model} is not offered by ${endpoint.label}`)
+        return { endpointId, model }
+      },
     }
     const keys = Object.keys(validators) as Array<keyof AppSettings>
     rejectUnknownKeys(raw, keys, 'settings patch')
@@ -202,6 +218,27 @@ export class SettingsService {
       if (!isModelKey(key)) throw new TypeError(`${label}[${index}] is not a valid model key`)
       return key
     }))]
+  }
+
+  private mediaEndpoints(value: unknown): MediaEndpoint[] {
+    if (!Array.isArray(value) || value.length > 12) throw new TypeError('mediaEndpoints must be a bounded array')
+    const ids = new Set<string>()
+    return value.map((entry, index) => {
+      if (!isRecord(entry)) throw new TypeError(`mediaEndpoints[${index}] must be an object`)
+      rejectUnknownKeys(entry, ['id', 'label', 'protocol', 'baseUrl', 'models'], `mediaEndpoints[${index}]`)
+      const id = requireString(entry.id, `mediaEndpoints[${index}].id`, { min: 1, max: 40, trim: true })
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new TypeError(`mediaEndpoints[${index}].id must be a lowercase slug`)
+      if (ids.has(id)) throw new TypeError(`mediaEndpoints[${index}].id ${id} is duplicated`)
+      ids.add(id)
+      if (!isOneOf(MEDIA_PROTOCOLS, entry.protocol)) throw new TypeError(`mediaEndpoints[${index}].protocol is not supported`)
+      const label = requireString(entry.label, `mediaEndpoints[${index}].label`, { max: 60, trim: true }) || id
+      const baseUrl = requireWebUrl(entry.baseUrl, { max: 2_048 })
+      if (!Array.isArray(entry.models) || entry.models.length > 24) throw new TypeError(`mediaEndpoints[${index}].models must be a bounded array`)
+      const models = [...new Set(entry.models.map((model, modelIndex) => (
+        requireString(model, `mediaEndpoints[${index}].models[${modelIndex}]`, { min: 1, max: 120, trim: true })
+      )))]
+      return { id, label, protocol: entry.protocol, baseUrl, models }
+    })
   }
 
   async resetBrowserData(): Promise<boolean> {

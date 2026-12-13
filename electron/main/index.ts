@@ -41,6 +41,9 @@ import { logEvent, openAppLog } from './lib/app-log'
 import { mirrorBundledSkill } from './lib/bundled-skill-mirror'
 import { migrateLegacyUserData } from './lib/user-data-migration'
 import { AgentBrowserBridge } from './browser/agent-bridge'
+import { MediaBridge } from './media/agent-bridge'
+import { MediaCredentials } from './media/credentials'
+import { MediaService } from './media/service'
 import { AgentBrowserService } from './browser/agent-service'
 import { stopProjectResources } from './browser/project-cleanup'
 import { AgentCollaborationBridge } from './collaboration/agent-bridge'
@@ -389,6 +392,7 @@ const gitAdvanced = new GitAdvancedService(git)
   const contextPrefixExtensionPath = extensionPathFor('omp', 'contextPrefix')
   const subagentGuardExtensionPath = extensionPathFor('omp', 'subagentGuard')
   const subagentRouteExtensionPath = extensionPathFor('omp', 'subagentRoute')
+  const mediaExtensionPath = extensionPathFor('omp', 'image')
   const piFastModeExtensionPath = extensionPathFor('pi', 'piFastMode')
   const shellOutputExtensionPath = extensionPathFor('pi', 'shellOutput')
   // Extensions are handed to external harness processes by absolute path, so a
@@ -452,6 +456,10 @@ const gitAdvanced = new GitAdvancedService(git)
   })
   agentBrowser = browserService
   const browserBridge = new AgentBrowserBridge({ service: browserService, terminals, extensionPath: ompBrowserExtensionPath, skillPath: browserSkillPath })
+  // Image keys are deliberately outside settings so they never reach a renderer.
+  const mediaCredentials = new MediaCredentials(join(app.getPath('userData'), 'media-keys.json'))
+  const mediaService = new MediaService({ credentials: mediaCredentials, settings: () => stateStore.getSettings() })
+  const mediaBridge = new MediaBridge({ service: mediaService, extensionPath: mediaExtensionPath })
   const collaborationBridge = new AgentCollaborationBridge({
     extensionPath: collaborationExtensionPath,
     sessions: { omp: ompSessions, pi: piSessions },
@@ -473,6 +481,7 @@ const gitAdvanced = new GitAdvancedService(git)
     piScheduleBridge.start(),
     browserBridge.start(),
     collaborationBridge.start(),
+    mediaBridge.start(),
   ])
   agentScheduleBridges = [ompScheduleBridge, piScheduleBridge]
   agentBrowserBridge = browserBridge
@@ -482,6 +491,7 @@ const gitAdvanced = new GitAdvancedService(git)
       ['schedule', runtimeScheduleBridge, environment.PIRIG_SCHEDULE_TOKEN],
       ['browser', browserBridge, environment.PIRIG_BROWSER_TOKEN],
       ['collaboration', collaborationBridge, environment.PIRIG_COLLABORATION_TOKEN],
+      ['media', mediaBridge, environment.PIRIG_MEDIA_TOKEN],
     ]
     for (const [name, bridge, token] of claims) {
       try { bridge.revoke(token) } catch (error) {
@@ -498,26 +508,27 @@ const gitAdvanced = new GitAdvancedService(git)
     askUser: ompAskUserExtensionPath,
     subagentGuard: subagentGuardExtensionPath,
     subagentRoute: subagentRouteExtensionPath,
+    image: mediaExtensionPath,
   }
   ompManager.setRuntimeEnvironmentProvider((scope) => extensionHarnessRuntimeEnvironment(scope, {
     harness: 'omp', settings: stateStore.getSettings(), extensionPaths: capabilityExtensionPaths,
-    scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
+    scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, mediaBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
     subagentRouteExtensionPath, ompSubagentModel: stateStore.getSettings().modelRouting.omp.subagent || stateStore.getSettings().modelRouting.omp.main,
   }))
   ompManager.setRuntimeStartListener((environment, info) => bindRuntimeCapabilities(environment, info, {
-    scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge,
+    scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, mediaBridge,
   }))
   ompManager.setRuntimeEndListener((environment) => revokeRuntimeCapabilities(environment, ompScheduleBridge))
   // Pi runtimes receive the identical capability surface: pi's extension API
   // is the ancestor of OMP's, so the omp-work-* files are shared by design.
   piManager.setRuntimeEnvironmentProvider((scope) => extensionHarnessRuntimeEnvironment(scope, {
     harness: 'pi', settings: stateStore.getSettings(), extensionPaths: capabilityExtensionPaths,
-    scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
+    scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge, mediaBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
     subagentRouteExtensionPath,
     piFastModeExtensionPath, shellOutputExtensionPath,
   }))
   piManager.setRuntimeStartListener((environment, info) => bindRuntimeCapabilities(environment, info, {
-    scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge,
+    scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge, mediaBridge,
   }))
   piManager.setRuntimeEndListener((environment) => revokeRuntimeCapabilities(environment, piScheduleBridge))
   if (shutdownStarted) return
@@ -555,6 +566,7 @@ const gitAdvanced = new GitAdvancedService(git)
   trustedRendererUrl = resolveRendererUrl({ isPackaged: app.isPackaged, rendererRoot: resolve(__dirname, '../renderer'), developmentUrl: process.env.ELECTRON_RENDERER_URL })
   ipc = registerIpc({
     meta, refreshHarnesses, checkouts, terminals, git, gitAdvanced, settings, updates, cuaDriver, schedules, browser: browserService,
+    media: { credentials: mediaCredentials, service: mediaService },
     popupApplicationMenu, setTitleBarTheme,
     omp: { projects: ompProjects, sessions: ompSessions, agents: ompManager, catalog: ompCatalog, plugins: ompPlugins },
     pi: { projects: piProjects, sessions: piSessions, agents: piManager, catalog: piCatalog, plugins: piPlugins },

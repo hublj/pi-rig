@@ -93,6 +93,7 @@ const expectedRegistrations: Record<string, Registration[]> = {
   'omp-work-context-prefix.ts': [{ kind: 'event', name: 'before_agent_start' }],
   'omp-work-subagent-guard.ts': [{ kind: 'event', name: 'tool_call' }],
   'omp-work-subagent-route.ts': [{ kind: 'event', name: 'before_subagent_spawn' }],
+  'omp-work-image.ts': [{ kind: 'tool', name: 'pirig_image_generate' }],
   // Deliberately shadows the built-in tool: the extension re-registers `bash`
   // so command output is decoded with the OEM code page on Windows.
   'omp-work-shell-output.ts': [{ kind: 'tool', name: 'bash' }],
@@ -106,6 +107,7 @@ const brokerVariables: Partial<Record<ExtensionInjection['capability'], readonly
   browser: ['PIRIG_BROWSER_URL', 'PIRIG_BROWSER_TOKEN'],
   schedule: ['PIRIG_SCHEDULE_URL', 'PIRIG_SCHEDULE_TOKEN'],
   collaboration: ['PIRIG_COLLABORATION_URL', 'PIRIG_COLLABORATION_TOKEN'],
+  image: ['PIRIG_MEDIA_URL', 'PIRIG_MEDIA_TOKEN'],
 }
 
 const LEGACY_UNPREFIXED_TOOLS = [

@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import type { HarnessId } from '../../src/types/api'
 
-export type ExtensionCapability = 'schedule' | 'browser' | 'askUser' | 'collaboration' | 'piFastMode' | 'contextPrefix' | 'shellOutput' | 'subagentGuard' | 'subagentRoute'
+export type ExtensionCapability = 'schedule' | 'browser' | 'askUser' | 'collaboration' | 'piFastMode' | 'contextPrefix' | 'shellOutput' | 'subagentGuard' | 'subagentRoute' | 'image'
 export interface ExtensionInjection {
   readonly capability: ExtensionCapability
   readonly filename: string
@@ -17,6 +17,7 @@ const injectionsByHarness = {
     { capability: 'contextPrefix', filename: 'omp-work-context-prefix.ts', environmentVariable: 'PIRIG_CONTEXT_PREFIX_EXTENSION_PATH' },
     { capability: 'subagentGuard', filename: 'omp-work-subagent-guard.ts', environmentVariable: 'PIRIG_SUBAGENT_GUARD_EXTENSION_PATH' },
     { capability: 'subagentRoute', filename: 'omp-work-subagent-route.ts', environmentVariable: 'PIRIG_SUBAGENT_ROUTE_EXTENSION_PATH' },
+    { capability: 'image', filename: 'omp-work-image.ts', environmentVariable: 'PIRIG_MEDIA_EXTENSION_PATH' },
   ],
   pi: [
     { capability: 'piFastMode', filename: 'pi-work-fast-mode.ts', environmentVariable: 'PIRIG_PI_FAST_MODE_EXTENSION_PATH' },
@@ -26,6 +27,7 @@ const injectionsByHarness = {
     { capability: 'askUser', filename: 'omp-work-ask-user.ts', environmentVariable: 'PIRIG_ASK_USER_EXTENSION_PATH' },
     { capability: 'collaboration', filename: 'omp-work-collaboration.ts', environmentVariable: 'PIRIG_COLLABORATION_EXTENSION_PATH' },
     { capability: 'contextPrefix', filename: 'omp-work-context-prefix.ts', environmentVariable: 'PIRIG_CONTEXT_PREFIX_EXTENSION_PATH' },
+    { capability: 'image', filename: 'omp-work-image.ts', environmentVariable: 'PIRIG_MEDIA_EXTENSION_PATH' },
   ],
 } as const satisfies Readonly<Record<HarnessId, readonly ExtensionInjection[]>>
 

@@ -29,6 +29,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
     omp: { main: '', subsession: '', subagent: '' },
     pi: { main: '', subsession: '', subagent: '' },
   },
+  mediaEndpoints: [],
+  mediaImage: { endpointId: '', model: '' },
   runtimePaths: { omp: '', pi: '' },
   askUserEnabled: false,
 askUserTimeoutMs: 120_000,

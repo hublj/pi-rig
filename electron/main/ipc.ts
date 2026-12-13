@@ -20,12 +20,14 @@ import type { SessionService } from './sessions'
 import type { TerminalService } from './terminal'
 import type { UpdateService } from './updates'
 import type { AgentBrowserService } from './browser/agent-service'
+import type { MediaCredentials } from './media/credentials'
+import type { MediaService } from './media/service'
 import { createKeyedMutex } from './lib/async'
 import { appLogFile, logEvent } from './lib/app-log'
 import { deleteCustomProvider, probeCustomModels, readCustomProviders, saveCustomProvider } from './custom-providers'
 import { chooseCustomSkin, customSkinReadPath, isApprovedCustomSkinPath, readCustomSkinFile } from './custom-skin'
 import type { CustomModelProbeRequest, CustomProviderSaveInput } from '../../src/types/api/custom-providers'
-import { boundedErrorMessage, firstAccepted, isOneOf, requireBoolean, requireExistingPath, requireRecord, requireString, requireWebUrl } from './validation'
+import { boundedErrorMessage, firstAccepted, isOneOf, rejectUnknownKeys, requireBoolean, requireExistingPath, requireRecord, requireString, requireWebUrl } from './validation'
 
 interface Services {
   meta: AppMeta
@@ -41,6 +43,8 @@ interface Services {
   cuaDriver: CuaDriverService
   schedules: AutomationService
   browser: AgentBrowserService
+  /** Image endpoints: `service` draws, `credentials` owns the keys the renderer must never see. */
+  media: { credentials: MediaCredentials; service: MediaService }
   /** OMP-harness counterparts; always constructed, even when the omp CLI is absent. */
   omp: HarnessServices
   /** Pi-harness counterparts; always constructed, even when the pi CLI is absent. */
@@ -513,6 +517,19 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     }
   })
   handle('settings:agent-shells', () => detectAgentShells(DEFAULT_AGENT_SHELL_DEPS))
+  // Image keys never travel back to a renderer: settings expose presence only.
+  handle('media:key-presence', () => services.media.credentials.presence(services.settings.get().mediaEndpoints.map((entry) => entry.id)))
+  handle('media:set-key', async (_event, raw) => {
+    const input = requireRecord(raw, 'key request')
+    rejectUnknownKeys(input, ['endpointId', 'key'], 'key request')
+    const endpointId = requireString(input.endpointId, 'endpointId', { min: 1, max: 40, trim: true })
+    const endpoint = services.settings.get().mediaEndpoints.find((entry) => entry.id === endpointId)
+    if (!endpoint) throw new TypeError(`Unknown image endpoint ${endpointId}`)
+    // A pasted key can carry spaces or a stray newline; trim before storing.
+    const key = requireString(input.key, 'key', { max: 2_048, trim: true })
+    await services.media.credentials.set(endpointId, key)
+    return { hasKey: Boolean(key) }
+  })
   const settingsTransitions = createKeyedMutex<'settings'>()
   const reconcileSettings = async (previous: AppSettings, settings: AppSettings): Promise<void> => {
     if (settings.interfaceFontScale !== previous.interfaceFontScale) services.applyInterfaceZoom?.(settings.interfaceFontScale)
@@ -528,6 +545,17 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
       ])
     } else if (settings.ompApprovalMode !== previous.ompApprovalMode) {
       await services.omp.agents.requestRuntimeEnvironmentRefresh()
+    }
+    // The image tool only exists in a child whose env carries a broker claim, so
+    // changing the target (or clearing it) needs the same fresh-runtime treatment.
+    if (settings.mediaImage.endpointId !== previous.mediaImage.endpointId || settings.mediaImage.model !== previous.mediaImage.model) {
+      await Promise.all([
+        services.omp.agents.requestRuntimeEnvironmentRefresh(),
+        services.pi.agents.requestRuntimeEnvironmentRefresh(),
+      ])
+    }
+    if (settings.mediaEndpoints !== previous.mediaEndpoints) {
+      await services.media.credentials.prune(settings.mediaEndpoints.map((entry) => entry.id))
     }
     // Pi reads its subagent policy from its own settings file; OMP gets the
     // guard through the runtime environment. Both need a fresh child to apply.

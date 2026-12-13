@@ -198,6 +198,23 @@ async function settings(page, outDir) {
   await capture(page, outDir, 'settings-model-routing')
   proofs.push('Harness -> "Model routing" heading visible')
 
+  const mediaGroup = page.getByRole('heading', { name: 'Image generation', exact: true })
+  await mediaGroup.waitFor({ state: 'visible', timeout: 8_000 })
+  // The settings body is its own scroll container; bring the block to the top
+  // so the capture shows it, not the section above.
+  await mediaGroup.evaluate((node) => node.scrollIntoView({ block: 'start' }))
+  await page.waitForTimeout(150)
+  await capture(page, outDir, 'settings-image-generation')
+  proofs.push('Harness -> "Image generation" heading visible')
+
+  await page.getByRole('button', { name: /SenseNova/ }).click()
+  await page.waitForTimeout(200)
+  await capture(page, outDir, 'settings-image-endpoint')
+  proofs.push('Added the SenseNova endpoint -> provider card visible')
+  const persisted = await page.evaluate(async () => (await window.pirig.settings.get()).mediaEndpoints.map((entry) => entry.id))
+  if (!persisted.includes('sensenova')) throw new Error('SenseNova endpoint did not persist: ' + persisted.join(','))
+  proofs.push('Endpoint persisted in the settings store (' + persisted.join(', ') + ')')
+
   await page.keyboard.press('Escape')
   await page.locator('.settings-page').waitFor({ state: 'hidden', timeout: 8_000 })
   await page.locator(READY).waitFor({ state: 'visible', timeout: 8_000 })

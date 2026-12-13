@@ -242,3 +242,14 @@ it('keeps the existing two-minute questionnaire timeout and validates custom vis
     await expect(service.update({ askUserTimeoutMs: invalid })).rejects.toThrow()
   }
 })
+
+it('validates image endpoints and the chosen image target together', async () => {
+  const service = makeService()
+  const endpoint = { id: 'sensenova', label: '日日新', protocol: 'openai-images' as const, baseUrl: 'https://token.sensenova.cn/v1', models: ['sensenova-u1-fast'] }
+  await expect(service.update({ mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' } })).rejects.toThrow(/not configured/)
+  await service.update({ mediaEndpoints: [endpoint] })
+  await expect(service.update({ mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' } })).resolves.toMatchObject({ mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' } })
+  await expect(service.update({ mediaImage: { endpointId: 'sensenova', model: 'gpt-image-1' } })).rejects.toThrow(/not offered/)
+  await expect(service.update({ mediaEndpoints: [{ ...endpoint, id: 'Bad Id' }] })).rejects.toThrow(/lowercase slug/)
+  await expect(service.update({ mediaEndpoints: [{ ...endpoint, protocol: 'midjourney' }] })).rejects.toThrow(/protocol/)
+})
