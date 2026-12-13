@@ -335,6 +335,12 @@ interface WorkStepsProps {
   chrome?: boolean
   /** Provider notices keep the neutral note styling even without a part flag. */
   noticeMode?: boolean
+  /**
+   * Fold every step row into nothing so only the surrounding summary line
+   * remains. Notes, compactions, and child-agent messages are content rather
+   * than steps and stay in place.
+   */
+  folded?: boolean
 }
 
 /**
@@ -343,7 +349,7 @@ interface WorkStepsProps {
  * running opens its own body. A long turn therefore reads as a log that
  * advances step by step instead of one block that keeps growing.
  */
-export function WorkSteps({ parts, showReasoning, showTools, streaming = false, chrome = false, noticeMode = false }: WorkStepsProps) {
+export function WorkSteps({ parts, showReasoning, showTools, streaming = false, chrome = false, noticeMode = false, folded = false }: WorkStepsProps) {
   const { t } = useI18n()
   const [manual, setManual] = useState<Record<string, boolean>>({})
   const visible = useMemo(() => parts.filter((part) => (
@@ -375,7 +381,9 @@ export function WorkSteps({ parts, showReasoning, showTools, streaming = false, 
           ? <li className="work-steps__plain" key={view.key}><CompactionPart part={view.compaction} /></li>
           : view.agent
             ? <li className="work-steps__plain" key={view.key}><AgentActivityPart part={view.agent} /></li>
-            : <StepRow key={view.key} view={view} index={steppable.findIndex((step) => step.key === view.key)} open={isOpen(view.key)} numbered={chrome} streaming={streaming} onToggle={() => setManual((current) => ({ ...current, [view.key]: !(current[view.key] ?? view.key === runningKey) }))} />,
+            : folded
+              ? null
+              : <StepRow key={view.key} view={view} index={steppable.findIndex((step) => step.key === view.key)} open={isOpen(view.key)} numbered={chrome} streaming={streaming} onToggle={() => setManual((current) => ({ ...current, [view.key]: !(current[view.key] ?? view.key === runningKey) }))} />,
       )}
     </ol>
   </div>
@@ -402,7 +410,10 @@ function liveWorkStatusKey(parts: MessagePart[], showReasoning: boolean, showToo
 
 export function WorkDisclosure({ message, parts, showReasoning, showTools, running = message.streaming }: { message: TranscriptMessage; parts: MessagePart[]; showReasoning: boolean; showTools: boolean; running?: boolean }) {
   const { t } = useI18n()
-  const [open, setOpen] = useState(true)
+  // A finished turn opens as one summary line. Every step folds under it, and
+  // one click brings back the same step-by-step log the turn showed while it
+  // ran, so a long conversation reads as answers instead of a work history.
+  const [open, setOpen] = useState(false)
   const stepCount = useMemo(() => groupWorkSteps(parts).length, [parts])
   if (running) {
     const status = liveWorkStatusKey(message.parts, showReasoning, showTools)
@@ -422,7 +433,7 @@ export function WorkDisclosure({ message, parts, showReasoning, showTools, runni
       <button type="button" className="work-disclosure__button" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}<span>{stepCount > 0 ? t('transcript.workedForSteps', { duration, count: stepCount }) : t('transcript.workedFor', { duration })}</span>
       </button>
-      {open ? <WorkSteps parts={parts} showReasoning={showReasoning} showTools={showTools} chrome /> : null}
+      <WorkSteps parts={parts} showReasoning={showReasoning} showTools={showTools} chrome folded={!open} />
     </section>
   )
 }

@@ -246,10 +246,11 @@ describe('transcript rendering', () => {
     }])
 
     expect(html).toContain('Worked for 3s')
-    // A finished turn reads as folded lines: the newest step folds too, and its
-    // one-line preview keeps the decision visible without the whole block open.
+    // A finished turn folds to its summary line: the newest step folds too, so
+    // the transcript reads as answers and the step log is one click away.
     expect(html).toContain('aria-expanded="false"')
-    expect(html).toContain('This stays collapsed until requested.')
+    expect(html).not.toContain('This stays collapsed until requested.')
+    expect(html).toContain('work-disclosure__button')
     expect(html).not.toContain('thinking-dots')
   })
 
@@ -360,7 +361,8 @@ describe('transcript rendering', () => {
     expect(html).toContain('Worked for 1s')
     expect(html).toContain('The primary final report stays visible.')
     expect(html).toContain('Trailing lightweight reasoning.')
-    expect(html).toContain('Earlier reasoning.')
+    // Reasoning before the final report sits in the folded work block.
+    expect(html).not.toContain('Earlier reasoning.')
     expect(html).toContain('aria-label="Copy assistant message"')
   })
 

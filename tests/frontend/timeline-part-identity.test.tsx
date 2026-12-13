@@ -54,6 +54,30 @@ describe('timeline part identity', () => {
     expect(writeText).toHaveBeenCalledWith('Primary final report.')
   })
 
+  it('folds a finished turn to one summary line and reopens the step log on click', () => {
+    act(() => {
+      root.render(createElement(AssistantMessage, {
+        message: {
+          id: 'folded-turn', role: 'assistant', timestamp: 1_000, startedAt: 1_000, completedAt: 4_000,
+          parts: [
+            { type: 'thinking', text: 'Internal reasoning stays shelved.' },
+            { type: 'text', text: 'Final answer.' },
+          ],
+        },
+        showReasoning: true,
+        showTools: true,
+      }))
+    })
+
+    expect(container.querySelector('.work-step__head')).toBeNull()
+    expect(container.textContent).toContain('Worked for 3s')
+    expect(container.textContent).toContain('Final answer.')
+
+    act(() => { container.querySelector<HTMLButtonElement>('.work-disclosure__button')?.click() })
+    expect(container.querySelectorAll('.work-step__head')).toHaveLength(1)
+    expect(container.textContent).toContain('Internal reasoning stays shelved.')
+  })
+
   it('defers full argument serialization until a tool is expanded', () => {
     const toJSON = vi.fn(() => ({ payload: 'large input' }))
     const message: TranscriptMessage = { id: 'lazy-tool', role: 'assistant', parts: [{ type: 'toolCall', id: 'tool', name: 'Custom', args: { toJSON } }, { type: 'toolResult', text: 'output' }] }
