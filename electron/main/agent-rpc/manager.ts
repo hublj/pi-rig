@@ -380,6 +380,23 @@ export class AgentRpcManager {
 
   list(): RuntimeInfo[] { return [...this.runtimes.values()].map((runtime) => runtime.snapshot()) }
 
+  /**
+   * Ask every runtime that still looks busy for its live state. Shutdown uses
+   * this so a stale `isStreaming` flag cannot block the close prompt after the
+   * process behind it has already gone away.
+   */
+  async refreshLiveStates(): Promise<RuntimeInfo[]> {
+    const active = [...this.runtimes.values()].filter((runtime) => {
+      const info = runtime.snapshot()
+      return info.isStreaming
+        || info.isCompacting === true
+        || info.sessionActions?.active !== undefined
+        || (info.sessionActions?.queuedCount ?? 0) > 0
+    })
+    await Promise.all(active.map((runtime) => runtime.probeState().catch(() => undefined)))
+    return this.list()
+  }
+
   /** Cheap ownership probe for IPC routing; requireRuntime keeps the authoritative not-found error. */
   has(runtimeId: string): boolean { return this.runtimes.has(runtimeId) }
 

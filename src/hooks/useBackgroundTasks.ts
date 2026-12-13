@@ -84,6 +84,9 @@ export function useBackgroundTasks(bridge: PiRigApi | null, options: BackgroundT
       const task = tasksRef.current.find((candidate) => candidate.id === id)
       if (task?.status !== 'running') return false
       setTasks((current) => markBackgroundTaskStopping(current, id))
+      const otherLive = tasksRef.current.some((candidate) => candidate.runtimeId === task.runtimeId
+        && candidate.id !== task.id
+        && (candidate.status === 'running' || candidate.status === 'stopping'))
       if (task.toolCallId) {
         try {
           const cancelled = await bridge?.agent.cancelBackgroundTask(task.runtimeId, task.toolCallId)
@@ -93,6 +96,12 @@ export function useBackgroundTasks(bridge: PiRigApi | null, options: BackgroundT
                 ? { ...candidate, status: 'stopped', endedAt: Date.now(), updatedAt: Date.now() }
                 : candidate
             )))
+            // Killing the process is not enough: the tool call may still be
+            // pending inside the harness. On the last live task of this runtime,
+            // close the turn too so the run cannot stay "streaming" forever.
+            if (!otherLive) {
+              try { await bridge?.agent.command(task.runtimeId, { type: 'abort' }) } catch { /* the process is already gone; the close check reconciles */ }
+            }
             return true
           }
         } catch (error) {
@@ -123,18 +132,18 @@ export function useBackgroundTasks(bridge: PiRigApi | null, options: BackgroundT
     const at = Date.now()
     const ids = new Set(targets.map((task) => task.id))
     setTasks((current) => current.map((task) => (ids.has(task.id) ? { ...task, status: 'stopping', updatedAt: at } : task)))
-    const failedRuntimes = new Set<string>()
+    const runtimes = new Set(targets.map((task) => task.runtimeId))
     await Promise.all(targets.map(async (task) => {
-      if (task.toolCallId) {
-        try {
-          if (await bridge?.agent.cancelBackgroundTask(task.runtimeId, task.toolCallId)) return
-        } catch (error) {
-          reportError?.(new Error(`Could not stop background task: ${errorMessage(error)}`))
-        }
+      if (!task.toolCallId) return
+      try {
+        await bridge?.agent.cancelBackgroundTask(task.runtimeId, task.toolCallId)
+      } catch (error) {
+        reportError?.(new Error(`Could not stop background task: ${errorMessage(error)}`))
       }
-      failedRuntimes.add(task.runtimeId)
     }))
-    await Promise.all([...failedRuntimes].map(async (runtimeId) => {
+    // Every runtime that had a live row also gets its turn closed. Cancelling
+    // the process alone can leave the tool call pending and the run streaming.
+    await Promise.all([...runtimes].map(async (runtimeId) => {
       try {
         await bridge?.agent.command(runtimeId, { type: 'abort' })
       } catch {

@@ -713,6 +713,12 @@ export class RpcRuntime {
     } else if (raw.model === null) this.info.model = null
   }
 
+  /** Bounded live-state probe used before the close prompt; timeout leaves the last snapshot in place. */
+  async probeState(timeoutMs = 2_000): Promise<void> {
+    const state = await this.request({ type: 'get_state' }, timeoutMs)
+    this.updateFromState(state.data)
+  }
+
   private async refreshState(): Promise<void> {
     const state = await this.request({ type: 'get_state' }, 60_000)
     this.updateFromState(state.data)

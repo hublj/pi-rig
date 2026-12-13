@@ -36,7 +36,7 @@ function fixture() {
     shuttingDown: false, shutdownApproved: false, confirmingShutdown: false, keepHidden: false,
     rendererUrl: 'pirig://app/index.html', preloadPath: '/preload.js', theme: 'dark' as const, zoomFactor: 1.1, menuLocale: 'en' as const,
     ipc: { authorize: vi.fn(), revoke: vi.fn() }, background: null,
-    iconPath: () => '/icon.png', approveGuest: vi.fn(), cancelDownloads: vi.fn(), killTerminals: vi.fn(async () => {}), shutdownPrompt: () => null, requestShutdown: vi.fn(), log: vi.fn(),
+    iconPath: () => '/icon.png', approveGuest: vi.fn(), cancelDownloads: vi.fn(), killTerminals: vi.fn(async () => {}), requestClose: vi.fn(), log: vi.fn(),
     workArea: () => ({ x: 0, y: 0, width: 1440, height: 900 }),
     createWindow: vi.fn((_options: BrowserWindowConstructorOptions) => {
       const window = new TestWindow()
@@ -76,6 +76,19 @@ describe('main window controller', () => {
     await opening
     expect(window.show).toHaveBeenCalledOnce()
     expect(controller.current).toBe(window)
+  })
+
+  it('routes every window close through the async close request', async () => {
+    const { controller, context, created } = fixture()
+    const opening = controller.ensure()
+    created[0].finishLoad()
+    await opening
+    const event = { preventDefault: vi.fn() }
+
+    created[0].emit('close', event)
+
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(context.requestClose).toHaveBeenCalledWith(created[0])
   })
 
   it('does not revive a window if shutdown wins while its renderer loads', async () => {

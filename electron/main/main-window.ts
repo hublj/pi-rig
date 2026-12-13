@@ -5,7 +5,6 @@ import { bindRendererNavigation } from './renderer-navigation'
 import { hardenRenderer } from './renderer-security'
 import type { IpcRegistration } from './ipc'
 import type { MacBackgroundController } from './background'
-import type { ShutdownPrompt } from './app-lifecycle'
 import type { ApplicationMenuName, ThemeMode } from '../../src/types/api'
 import type { MenuLocale } from './application-menu'
 
@@ -114,8 +113,7 @@ interface MainWindowContext {
   approveGuest(contents: WebContents): void
   cancelDownloads(ownerId: number): void
   killTerminals(ownerId: number): Promise<void>
-  shutdownPrompt(): ShutdownPrompt | null
-  requestShutdown(window: BrowserWindow, prompt: ShutdownPrompt): void
+  requestClose(window: BrowserWindow): void
   log(message: string): void
   createWindow?(options: BrowserWindowConstructorOptions): BrowserWindow
   workArea?(): Rectangle
@@ -234,10 +232,8 @@ export class MainWindowController {
         event.preventDefault()
         return
       }
-      const prompt = this.context.shutdownPrompt()
-      if (!prompt) return
       event.preventDefault()
-      if (!this.context.confirmingShutdown) this.context.requestShutdown(window, prompt)
+      if (!this.context.confirmingShutdown) this.context.requestClose(window)
     })
     window.on('closed', () => {
       this.context.ipc?.revoke(rendererId)

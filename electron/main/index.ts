@@ -78,6 +78,7 @@ let backgroundMode: MacBackgroundController | null = null
 let shutdownStarted = false
 let shutdownApproved = false
 let confirmingShutdown = false
+let checkingShutdownWork = false
 let trustedRendererUrl = ''
 let packagedSmokeMarkerFile: string | null = null
 let startInBackground = false
@@ -101,8 +102,7 @@ const windows = new MainWindowController({
   approveGuest: (contents) => agentBrowser?.approveGuest(contents),
   cancelDownloads: (ownerId) => downloads?.cancelOwner(ownerId),
   killTerminals: async (ownerId) => { await terminals?.killOwner(ownerId) },
-  shutdownPrompt: pendingShutdownPrompt,
-  requestShutdown,
+  requestClose: (window) => { void requestWindowClose(window) },
   windowState: { read: () => mainWindowState().read(), write: (geometry) => mainWindowState().write(geometry) },
   log: (message) => console.error(message),
 })
@@ -138,9 +138,14 @@ function resourcePath(...segments: string[]): string {
 
 function appIconPath(): string { return resourcePath('icon.png') }
 
-function pendingShutdownPrompt(): ShutdownPrompt | null {
-  const runtimes = [...(ompAgents?.list() ?? []), ...(piAgents?.list() ?? [])]
-  return shutdownPrompt(activeShutdownWork(runtimes, automation?.hasActiveSchedules() ?? false))
+async function pendingShutdownPrompt(): Promise<ShutdownPrompt | null> {
+  // A stale isStreaming flag is possible after a killed tool call. Ask the
+  // harnesses for live state before deciding whether to interrupt the user.
+  const [ompRuntimes, piRuntimes] = await Promise.all([
+    ompAgents?.refreshLiveStates() ?? Promise.resolve([]),
+    piAgents?.refreshLiveStates() ?? Promise.resolve([]),
+  ])
+  return shutdownPrompt(activeShutdownWork([...ompRuntimes, ...piRuntimes], automation?.hasActiveSchedules() ?? false))
 }
 
 /**
@@ -157,6 +162,36 @@ function requestShutdown(window: BrowserWindow | null, prompt: ShutdownPrompt): 
   }).catch((error: unknown) => {
     console.error(`PiRig close confirmation failed: ${boundedErrorMessage(error)}`)
   }).finally(() => { confirmingShutdown = false })
+}
+
+/**
+ * Window close starts here because the native close event is synchronous.
+ * The live-state probe and the dialog are awaited before the window is
+ * allowed to go, so a stale streaming flag cannot produce a false prompt.
+ */
+async function requestWindowClose(window: BrowserWindow): Promise<void> {
+  if (shutdownStarted || shutdownApproved || confirmingShutdown || checkingShutdownWork) return
+  checkingShutdownWork = true
+  try {
+    const prompt = await pendingShutdownPrompt()
+    if (!prompt) {
+      shutdownApproved = true
+      app.quit()
+      return
+    }
+    confirmingShutdown = true
+    try {
+      if (!await confirmAppClose(window, prompt)) return
+    } finally {
+      confirmingShutdown = false
+    }
+    shutdownApproved = true
+    app.quit()
+  } catch (error: unknown) {
+    console.error(`PiRig window close check failed: ${boundedErrorMessage(error)}`)
+  } finally {
+    checkingShutdownWork = false
+  }
 }
 
 export function interfaceZoomFactor(): number {
@@ -553,7 +588,7 @@ const gitAdvanced = new GitAdvancedService(git)
       if (shutdownStarted || confirmingShutdown) return false
       confirmingShutdown = true
       try {
-        const prompt = pendingShutdownPrompt()
+        const prompt = await pendingShutdownPrompt()
         const window = windows.current && !windows.current.isDestroyed() && windows.current.isVisible() ? windows.current : null
         if (prompt && !await confirmAppClose(window, prompt)) return false
         if (shutdownStarted) return false
@@ -700,12 +735,25 @@ app.on('window-all-closed', () => {
 app.on('before-quit', (event) => {
   if (shutdownStarted) return
   if (!shutdownApproved) {
-    const prompt = pendingShutdownPrompt()
-    if (prompt) {
-      event.preventDefault()
-      if (!confirmingShutdown) requestShutdown(windows.current && !windows.current.isDestroyed() && windows.current.isVisible() ? windows.current : null, prompt)
-      return
-    }
+    event.preventDefault()
+    if (confirmingShutdown || checkingShutdownWork) return
+    checkingShutdownWork = true
+    void pendingShutdownPrompt().then((prompt) => {
+      if (shutdownStarted) return
+      if (prompt) {
+        if (!confirmingShutdown) requestShutdown(windows.current && !windows.current.isDestroyed() && windows.current.isVisible() ? windows.current : null, prompt)
+        return
+      }
+      shutdownApproved = true
+      app.quit()
+    }).catch((error: unknown) => {
+      console.error(`PiRig close check failed: ${boundedErrorMessage(error)}`)
+      if (!shutdownStarted) {
+        shutdownApproved = true
+        app.quit()
+      }
+    }).finally(() => { checkingShutdownWork = false })
+    return
   }
   event.preventDefault()
   shutdownStarted = true

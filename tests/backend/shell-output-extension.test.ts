@@ -80,4 +80,16 @@ describe('shell output extension process reporting', () => {
     expect((outcome as Error).message).toMatch(/Command exited with code|Command aborted/)
     expect(processEvent(events.at(-1))).toMatchObject({ toolCallId: 'call-cancel', status: 'stopped' })
   })
+
+  it('finishes the tool call when a detached descendant keeps the pipes open', async () => {
+    const { tool } = await fixture()
+    const started = Date.now()
+    const command = `node -e "const {spawn}=require('child_process'); const c=spawn(process.execPath,['-e','setTimeout(()=>{}, 10000)'],{detached:true,stdio:'inherit'}); c.unref(); console.log('parent-exit')"`
+    const result = await tool.execute('call-detached', { command, timeout: 15 }, undefined, () => {}, undefined)
+
+    expect(result.content[0].text).toContain('parent-exit')
+    // Without the drain window this waits for the detached child's inherited
+    // pipe handles for its full 10 seconds.
+    expect(Date.now() - started).toBeLessThan(7_000)
+  }, 20_000)
 })

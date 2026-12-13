@@ -287,8 +287,30 @@ function registerBash(pi: ExtensionApi): void {
       }
 
       const exitCode = await new Promise<number | null>((resolve) => {
-        child.on('error', () => resolve(null))
-        child.on('close', (code) => resolve(code))
+        let settled = false
+        let drainHandle: NodeJS.Timeout | undefined
+        const finish = (code: number | null): void => {
+          if (settled) return
+          settled = true
+          if (drainHandle) clearTimeout(drainHandle)
+          resolve(code)
+        }
+        child.once('error', () => finish(null))
+        child.once('close', (code) => finish(code))
+        child.once('exit', (code, exitSignal) => {
+          // A detached descendant can inherit stdout/stderr and keep `close`
+          // pending forever. The shell itself is gone at `exit`, so give the
+          // pipes a short drain window and then close them ourselves. This is
+          // what lets a killed background task finish its tool call instead of
+          // leaving the whole agent run stuck as "streaming".
+          drainHandle = setTimeout(() => {
+            child.stdout?.destroy()
+            child.stderr?.destroy()
+            finish(code ?? (exitSignal ? 1 : null))
+          }, 1_500)
+          drainHandle.unref?.()
+        })
+        if (child.exitCode !== null) finish(child.exitCode)
       })
       if (timeoutHandle) clearTimeout(timeoutHandle)
       if (signal) signal.removeEventListener('abort', onAbort)

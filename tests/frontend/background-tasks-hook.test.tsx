@@ -21,11 +21,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function startEvent(): PrimeEventEnvelope {
+function startEvent(toolCallId = 'call-1'): PrimeEventEnvelope {
   return {
     runtimeId: 'runtime-1',
     sessionFile: '/sessions/one.jsonl',
-    event: { type: 'tool_execution_start', toolCallId: 'call-1', toolName: 'bash', args: { command: 'npm run build' }, timestamp: Date.now() },
+    event: { type: 'tool_execution_start', toolCallId, toolName: 'bash', args: { command: 'npm run build' }, timestamp: Date.now() },
   }
 }
 
@@ -49,7 +49,7 @@ function fakeBridge(overrides: Partial<{ cancelBackgroundTask: PiRigApi['agent']
 }
 
 describe('useBackgroundTasks stop path', () => {
-  it('cancels the real shell job instead of aborting the whole turn', async () => {
+  it('cancels the real shell job and closes the turn when it was the last live row', async () => {
     const fake = fakeBridge()
     let latest: BackgroundTasksController | undefined
     function Harness() {
@@ -65,8 +65,27 @@ describe('useBackgroundTasks stop path', () => {
 
     expect(stopped).toBe(true)
     expect(fake.cancelBackgroundTask).toHaveBeenCalledWith('runtime-1', 'call-1')
-    expect(fake.command).not.toHaveBeenCalled()
+    expect(fake.command).toHaveBeenCalledWith('runtime-1', { type: 'abort' })
     expect(latest?.tasks[0].status).toBe('stopped')
+  })
+
+  it('does not abort the runtime while another background row is still live', async () => {
+    const fake = fakeBridge()
+    let latest: BackgroundTasksController | undefined
+    function Harness() {
+      latest = useBackgroundTasks(fake.bridge, { activeSessionFile: '/sessions/one.jsonl' })
+      return null
+    }
+    await act(async () => { root.render(<Harness />) })
+    await act(async () => {
+      fake.emit(startEvent('call-1'))
+      fake.emit(startEvent('call-2'))
+    })
+    expect(latest?.tasks).toHaveLength(2)
+    await act(async () => { await latest!.stop(latest!.tasks[0].id) })
+
+    expect(fake.cancelBackgroundTask).toHaveBeenCalledWith('runtime-1', 'call-1')
+    expect(fake.command).not.toHaveBeenCalled()
   })
 
   it('falls back to the runtime abort only when no real PID is tracked', async () => {
