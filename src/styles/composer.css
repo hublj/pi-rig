@@ -201,7 +201,7 @@
 /* Mid-turn the send arrow sits beside the stop control, slightly quieter so the
    emergency action stays the louder one. */
 .send-button--busy-send { margin-right: 5px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); }
-.composer-note { margin: 0; padding: 5px 0 0; color: var(--text-tertiary); background: var(--canvas); box-shadow: 0 13px 0 var(--canvas); font-size: 9.5px; text-align: center; }
+.composer-note { margin: 0; padding: 5px 0 0; color: var(--text-tertiary); background: var(--composer-note-surface); box-shadow: 0 13px 0 var(--composer-note-surface); font-size: 9.5px; text-align: center; }
 .composer-menu { position: absolute; z-index: 50; left: 7px; bottom: 47px; width: min(360px, calc(100% - 14px)); max-height: 260px; padding: 5px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); box-shadow: var(--shadow-popover); }
 .composer-menu button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 7px; color: var(--text-secondary); background: transparent; text-align: left; }
 .composer-menu button:hover, .composer-menu button.is-active { background: var(--surface-hover); }
