@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path'
 import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { ApplicationRevealQueue, activeShutdownWork, confirmAppClose, routeAllWindowsClosed, settleShutdown, shutdownPrompt, startupFailureDialog, type ShutdownPrompt } from './app-lifecycle'
+import { ApplicationRevealQueue, activeShutdownWork, confirmAppClose, finishWindowClose, routeAllWindowsClosed, settleShutdown, shutdownPrompt, startupFailureDialog, type ShutdownPrompt } from './app-lifecycle'
 import { boundedErrorMessage, firstAccepted } from './validation'
 import { isAllowedBrowserUrl } from '../../src/lib/browser-url'
 import { assertNoMcpAuthenticationCommand } from '../../src/lib/mcp-policy'
@@ -176,7 +176,7 @@ async function requestWindowClose(window: BrowserWindow): Promise<void> {
     const prompt = await pendingShutdownPrompt()
     if (!prompt) {
       shutdownApproved = true
-      app.quit()
+      finishWindowClose(window, () => app.quit())
       return
     }
     confirmingShutdown = true
@@ -186,7 +186,7 @@ async function requestWindowClose(window: BrowserWindow): Promise<void> {
       confirmingShutdown = false
     }
     shutdownApproved = true
-    app.quit()
+    finishWindowClose(window, () => app.quit())
   } catch (error: unknown) {
     console.error(`PiRig window close check failed: ${boundedErrorMessage(error)}`)
   } finally {

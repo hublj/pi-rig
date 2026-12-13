@@ -25,7 +25,7 @@ vi.mock('electron', () => electron)
 import '../../electron/main/index'
 import { isMacWindowCloseShortcut, loadInitialRenderer, mainWindowChromeOptions, windowCanvasColor } from '../../electron/main/main-window'
 import { hardenRenderer, registerRendererProtocol, RENDERER_CONTENT_SECURITY_POLICY, resolveRendererAssetPath } from '../../electron/main/renderer-security'
-import { ApplicationRevealQueue, activeShutdownWork, confirmAppClose, routeAllWindowsClosed, settleShutdown, shutdownPrompt, startupFailureDialog } from '../../electron/main/app-lifecycle'
+import { ApplicationRevealQueue, activeShutdownWork, confirmAppClose, finishWindowClose, routeAllWindowsClosed, settleShutdown, shutdownPrompt, startupFailureDialog } from '../../electron/main/app-lifecycle'
 import { StateMigrationError, UnsupportedStateVersionError } from '../../electron/main/store'
 import type { RuntimeInfo } from '../../src/types/api'
 import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
@@ -61,6 +61,17 @@ describe('application window lifecycle', () => {
     expect(windowCanvasColor('dark')).toBe('#171716')
     expect(windowCanvasColor('light')).toBe('#ffffff')
     expect(mainWindowChromeOptions('win32', 'dark').titleBarOverlay).toMatchObject({ color: windowCanvasColor('dark') })
+  })
+
+  it('closes the window before quitting so the native close path can finish', () => {
+    const close = vi.fn()
+    const quit = vi.fn()
+    finishWindowClose({ isDestroyed: () => false, close }, quit)
+    expect(close).toHaveBeenCalledOnce()
+    expect(quit).not.toHaveBeenCalled()
+
+    finishWindowClose({ isDestroyed: () => true, close }, quit)
+    expect(quit).toHaveBeenCalledOnce()
   })
 
   it('keeps the final state drain inside the shutdown watchdog', async () => {

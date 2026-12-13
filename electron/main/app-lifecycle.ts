@@ -55,6 +55,12 @@ export async function confirmAppClose(window: BrowserWindow | null, prompt: Shut
   return response === 1
 }
 
+/** Close the window normally first; calling app.quit() from a prevented close can leave the process behind. */
+export function finishWindowClose(window: Pick<BrowserWindow, 'isDestroyed' | 'close'>, quit: () => void): void {
+  if (window.isDestroyed()) quit()
+  else window.close()
+}
+
 export interface StartupFailureDialog {
   title: string
   detail: string
