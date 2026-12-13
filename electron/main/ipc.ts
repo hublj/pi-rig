@@ -534,6 +534,13 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     await services.media.credentials.set(endpointId, key)
     return { hasKey: Boolean(key) }
   })
+  handle('media:test', async (_event, raw) => {
+    const input = requireRecord(raw, 'test request')
+    rejectUnknownKeys(input, ['endpointId', 'model'], 'test request')
+    const endpointId = requireString(input.endpointId, 'endpointId', { min: 1, max: 40, trim: true })
+    const model = input.model === undefined ? undefined : requireString(input.model, 'model', { max: 256, trim: true })
+    return await services.media.service.testEndpoint(endpointId, model)
+  })
   const settingsTransitions = createKeyedMutex<'settings'>()
   const reconcileSettings = async (previous: AppSettings, settings: AppSettings): Promise<void> => {
     if (settings.interfaceFontScale !== previous.interfaceFontScale) services.applyInterfaceZoom?.(settings.interfaceFontScale)

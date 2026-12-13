@@ -153,6 +153,7 @@ const api: PiRigApi = {
   media: {
     keys: () => invoke('media:key-presence'),
     setKey: (endpointId, key) => invoke('media:set-key', { endpointId, key }),
+    test: (endpointId, model) => invoke('media:test', { endpointId, model }),
   },
   settings: {
     get: () => invoke('settings:get'),

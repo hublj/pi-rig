@@ -29,6 +29,15 @@ export interface MediaRouting {
   model: string
 }
 
+/** Result of one real image request from Settings; no file is written for a test. */
+export interface MediaTestResult {
+  endpoint: string
+  model: string
+  protocol: MediaProtocol
+  bytes: number
+  elapsedMs: number
+}
+
 /** A directory entry offered in Settings; adding one copies its fields into a MediaEndpoint. */
 export interface MediaPreset {
   id: string

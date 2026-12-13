@@ -12,6 +12,7 @@ import type { PluginCatalog, ExtensionInstallInput, McpConnectionInput, McpState
 import type { AgentBrowserState, AgentBrowserPointerEvent, AgentBrowserActivityEvent } from './api/browser'
 import type { AutomationScheduleRecord, ScheduleTiming, SchedulePreview, ScheduleInput, SchedulePatch, ScheduleRunRecord, ScheduleChangeEvent } from './api/schedules'
 import type { ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
+import type { MediaTestResult } from './api/media'
 export type { ChildSession, ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
 export type { CustomSkinImage } from './api/settings'
 export type {
@@ -26,7 +27,7 @@ export type {
 } from './api/custom-providers'
 export { CUSTOM_PROVIDER_APIS } from './api/custom-providers'
 export { MEDIA_PROTOCOLS } from './api/media'
-export type { MediaEndpoint, MediaPreset, MediaProtocol, MediaRouting } from './api/media'
+export type { MediaEndpoint, MediaPreset, MediaProtocol, MediaRouting, MediaTestResult } from './api/media'
 
 export interface AppMeta {
   version: string
@@ -216,6 +217,7 @@ export interface PiRigApi {
   media: {
     keys(): Promise<Record<string, boolean>>
     setKey(endpointId: string, key: string): Promise<{ hasKey: boolean }>
+    test(endpointId: string, model?: string): Promise<MediaTestResult>
   }
   browser: {
     state(): Promise<AgentBrowserState>

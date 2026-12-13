@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve } from 'node:path'
-import type { AppSettings, MediaEndpoint } from '../../../src/types/api'
+import type { AppSettings, MediaEndpoint, MediaTestResult } from '../../../src/types/api'
 import type { MediaCredentials } from './credentials'
 import { assertUsableMediaKey } from './credentials'
 
@@ -26,6 +26,7 @@ interface MediaServiceOptions {
 }
 
 const MAX_PROMPT = 4_000
+const TEST_PROMPT = 'PiRig connection test: a small red square centered on a white background.'
 const MAX_IMAGE_BYTES = 40 * 1024 * 1024
 const TIMEOUT_MS = 180_000
 
@@ -85,6 +86,44 @@ export class MediaService {
     }
     if (!saved.length) throw new Error('The provider returned no image data')
     return saved[0]
+  }
+
+  /**
+   * One real, minimal image request from Settings. Unlike `generate`, it writes
+   * no file: the caller only needs to know whether the endpoint, key, model and
+   * request shape work together, and what the provider says when they do not.
+   */
+  async testEndpoint(endpointId: string, requestedModel?: string): Promise<MediaTestResult> {
+    const settings = this.options.settings()
+    const endpoint = settings.mediaEndpoints.find((entry) => entry.id === endpointId)
+    if (!endpoint) throw new Error(`Unknown image endpoint ${endpointId}`)
+
+    const models = endpoint.models.map((entry) => entry.trim()).filter(Boolean)
+    const requested = (requestedModel ?? '').trim()
+    if (requested && !models.includes(requested)) {
+      throw new Error(`Model ${requested} is not listed for ${endpoint.label}; add it to Models first`)
+    }
+    const routed = settings.mediaImage.endpointId === endpoint.id ? settings.mediaImage.model.trim() : ''
+    const model = requested || (models.includes(routed) ? routed : models[0])
+    if (!model) throw new Error(`Add a model to ${endpoint.label} before testing`)
+
+    const key = await this.options.credentials.read(endpoint.id)
+    if (!key) throw new Error(`No API key stored for ${endpoint.label}; save one before testing`)
+    assertUsableMediaKey(key, endpoint.label)
+
+    const start = Date.now()
+    const images = endpoint.protocol === 'gemini'
+      ? await this.gemini(endpoint, model, key, TEST_PROMPT, 1)
+      : await this.openAiImages(endpoint, model, key, TEST_PROMPT, '1024x1024', 1)
+    const image = images[0]
+    if (!image) throw new Error('The provider returned no image data')
+    return {
+      endpoint: endpoint.label,
+      model,
+      protocol: endpoint.protocol,
+      bytes: image.byteLength,
+      elapsedMs: Date.now() - start,
+    }
   }
 
   private async openAiImages(endpoint: MediaEndpoint, model: string, key: string, prompt: string, size: string, count: number): Promise<Buffer[]> {

@@ -1,4 +1,6 @@
+import { createServer } from 'node:http'
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -170,6 +172,129 @@ describe('MediaService', () => {
     const service = new MediaService({ credentials, settings: () => settings({ mediaImage: { endpointId: '', model: '' } }), fetchImpl: fetchImpl as unknown as typeof fetch })
     await expect(service.generate({ prompt: 'x' }, directory)).rejects.toThrow(/not configured/)
     expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('tests an endpoint with one real request and writes no image file', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    await credentials.set('sensenova', 'sk-secret')
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ data: [{ b64_json: PNG.toString('base64') }] }), { status: 200 }))
+    const service = new MediaService({ credentials, settings: () => settings(), fetchImpl: fetchImpl as unknown as typeof fetch })
+
+    const result = await service.testEndpoint('sensenova')
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://token.sensenova.cn/v1/images/generations')
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer sk-secret')
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      model: 'sensenova-u1-fast',
+      prompt: expect.stringContaining('connection test'),
+      n: 1,
+      size: '1024x1024',
+    })
+    expect(result).toMatchObject({
+      endpoint: '日日新',
+      model: 'sensenova-u1-fast',
+      protocol: 'openai-images',
+      bytes: PNG.byteLength,
+    })
+    expect(result.elapsedMs).toBeGreaterThanOrEqual(0)
+    expect(readdirSync(directory)).toEqual(['keys.json'])
+  })
+
+  it('tests a Gemini endpoint with one image request', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    await credentials.set('gemini', 'AIza-test')
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ inlineData: { data: PNG.toString('base64') } }] } }],
+    }), { status: 200 }))
+    const gemini = settings({
+      mediaEndpoints: [{
+        id: 'gemini',
+        label: 'Gemini',
+        protocol: 'gemini',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+        models: ['gemini-2.5-flash-image'],
+      }],
+      mediaImage: { endpointId: '', model: '' },
+    })
+    const service = new MediaService({ credentials, settings: () => gemini, fetchImpl: fetchImpl as unknown as typeof fetch })
+
+    const result = await service.testEndpoint('gemini')
+
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toContain('/models/gemini-2.5-flash-image:generateContent?key=AIza-test')
+    expect(JSON.parse(String(init.body))).toMatchObject({ generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } })
+    expect(result).toMatchObject({ endpoint: 'Gemini', model: 'gemini-2.5-flash-image', protocol: 'gemini' })
+  })
+
+  it('tests a real local HTTP endpoint through fetch, not a mock', async () => {
+    const requests: Array<{ method?: string; url?: string; authorization?: string; body?: string }> = []
+    const server = createServer((request, response) => {
+      let body = ''
+      request.on('data', (chunk) => { body += chunk })
+      request.on('end', () => {
+        requests.push({ method: request.method, url: request.url, authorization: request.headers.authorization, body })
+        response.writeHead(200, { 'content-type': 'application/json' })
+        response.end(JSON.stringify({ data: [{ b64_json: PNG.toString('base64') }] }))
+      })
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const port = (server.address() as AddressInfo).port
+      const directory = tempDir()
+      const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+      await credentials.set('local', 'sk-live')
+      const localSettings = settings({
+        mediaEndpoints: [{
+          id: 'local',
+          label: 'Local',
+          protocol: 'openai-images',
+          baseUrl: `http://127.0.0.1:${port}/v1`,
+          models: ['test-model'],
+        }],
+        mediaImage: { endpointId: '', model: '' },
+      })
+      const service = new MediaService({ credentials, settings: () => localSettings })
+
+      const result = await service.testEndpoint('local')
+
+      expect(requests).toHaveLength(1)
+      expect(requests[0]).toMatchObject({
+        method: 'POST',
+        url: '/v1/images/generations',
+        authorization: 'Bearer sk-live',
+      })
+      expect(JSON.parse(requests[0].body ?? '{}')).toMatchObject({
+        model: 'test-model',
+        n: 1,
+        size: '1024x1024',
+      })
+      expect(result).toMatchObject({ endpoint: 'Local', model: 'test-model', bytes: PNG.byteLength })
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+  })
+
+  it('refuses a model that is not listed before any network call', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    await credentials.set('sensenova', 'sk-secret')
+    const fetchImpl = vi.fn()
+    const service = new MediaService({ credentials, settings: () => settings(), fetchImpl: fetchImpl as unknown as typeof fetch })
+
+    await expect(service.testEndpoint('sensenova', 'not-listed')).rejects.toThrow(/not listed/)
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('asks for a key before testing', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    const service = new MediaService({ credentials, settings: () => settings(), fetchImpl: vi.fn() as unknown as typeof fetch })
+
+    await expect(service.testEndpoint('sensenova')).rejects.toThrow(/No API key stored/)
   })
 
   it('refuses a stored key that cannot travel in an HTTP header, before any network call', async () => {

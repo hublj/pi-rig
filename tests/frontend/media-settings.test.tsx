@@ -93,4 +93,25 @@ describe('MediaSettings', () => {
     await act(async () => { save.click() })
     expect(setKey).toHaveBeenCalledWith('sensenova', 'sk-new')
   })
+
+  it('tests an endpoint and reports the returned model', async () => {
+    const test = vi.fn(async () => ({ endpoint: '日日新 SenseNova', model: 'sensenova-u1-fast', protocol: 'openai-images', bytes: 2048, elapsedMs: 1200 }))
+    Object.defineProperty(window, 'pirig', { configurable: true, value: { media: { keys: async () => ({ sensenova: true }), setKey: vi.fn(), test } } })
+    const onUpdate = vi.fn(async () => true)
+
+    await act(async () => {
+      root.render(<MediaSettings settings={{ ...DEFAULT_SETTINGS, mediaEndpoints: [endpoint], mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' } }} onUpdate={onUpdate} />)
+    })
+    await act(async () => { await Promise.resolve() })
+
+    const testButton = [...container.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Test') as HTMLButtonElement
+    expect(testButton).toBeTruthy()
+    await act(async () => {
+      testButton.click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(test).toHaveBeenCalledWith('sensenova', 'sensenova-u1-fast')
+    expect(container.textContent).toContain('sensenova-u1-fast returned an image (2.0 KB in 1.2s).')
+  })
 })

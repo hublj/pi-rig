@@ -118,6 +118,13 @@
 .media-endpoint__key span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .media-endpoint__key small { color: var(--text-3); font-size: 11px; }
 .media-endpoint__key input { width: 100%; }
+.media-endpoint__test { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px; }
+.media-endpoint__test span { flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.media-endpoint__test small { color: var(--text-3); font-size: 11px; }
+.media-endpoint__test select { flex: 0 1 220px; min-width: 0; }
+.settings-test-result { margin: 4px 0 0; font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.settings-test-result.is-success { color: var(--success); }
+.settings-test-result.is-error { color: var(--danger); }
 .media-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 2px; }
 .media-presets small { color: var(--text-3); margin-right: 4px; }
 @media (max-width: 900px) { .media-endpoint__key { grid-template-columns: 1fr; } }
