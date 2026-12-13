@@ -27,6 +27,25 @@ export const electronSecretCipher: SecretCipher = {
   decrypt: (buffer) => safeStorage.decryptString(buffer),
 }
 
+/**
+ * Image endpoints take an opaque ASCII token. A key pasted together with a
+ * console label ("sk-… 日日新") cannot travel in an HTTP header at all: the
+ * fetch layer rejects any value above U+00FF with an opaque ByteString error
+ * long before the provider sees the call. Fail at both the save boundary and
+ * the request boundary with a message that names the offending position.
+ */
+export function assertUsableMediaKey(key: string, endpointLabel: string): void {
+  for (let index = 0; index < key.length; index += 1) {
+    const code = key.charCodeAt(index)
+    if (code < 0x20 || code > 0x7e) {
+      const hex = code.toString(16).toUpperCase().padStart(4, '0')
+      throw new TypeError(
+        `The API key for ${endpointLabel} contains a non-ASCII character at position ${index + 1} (U+${hex}); paste only the key itself in Settings → Image generation`,
+      )
+    }
+  }
+}
+
 interface KeyFile {
   version: 1
   /** `enc:<base64>` when the OS keychain is available, `plain:<key>` otherwise. */

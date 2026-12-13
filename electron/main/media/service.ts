@@ -1,8 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import type { AppSettings, MediaEndpoint } from '../../../src/types/api'
-import { isMediaSize } from '../../../src/lib/media-presets'
 import type { MediaCredentials } from './credentials'
+import { assertUsableMediaKey } from './credentials'
 
 export interface ImageRequest {
   prompt: string
@@ -56,11 +56,14 @@ export class MediaService {
     if (!target) throw new Error('Image generation is not configured; pick an endpoint and model in Settings → Image generation')
     const key = await this.options.credentials.read(target.endpoint.id)
     if (!key) throw new Error(`No API key stored for ${target.endpoint.label}; add one in Settings → Image generation`)
+    // A key stored before the save-time check existed can still carry a pasted
+    // label; reject it here instead of failing inside fetch with a ByteString error.
+    assertUsableMediaKey(key, target.endpoint.label)
 
     const prompt = (request.prompt ?? '').trim()
     if (!prompt) throw new Error('prompt is required')
     if (prompt.length > MAX_PROMPT) throw new Error(`prompt exceeds ${MAX_PROMPT} characters`)
-    const size = isMediaSize(request.size) ? request.size : '1024x1024'
+    const size = normalizeMediaSize(request.size)
     const count = Math.min(Math.max(Math.round(request.count ?? 1), 1), 4)
 
     const images = target.endpoint.protocol === 'gemini'
@@ -86,17 +89,24 @@ export class MediaService {
 
   private async openAiImages(endpoint: MediaEndpoint, model: string, key: string, prompt: string, size: string, count: number): Promise<Buffer[]> {
     const url = `${endpoint.baseUrl.replace(/\/+$/, '')}/images/generations`
-    const body = { model, prompt, n: count, size, response_format: 'b64_json' }
+    // `response_format` is deliberately omitted: GPT Image models reject it
+    // outright, while most other OpenAI-compatible providers default to a URL
+    // that this code downloads anyway. Both reply shapes are accepted below.
+    const body = { model, prompt, n: count, size }
     const payload = await this.post(url, { Authorization: `Bearer ${key}` }, body)
     const entries = (payload as { data?: Array<{ b64_json?: unknown; url?: unknown }> }).data
     if (!Array.isArray(entries) || !entries.length) throw new Error('The provider returned no image data')
     const images: Buffer[] = []
     for (const entry of entries.slice(0, count)) {
       if (typeof entry?.b64_json === 'string' && entry.b64_json) {
-        images.push(assertSize(Buffer.from(entry.b64_json, 'base64')))
+        images.push(assertSize(decodeImage(entry.b64_json)))
         continue
       }
       if (typeof entry?.url === 'string' && entry.url) {
+        if (entry.url.startsWith('data:')) {
+          images.push(assertSize(decodeImage(entry.url)))
+          continue
+        }
         const response = await this.fetchImpl(entry.url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
         if (!response.ok) throw new Error(`Image download failed (${response.status})`)
         images.push(assertSize(Buffer.from(await response.arrayBuffer())))
@@ -113,7 +123,9 @@ export class MediaService {
     for (let index = 0; index < count; index += 1) {
       const payload = await this.post(url, {}, {
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseModalities: ['IMAGE'] },
+        // Gemini image models reject image-only output; TEXT must stay in the
+        // modality list even when only the inline image is used.
+        generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
       })
       const parts = (payload as { candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data?: unknown } }> } }> }).candidates?.[0]?.content?.parts
       const encoded = Array.isArray(parts) ? parts.find((part) => typeof part?.inlineData?.data === 'string')?.inlineData?.data : undefined
@@ -143,6 +155,35 @@ export class MediaService {
 function bounded(text: string): string {
   const trimmed = text.replace(/[A-Za-z0-9_-]{32,}/g, '[redacted]').trim()
   return trimmed.length > 300 ? `${trimmed.slice(0, 300)}…` : trimmed
+}
+
+const DATA_URL_PREFIX = /^data:[^,]*;base64,/i
+const SIZE_CONSTANTS = new Set(['2k', '4k'])
+
+/** A few providers wrap the payload in a data URL, in either `b64_json` or `url`. */
+function decodeImage(value: string): Buffer {
+  return Buffer.from(value.replace(DATA_URL_PREFIX, ''), 'base64')
+}
+
+/**
+ * Canvas sizes are provider-specific: GPT Image accepts 1024–1536 widths,
+ * SenseNova U1 Fast only its own 11 ratios, Ark also takes `2K`/`4K`. Pass
+ * through anything shaped like a size instead of silently forcing 1024x1024,
+ * and keep `auto`/`2K`/`4K` because those are literal API values.
+ */
+function normalizeMediaSize(value: unknown): string {
+  if (typeof value === 'string') {
+    const candidate = value.trim()
+    if (/^auto$/i.test(candidate)) return 'auto'
+    if (SIZE_CONSTANTS.has(candidate.toLowerCase())) return candidate.toUpperCase()
+    const match = /^(\d{2,4})x(\d{2,4})$/i.exec(candidate)
+    if (match) {
+      const width = Number(match[1])
+      const height = Number(match[2])
+      if (width >= 64 && width <= 8192 && height >= 64 && height <= 8192) return `${width}x${height}`
+    }
+  }
+  return '1024x1024'
 }
 
 function assertSize(bytes: Buffer): Buffer {

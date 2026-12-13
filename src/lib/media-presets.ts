@@ -67,11 +67,3 @@ export function mediaPresetLabel(preset: MediaPreset, labels: { openai: string; 
   if (preset.label) return preset.label
   return preset.protocol === 'gemini' ? labels.gemini : labels.openai
 }
-
-/** Aspect ratios each protocol accepts; the tool clamps to the nearest one. */
-export const MEDIA_SIZES = ['1024x1024', '1536x1024', '1024x1536', '2048x2048'] as const
-export type MediaSize = (typeof MEDIA_SIZES)[number]
-
-export function isMediaSize(value: unknown): value is MediaSize {
-  return typeof value === 'string' && (MEDIA_SIZES as readonly string[]).includes(value)
-}

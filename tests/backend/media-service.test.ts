@@ -81,10 +81,74 @@ describe('MediaService', () => {
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('https://token.sensenova.cn/v1/images/generations')
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer sk-secret')
-    expect(JSON.parse(String(init.body))).toMatchObject({ model: 'sensenova-u1-fast', prompt: 'a red fox', size: '1024x1024', response_format: 'b64_json' })
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>
+    expect(body).toMatchObject({ model: 'sensenova-u1-fast', prompt: 'a red fox', size: '1024x1024' })
+    expect(body).not.toHaveProperty('response_format')
     expect(result.path.startsWith(join(directory, 'pirig-images'))).toBe(true)
     expect(result.bytes).toBe(PNG.byteLength)
     expect(readdirSync(join(directory, 'pirig-images'))).toEqual(['fox.png'])
+  })
+
+  it('passes a provider-specific canvas through and decodes a data URL payload', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    await credentials.set('sensenova', 'sk-secret')
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      data: [{ b64_json: `data:image/png;base64,${PNG.toString('base64')}` }],
+    }), { status: 200 }))
+    const service = new MediaService({ credentials, settings: () => settings(), fetchImpl: fetchImpl as unknown as typeof fetch })
+
+    const result = await service.generate({ prompt: 'a wide fox', size: '2752x1536', filename: 'wide' }, directory)
+
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toMatchObject({ size: '2752x1536' })
+    expect(result.size).toBe('2752x1536')
+    expect(result.bytes).toBe(PNG.byteLength)
+    expect(readdirSync(join(directory, 'pirig-images'))).toEqual(['wide.png'])
+  })
+
+  it('downloads the URL reply that most providers return by default', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    await credentials.set('sensenova', 'sk-secret')
+    const fetchImpl = vi.fn(async (url: string) => url === 'https://token.sensenova.cn/v1/images/generations'
+      ? new Response(JSON.stringify({ data: [{ url: 'https://cdn.example.com/fox.png' }] }), { status: 200 })
+      : new Response(PNG, { status: 200 }))
+    const service = new MediaService({ credentials, settings: () => settings(), fetchImpl: fetchImpl as unknown as typeof fetch })
+
+    const result = await service.generate({ prompt: 'a red fox', filename: 'fox' }, directory)
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    expect(fetchImpl.mock.calls[1][0]).toBe('https://cdn.example.com/fox.png')
+    expect(result.bytes).toBe(PNG.byteLength)
+    expect(readdirSync(join(directory, 'pirig-images'))).toEqual(['fox.png'])
+  })
+
+  it('asks Gemini for text and image modalities', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    await credentials.set('gemini', 'AIza-test')
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ inlineData: { data: PNG.toString('base64') } }] } }],
+    }), { status: 200 }))
+    const gemini = settings({
+      mediaEndpoints: [{
+        id: 'gemini',
+        label: 'Gemini',
+        protocol: 'gemini',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+        models: ['gemini-2.5-flash-image'],
+      }],
+      mediaImage: { endpointId: 'gemini', model: 'gemini-2.5-flash-image' },
+    })
+    const service = new MediaService({ credentials, settings: () => gemini, fetchImpl: fetchImpl as unknown as typeof fetch })
+
+    const result = await service.generate({ prompt: 'a red fox' }, directory)
+
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toContain('/models/gemini-2.5-flash-image:generateContent?key=AIza-test')
+    expect(JSON.parse(String(init.body))).toMatchObject({ generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } })
+    expect(result.bytes).toBe(PNG.byteLength)
   })
 
   it('surfaces a readable message when the endpoint refuses', async () => {
@@ -105,6 +169,17 @@ describe('MediaService', () => {
     const fetchImpl = vi.fn()
     const service = new MediaService({ credentials, settings: () => settings({ mediaImage: { endpointId: '', model: '' } }), fetchImpl: fetchImpl as unknown as typeof fetch })
     await expect(service.generate({ prompt: 'x' }, directory)).rejects.toThrow(/not configured/)
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('refuses a stored key that cannot travel in an HTTP header, before any network call', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    // A key stored before the save-time check existed can still carry a pasted label.
+    await credentials.set('sensenova', 'sk-日')
+    const fetchImpl = vi.fn()
+    const service = new MediaService({ credentials, settings: () => settings(), fetchImpl: fetchImpl as unknown as typeof fetch })
+    await expect(service.generate({ prompt: 'x' }, directory)).rejects.toThrow(/non-ASCII character at position 4 \(U\+65E5\)/)
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 })

@@ -112,7 +112,7 @@ function registerTool(pi: OmpExtensionApi, Type: OmpTypebox): void {
         minLength: 1,
         maxLength: 4_000,
       }),
-      size: Type.String({ description: 'Optional canvas: 1024x1024, 1536x1024, 1024x1536, or 2048x2048. Default 1024x1024.' }),
+      size: Type.String({ description: 'Optional canvas accepted by the configured provider, e.g. 1024x1024, 1536x1024, 1024x1536, 2048x2048, 2752x1536, 2K, 4K, or auto. Default 1024x1024.' }),
       count: Type.Number({ description: 'How many variants to draw, 1 to 4. Default 1.', minimum: 1, maximum: 4 }),
       filename: Type.String({ description: 'Optional file stem, letters and digits only. Default is a timestamp.' }),
     }),

@@ -112,6 +112,36 @@ describe('provider visibility admission', () => {
   })
 })
 
+describe('image key admission', () => {
+  const endpoint = {
+    id: 'sensenova',
+    label: '日日新',
+    protocol: 'openai-images',
+    baseUrl: 'https://token.sensenova.cn/v1',
+    models: ['sensenova-u1.6-lite'],
+  }
+  function mediaServices() {
+    const set = vi.fn(async () => undefined)
+    services.settings = { get: () => ({ mediaEndpoints: [endpoint] }) }
+    services.media = { credentials: { set }, service: {} }
+    return set
+  }
+
+  it('rejects a copied console label before storing the key', async () => {
+    const set = mediaServices()
+    await expect(invoke('media:set-key', { endpointId: 'sensenova', key: 'sk-日' }))
+      .rejects.toThrow(/non-ASCII character at position 4 \(U\+65E5\)/)
+    expect(set).not.toHaveBeenCalled()
+  })
+
+  it('stores a trimmed ASCII key and clears it with an empty value', async () => {
+    const set = mediaServices()
+    await expect(invoke('media:set-key', { endpointId: 'sensenova', key: ' sk-abc ' })).resolves.toEqual({ hasKey: true })
+    expect(set).toHaveBeenCalledWith('sensenova', 'sk-abc')
+    await expect(invoke('media:set-key', { endpointId: 'sensenova', key: '' })).resolves.toEqual({ hasKey: false })
+  })
+})
+
 describe('trusted event broadcast lifetime', () => {
   it('checks registered contents identity rather than accepting a reused numeric ID', () => {
     const replacement = sender()

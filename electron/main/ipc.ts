@@ -21,6 +21,7 @@ import type { TerminalService } from './terminal'
 import type { UpdateService } from './updates'
 import type { AgentBrowserService } from './browser/agent-service'
 import type { MediaCredentials } from './media/credentials'
+import { assertUsableMediaKey } from './media/credentials'
 import type { MediaService } from './media/service'
 import { createKeyedMutex } from './lib/async'
 import { appLogFile, logEvent } from './lib/app-log'
@@ -527,6 +528,9 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     if (!endpoint) throw new TypeError(`Unknown image endpoint ${endpointId}`)
     // A pasted key can carry spaces or a stray newline; trim before storing.
     const key = requireString(input.key, 'key', { max: 2_048, trim: true })
+    // A copied console row brings its Chinese label along; reject it now so the
+    // settings dialog explains the problem instead of a later ByteString failure.
+    if (key) assertUsableMediaKey(key, endpoint.label)
     await services.media.credentials.set(endpointId, key)
     return { hasKey: Boolean(key) }
   })
