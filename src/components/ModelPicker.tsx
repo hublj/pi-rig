@@ -3,6 +3,7 @@ import { Brain, Check, ChevronDown, Search } from 'lucide-react'
 import { memo, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { PrimeModelDescriptor, PrimeProviderDescriptor } from '@/types/api'
 import { useI18n } from '@/lib/i18n'
+import { compactModelName } from '@/lib/models'
 
 interface ModelPickerProps {
   value: string
@@ -105,6 +106,7 @@ export const ModelPicker = memo(function ModelPicker({ value, modelsByProvider, 
 
   const resultCount = visibleModels.length
   const selectedName = selected?.name ?? t('modelPicker.noModel')
+  const triggerName = selected ? compactModelName(selected.name) : selectedName
   return (
     <div className="model-picker" ref={rootRef}>
       <button
@@ -126,7 +128,7 @@ export const ModelPicker = memo(function ModelPicker({ value, modelsByProvider, 
         }}
       >
         <Brain size={14} />
-        <span>{selectedName}</span>
+        <span>{triggerName}</span>
         <ChevronDown size={11} aria-hidden="true" />
       </button>
       {open ? (

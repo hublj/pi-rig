@@ -121,6 +121,9 @@
    Only the model picker, below, anchors its popover to its trigger. */
 .worktree-picker, .model-picker { min-width: 0; flex: 0 1 auto; }
 .worktree-picker__trigger, .model-picker__trigger { max-width: 150px; cursor: pointer; }
+/* The compact label keeps the brand and version; leave room for long model
+   families without letting the model pill dominate the footer. */
+.model-picker__trigger { max-width: 132px; }
 .worktree-picker__trigger:hover:not(:disabled), .worktree-picker__trigger[aria-expanded="true"], .model-picker__trigger:hover:not(:disabled), .model-picker__trigger[aria-expanded="true"] { color: var(--text); background: var(--surface-hover); }
 .worktree-picker__trigger:disabled, .model-picker__trigger:disabled { opacity: .65; cursor: default; }
 .worktree-picker__label, .model-picker__trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

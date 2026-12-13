@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ModelPicker } from '../../src/components/ModelPicker'
 import { groupModelsByProvider } from '../../src/hooks/useProviderCatalog'
+import { compactModelName } from '../../src/lib/models'
 import type { PrimeModelDescriptor, PrimeProviderDescriptor } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -80,6 +81,19 @@ async function setSearch(input: HTMLInputElement, value: string): Promise<void> 
 }
 
 describe('ModelPicker', () => {
+  it('shows the brand and version on the trigger while keeping the full name available', async () => {
+    expect(compactModelName('SenseNova 6.8 Flash')).toBe('SenseNova 6.8')
+    expect(compactModelName('GPT-5.6 Sol')).toBe('GPT-5.6')
+    expect(compactModelName('Claude Opus 4.8')).toBe('Claude Opus 4.8')
+    expect(compactModelName('Local Large')).toBe('Local Large')
+
+    await renderPicker()
+    const trigger = container.querySelector<HTMLButtonElement>('.model-picker__trigger')!
+    expect(trigger.textContent).toContain('GPT-5.6')
+    expect(trigger.textContent).not.toContain('Sol')
+    expect(trigger.title).toBe('GPT-5.6 Sol')
+  })
+
   it('searches model names, ids, and providers', async () => {
     await renderPicker()
     const search = await openPicker()
