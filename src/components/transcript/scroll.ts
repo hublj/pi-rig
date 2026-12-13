@@ -10,6 +10,7 @@ export function useTranscriptScroll(messages: TranscriptMessage[], shortName: st
   const previousCountRef = useRef(0)
   const previousStreamingRef = useRef(false)
   const pinnedToBottomRef = useRef(true)
+  const [atBottom, setAtBottom] = useState(true)
   const [visibleLimit, setVisibleLimit] = useState(250)
   const [announcement, setAnnouncement] = useState('')
   const streaming = messages.some((message) => message.streaming)
@@ -23,8 +24,10 @@ export function useTranscriptScroll(messages: TranscriptMessage[], shortName: st
     if (firstLoadedTranscript) {
       frame = requestAnimationFrame(() => scroller && typeof scroller.scrollTo === 'function' && scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'auto' }))
       pinnedToBottomRef.current = true
+      setAtBottom(true)
     } else if (pinnedToBottomRef.current && (streaming || messages.length > previousCountRef.current)) {
       frame = requestAnimationFrame(() => scroller && typeof scroller.scrollTo === 'function' && scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'auto' }))
+      setAtBottom(true)
     }
     if (previousStreamingRef.current && !streaming) setAnnouncement(t('transcript.announcement.responseComplete', { name: shortName }))
     else if (!previousStreamingRef.current && streaming) setAnnouncement(t('transcript.announcement.working', { name: shortName }))
@@ -35,10 +38,22 @@ export function useTranscriptScroll(messages: TranscriptMessage[], shortName: st
 
   const updatePinnedState = () => {
     const scroller = scrollRef.current
-    if (scroller) pinnedToBottomRef.current = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120
+    if (!scroller) return
+    const distance = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
+    pinnedToBottomRef.current = distance < 120
+    const next = distance < 24
+    setAtBottom((current) => current === next ? current : next)
+  }
+
+  const scrollToBottom = () => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    pinnedToBottomRef.current = true
+    setAtBottom(true)
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' })
   }
 
   const showEarlier = () => setVisibleLimit((limit) => Math.min(messages.length, limit + 250))
 
-  return { announcement, hiddenCount, scrollRef, showEarlier, updatePinnedState, visibleMessages }
+  return { announcement, atBottom, hiddenCount, scrollRef, scrollToBottom, showEarlier, updatePinnedState, visibleMessages }
 }

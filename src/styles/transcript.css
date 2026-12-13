@@ -7,6 +7,12 @@
 .transcript__inner { position: relative; min-height: 100%; padding: 0 24px; }
 .transcript__show-earlier { min-height: 30px; display: block; margin: 16px auto 26px; padding: 0 11px; border: 1px solid var(--border); border-radius: 7px; color: var(--text-secondary); background: var(--surface-raised); font-size: 11px; }
 .transcript__show-earlier:hover { color: var(--text); background: var(--surface-hover); }
+/* Floating "back to latest" control: only mounted while the reader is away
+   from the bottom, so it never covers the live edge during normal reading. */
+.transcript__to-bottom { position: absolute; z-index: 6; left: 50%; bottom: calc(var(--dock-h, 0px) + 18px); width: 32px; height: 32px; display: grid; place-items: center; padding: 0; transform: translateX(-50%); border: 1px solid var(--border); border-radius: 50%; color: var(--text-secondary); background: var(--surface-raised); box-shadow: 0 4px 16px color-mix(in srgb, #000 14%, transparent); cursor: pointer; animation: transcript-to-bottom-in 140ms ease-out; }
+.transcript__to-bottom:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-hover); }
+.transcript__to-bottom:focus-visible { outline: 2px solid var(--prime); outline-offset: 2px; }
+@keyframes transcript-to-bottom-in { from { opacity: 0; transform: translate(-50%, 4px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .transcript-loading { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 40px; color: var(--text-tertiary); }
 .session-welcome { max-width: 520px; margin: min(18vh, 140px) auto 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .session-welcome h1 { margin: 17px 0 7px; font-size: 24px; line-height: 1.2; font-weight: 560; letter-spacing: -.018em; }

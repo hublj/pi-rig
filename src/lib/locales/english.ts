@@ -1305,6 +1305,7 @@ export const englishCatalog = {
   'transcript.suggestion.nextTask': 'Find a useful next task',
   'transcript.suggestion.tests': 'Run the test suite',
   'transcript.showEarlier': 'Show {count} earlier messages',
+  'transcript.scrollToBottom': 'Scroll to latest message',
   'transcript.renderFailure': 'This message could not be displayed.',
   'transcript.isWorking': '{harness} is working',
   'transcript.announcement.responseComplete': '{name} response complete.',

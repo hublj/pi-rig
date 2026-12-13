@@ -24,12 +24,17 @@ it('follows non-streaming appended rows only while pinned to the bottom', async 
     const node = scroll.scrollRef.current
     if (!node) throw new Error('Missing transcript scroller')
     Object.defineProperties(node, { scrollTo: { value: scrollTo }, scrollHeight: { value: 1_000 }, clientHeight: { value: 500 } })
+    expect(scroll.atBottom).toBe(true)
     await act(async () => root.render(<Probe messages={[message('one'), message('two')]} />))
     expect(scrollTo).toHaveBeenCalledOnce()
     node.scrollTop = 0
-    scroll.updatePinnedState()
+    await act(async () => scroll.updatePinnedState())
+    expect(scroll.atBottom).toBe(false)
     await act(async () => root.render(<Probe messages={[message('one'), message('two'), message('three')]} />))
     expect(scrollTo).toHaveBeenCalledOnce()
+    await act(async () => scroll.scrollToBottom())
+    expect(scroll.atBottom).toBe(true)
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 1_000, behavior: 'smooth' })
   } finally {
     await act(async () => root.unmount())
     host.remove()

@@ -1254,6 +1254,7 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'transcript.suggestion.nextTask': '查找下一个有用任务',
   'transcript.suggestion.tests': '运行测试套件',
   'transcript.showEarlier': '显示 {count} 条更早的消息',
+  'transcript.scrollToBottom': '回到最新消息',
   'transcript.renderFailure': '无法显示此消息。',
   'transcript.isWorking': '{harness} 正在工作',
   'transcript.announcement.responseComplete': '{name} 响应完成。',

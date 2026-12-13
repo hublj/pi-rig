@@ -1279,6 +1279,7 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'transcript.suggestion.nextTask': '次に役立つタスクを探す',
   'transcript.suggestion.tests': 'テストスイートを実行',
   'transcript.showEarlier': '以前のメッセージを {count} 件表示',
+  'transcript.scrollToBottom': '最新のメッセージへ',
   'transcript.renderFailure': 'このメッセージを表示できませんでした。',
   'transcript.isWorking': '{harness} が作業中',
   'transcript.announcement.responseComplete': '{name} の応答が完了しました。',

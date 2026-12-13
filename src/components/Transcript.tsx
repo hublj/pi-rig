@@ -1,5 +1,5 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
-import { LoaderCircle } from 'lucide-react'
+import { LoaderCircle, ArrowDown } from 'lucide-react'
 import type { HarnessId, TranscriptMessage } from '@/types/api'
 import { ErrorBoundary } from './ErrorBoundary'
 import { MarkdownText } from './MarkdownText'
@@ -68,7 +68,7 @@ function ActiveAssistantMessage({ message, harness, showReasoning, showTools }: 
 export function Transcript({ messages, harness = 'pi', loading, active = false, showReasoning = true, showTools = true, onSuggestion, suggestionsDisabled, bottomDockHasChanges = false, queuedMessageCount = 0, onOpenSessionReference, onFork, trailing, childCards, onOpenLink, onOpenPath }: TranscriptProps) {
   const { t } = useI18n()
   const groupedMessages = useMemo(() => coalesceAssistantTurns(messages), [messages])
-  const { announcement, hiddenCount, scrollRef, showEarlier, updatePinnedState, visibleMessages } = useTranscriptScroll(groupedMessages, HARNESS_SHORT_NAMES[harness])
+  const { announcement, atBottom, hiddenCount, scrollRef, scrollToBottom, showEarlier, updatePinnedState, visibleMessages } = useTranscriptScroll(groupedMessages, HARNESS_SHORT_NAMES[harness])
   const activeAssistantId = useMemo(() => active && groupedMessages.at(-1)?.role === 'assistant' ? groupedMessages.at(-1)?.id : undefined, [active, groupedMessages])
   const transcriptClasses = [
     'transcript',
@@ -122,5 +122,8 @@ export function Transcript({ messages, harness = 'pi', loading, active = false, 
       </div>
     </div>
     <TurnRail scrollRef={scrollRef} messages={visibleMessages} />
+    {!atBottom ? <button type="button" className="transcript__to-bottom" aria-label={t('transcript.scrollToBottom')} title={t('transcript.scrollToBottom')} onClick={scrollToBottom}>
+      <ArrowDown size={16} aria-hidden="true" />
+    </button> : null}
   </TranscriptActionsProvider>
 }
