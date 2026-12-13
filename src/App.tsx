@@ -155,6 +155,14 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
       lastSelectedModels: { ...settingsState.settings.lastSelectedModels, [activeHarness]: modelKey },
     })
   }, [activeHarness, settingsState.settings.lastSelectedModels, settingsState.updateSettings])
+  const rememberMainModel = useCallback((modelKey: string) => {
+    void settingsState.updateSettings({
+      modelRouting: {
+        ...settingsState.settings.modelRouting,
+        [activeHarness]: { ...settingsState.settings.modelRouting[activeHarness], main: modelKey },
+      },
+    })
+  }, [activeHarness, settingsState.settings.modelRouting, settingsState.updateSettings])
   const activeSession = useMemo(() => sessions.find((session) => session.id === workspace.activeSessionId), [sessions, workspace.activeSessionId])
   const provider = useProviderCatalog({
     bridge,
@@ -163,7 +171,9 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
     runtime: workspace.runtime,
     activeSession,
     lastSelectedModel: settingsState.settings.lastSelectedModels[activeHarness],
+    mainModel: settingsState.settings.modelRouting[activeHarness].main,
     rememberModel: rememberSelectedModel,
+    rememberMainModel,
     syncRuntime: syncProviderRuntime,
     reportError,
   })

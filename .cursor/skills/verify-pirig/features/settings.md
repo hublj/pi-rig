@@ -8,6 +8,7 @@ opens it, switches sections, and closes it back to the workspace.
 
 - `settings-open` opens Settings on the `General` section.
 - `settings-section` switches to another section by its sidebar button.
+- `settings-model-routing` opens `Harness` and proves the `Model routing` group renders.
 - `settings-close` closes Settings and returns to the app shell.
 
 ## How to get to it (user POV)
@@ -23,16 +24,18 @@ Preconditions:
 
 - Doctor is green.
 
-- **Open and tour sections.** Open Settings, then visit Appearance and Pets. Run
-  `xvfb-run -a node .cursor/skills/verify-pirig/control.mjs drive settings --out /tmp/pirig-verify/settings`.
+- **Open and tour sections.** Open Settings, then visit Appearance and Harness.
+  Run `xvfb-run -a node .cursor/skills/verify-pirig/control.mjs drive settings --out /tmp/pirig-verify/settings`.
   Expected `PROVEN:` lines: `Settings opened -> "General" heading visible`,
   `Settings section "Appearance" -> heading visible`,
-  `Settings section "Pets" -> heading visible`,
+  `Settings section "Harness" -> heading visible`,
+  `Harness -> "Model routing" heading visible`,
   `Escape closed Settings -> returned to app shell`.
 - **Proof.** The run writes `settings-general.png`, `settings-appearance.png`,
-  and `settings-pets.png` (plus `.aria.txt`) to the `--out` dir. Appearance shows
-  the System/Light/Dark theme control; Pets shows the active companion and size
-  slider.
+  `settings-harness.png`, and `settings-model-routing.png` (plus `.aria.txt`) to
+  the `--out` dir. Appearance shows the System/Light/Dark theme control;
+  Harness scrolled to the model-routing group shows the main, subsession, and
+  subagent selects.
 
 ## Gotchas
 

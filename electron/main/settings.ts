@@ -1,6 +1,6 @@
 import { session } from 'electron'
 import { isAbsolute } from 'node:path'
-import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, OMP_APPROVAL_MODES, BROWSER_PARTITION, HARNESS_IDS, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings, } from '../../src/types/api'
+import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, MODEL_ROUTE_FIELDS, OMP_APPROVAL_MODES, BROWSER_PARTITION, HARNESS_IDS, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings, } from '../../src/types/api'
 import { MAX_CATALOG_PROVIDERS } from './model-catalog'
 import { createKeyedMutex } from './lib/async'
 import type { JsonStateStore } from './store'
@@ -139,6 +139,24 @@ export class SettingsService {
           models[harness] = model
         }
         return models
+      },
+      modelRouting: (value) => {
+        if (!isRecord(value)) throw new TypeError('modelRouting must be an object')
+        rejectUnknownKeys(value, HARNESS_IDS, 'modelRouting')
+        const routing = {} as AppSettings['modelRouting']
+        for (const harness of HARNESS_IDS) {
+          const entry = value[harness]
+          if (!isRecord(entry)) throw new TypeError(`modelRouting.${harness} must be an object`)
+          rejectUnknownKeys(entry, MODEL_ROUTE_FIELDS, `modelRouting.${harness}`)
+          const routes = {} as AppSettings['modelRouting'][typeof harness]
+          for (const field of MODEL_ROUTE_FIELDS) {
+            const model = requireString(entry[field], `modelRouting.${harness}.${field}`, { max: 385, trim: true })
+            if (model && !isModelKey(model)) throw new TypeError(`modelRouting.${harness}.${field} is not a valid model key`)
+            routes[field] = model
+          }
+          routing[harness] = routes
+        }
+        return routing
       },
     }
     const keys = Object.keys(validators) as Array<keyof AppSettings>

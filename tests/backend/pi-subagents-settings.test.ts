@@ -34,7 +34,8 @@ describe('writePiSubagentSettings', () => {
       shellPath: 'D:\\Git\\bin\\bash.exe',
       packages: ['npm:pi-subagents'],
       subagents: {
-        defaultModel: 'openai/gpt',
+        defaultModel: 'inherit',
+        modelScope: { enforce: true, strict: true, allow: ['inherit'] },
         disableBuiltins: false,
         agentOverrides: {
           scout: { model: 'openai/fast' },
@@ -46,8 +47,21 @@ describe('writePiSubagentSettings', () => {
     writePiSubagentSettings(dir, 'full')
     expect(read(dir)).toMatchObject({
       subagents: {
+        defaultModel: 'inherit',
+        modelScope: { enforce: true, strict: true, allow: ['inherit'] },
         disableBuiltins: false,
         agentOverrides: { delegate: { systemPromptMode: 'append' } },
+      },
+    })
+  })
+
+  it('pins an explicit subagent model and rejects out-of-scope children', () => {
+    const dir = tempDir()
+    writePiSubagentSettings(dir, 'economy', 'openai/gpt-5.6-luna')
+    expect(read(dir)).toMatchObject({
+      subagents: {
+        defaultModel: 'openai/gpt-5.6-luna',
+        modelScope: { enforce: true, strict: true, allow: ['openai/gpt-5.6-luna'] },
       },
     })
   })

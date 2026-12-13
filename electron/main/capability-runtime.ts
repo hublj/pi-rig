@@ -50,6 +50,7 @@ export interface CapabilityExtensionPaths {
   browser: string
   askUser: string
   subagentGuard: string
+  subagentRoute: string
 }
 
 /**
@@ -90,6 +91,9 @@ export interface ExtensionHarnessEnvironmentDependencies extends RuntimeCapabili
   shellOutputExtensionPath?: string
   contextPrefixExtensionPath: string
   subagentGuardExtensionPath: string
+  subagentRouteExtensionPath: string
+  /** Pinned OMP child model; blank keeps OMP's native parent-model inheritance. */
+  ompSubagentModel?: string
 }
 
 export function extensionHarnessRuntimeEnvironment(scope: RuntimeEnvironmentScope, dependencies: ExtensionHarnessEnvironmentDependencies): NodeJS.ProcessEnv {
@@ -101,7 +105,9 @@ export function extensionHarnessRuntimeEnvironment(scope: RuntimeEnvironmentScop
     ...(harness === 'pi' ? { PIRIG_PI_FAST_MODE_EXTENSION_PATH: dependencies.piFastModeExtensionPath } : {}),
     ...(harness === 'omp' ? {
       PIRIG_OMP_SUBAGENTS_ENABLED: settings.ompSubagentsEnabled ? '1' : '0',
+      PIRIG_OMP_SUBAGENT_MODEL: dependencies.ompSubagentModel || undefined,
       PIRIG_SUBAGENT_GUARD_EXTENSION_PATH: dependencies.subagentGuardExtensionPath,
+      PIRIG_SUBAGENT_ROUTE_EXTENSION_PATH: dependencies.subagentRouteExtensionPath,
     } : {}),
     PIRIG_SHELL_OUTPUT_EXTENSION_PATH: dependencies.shellOutputExtensionPath,
     PIRIG_CUA_DRIVER_PATH: cuaDriverPath ?? undefined,

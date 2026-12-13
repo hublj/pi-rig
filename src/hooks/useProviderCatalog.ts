@@ -48,12 +48,16 @@ interface UseProviderCatalogOptions {
   activeSession?: SessionRecord
   /** Persisted per-harness model preference. */
   lastSelectedModel?: string
+  /** Main-session model pinned in Settings; blank keeps the current/automatic model. */
+  mainModel?: string
   rememberModel?(modelKey: string): void
+  /** Mirror an explicit composer/model change into the main-session setting. */
+  rememberMainModel?(modelKey: string): void
   syncRuntime(runtimeId: string): Promise<void>
   reportError(error: unknown): void
 }
 
-export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runtime, activeSession, lastSelectedModel = '', rememberModel, syncRuntime, reportError }: UseProviderCatalogOptions) {
+export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runtime, activeSession, lastSelectedModel = '', mainModel = '', rememberModel, rememberMainModel, syncRuntime, reportError }: UseProviderCatalogOptions) {
   const [model, setModel] = useState('')
   const [effort, setEffort] = useState<PrimeThinkingLevel>('medium')
   const [fast, setFast] = useState(false)
@@ -116,14 +120,21 @@ export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runti
   }, [lastSelectedModel, rememberModel])
   const rememberSelectionRef = useRef(rememberSelection)
   useLayoutEffect(() => { rememberSelectionRef.current = rememberSelection })
+  const rememberMainModelRef = useRef(rememberMainModel)
+  useLayoutEffect(() => { rememberMainModelRef.current = rememberMainModel })
+  // Set when the composer itself writes the main-model setting. The resulting
+  // prop change must not send a second set_model for the same selection.
+  const mainModelWriteRef = useRef('')
+  const previousMainModelRef = useRef(mainModel)
+  const pendingMainModelRef = useRef(false)
 
   const fallbackModel = useCallback((nextCatalog: PrimeModelCatalog | null | undefined) => {
     if (nextCatalog) {
       const sessionModel = findSessionModel(nextCatalog, activeSession)
       if (sessionModel) return sessionModel
     }
-    return preferredModel(nextCatalog?.models, lastSelectedModel)
-  }, [activeSession, lastSelectedModel])
+    return preferredModel(nextCatalog?.models, mainModel || lastSelectedModel)
+  }, [activeSession, lastSelectedModel, mainModel])
 
   const selectedModel = useMemo<PrimeModelDescriptor | undefined>(() => {
     return catalog?.models.find((candidate) => candidate.key === model && isUsableModel(candidate))
@@ -248,6 +259,8 @@ export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runti
       if (nextModel) {
         pendingSelectionsRef.current.set(sessionKeyRef.current, { model: nextModelKey, effort: nextEffort })
         rememberSelection(nextModelKey)
+        mainModelWriteRef.current = nextModelKey
+        rememberMainModelRef.current?.(nextModelKey)
       }
       return
     }
@@ -257,10 +270,36 @@ export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runti
         await bridge.agent.command(runtime.runtimeId, { type: 'set_model', provider: nextModel.provider, modelId: nextModel.id } satisfies AgentRpcCommand)
         await bridge.agent.command(runtime.runtimeId, { type: 'set_thinking_level', level: nextEffort } satisfies AgentRpcCommand)
         rememberSelectionRef.current(nextModelKey)
+        mainModelWriteRef.current = nextModelKey
+        rememberMainModelRef.current?.(nextModelKey)
       },
       () => { updateModel(previous.model); updateEffort(previous.effort); updateFast(previous.fast) },
     )
   }, [bridge, catalog?.models, queueRuntimeMutation, rememberSelection, runtime, updateEffort, updateFast, updateModel])
+
+  // A model picked in Settings must reach the live composer immediately, not
+  // only the next session. The composer's own writes are skipped above.
+  useEffect(() => {
+    if (previousMainModelRef.current !== mainModel) {
+      previousMainModelRef.current = mainModel
+      pendingMainModelRef.current = true
+    }
+    if (!pendingMainModelRef.current) return
+    if (mainModelWriteRef.current === mainModel) {
+      mainModelWriteRef.current = ''
+      pendingMainModelRef.current = false
+      return
+    }
+    if (!mainModel) {
+      pendingMainModelRef.current = false
+      return
+    }
+    if (!catalog) return
+    const target = catalog.models.find((candidate) => candidate.key === mainModel && isUsableModel(candidate))
+    if (!target) return
+    pendingMainModelRef.current = false
+    changeModel(mainModel)
+  }, [catalog, changeModel, mainModel])
 
   const changeEffort = useCallback((nextEffort: PrimeThinkingLevel) => {
     const previous = effortRef.current

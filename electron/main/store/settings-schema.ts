@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path'
 import { DEFAULT_SETTINGS } from '../../../src/lib/default-settings'
-import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, HARNESS_IDS, OMP_APPROVAL_MODES, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings } from '../../../src/types/api'
+import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, HARNESS_IDS, OMP_APPROVAL_MODES, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings, type ModelRouting } from '../../../src/types/api'
 import { MAX_CATALOG_PROVIDERS } from '../model-catalog'
 import { isProviderId, isModelKey, isOneOf, isRecord } from '../validation'
 
@@ -37,6 +37,12 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
         pi: parseLastSelectedModel(value.lastSelectedModels.pi, defaults.lastSelectedModels.pi),
       }
     : defaults.lastSelectedModels
+  const modelRouting = isRecord(value.modelRouting)
+    ? {
+        omp: parseModelRouting(value.modelRouting.omp, defaults.modelRouting.omp),
+        pi: parseModelRouting(value.modelRouting.pi, defaults.modelRouting.pi),
+      }
+    : defaults.modelRouting
   return {
     theme: isOneOf(THEME_MODES, value.theme) ? value.theme : defaults.theme,
     customSkinPath: typeof value.customSkinPath === 'string' && value.customSkinPath.length <= 4_096 && (!value.customSkinPath || isAbsolute(value.customSkinPath))
@@ -68,6 +74,7 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
     childCardShape: isOneOf(CHILD_CARD_SHAPES, value.childCardShape) ? value.childCardShape : defaults.childCardShape,
     piSubagentMode: isOneOf(PI_SUBAGENT_MODES, value.piSubagentMode) ? value.piSubagentMode : defaults.piSubagentMode,
     ompSubagentsEnabled: typeof value.ompSubagentsEnabled === 'boolean' ? value.ompSubagentsEnabled : defaults.ompSubagentsEnabled,
+    modelRouting,
     runtimePaths,
     askUserEnabled: typeof value.askUserEnabled === 'boolean' ? value.askUserEnabled : defaults.askUserEnabled,
     askUserTimeoutMs: typeof value.askUserTimeoutMs === 'number' && Number.isInteger(value.askUserTimeoutMs) && value.askUserTimeoutMs >= 0 && value.askUserTimeoutMs <= 1_800_000 ? value.askUserTimeoutMs : defaults.askUserTimeoutMs,
@@ -95,8 +102,22 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
   }
 }
 
-function parseDisabledProviders(value: unknown, fallback: string[]): string[] {
-  if (!Array.isArray(value)) return fallback
+function parseModelRouting(value: unknown, fallback: ModelRouting): ModelRouting {
+  if (!isRecord(value)) return fallback
+  const parse = (field: string): string => {
+    const candidate = value[field]
+    return typeof candidate === 'string' && candidate.length <= 385 && (!candidate || isModelKey(candidate))
+      ? candidate
+      : fallback[field as keyof ModelRouting]
+  }
+  return {
+    main: parse('main'),
+    subsession: parse('subsession'),
+    subagent: parse('subagent'),
+  }
+}
+
+function parseDisabledProviders(value: unknown, fallback: string[]): string[] {  if (!Array.isArray(value)) return fallback
   return [...new Set(value.filter((item): item is string => (
     typeof item === 'string' && isProviderId(item)
   )))].slice(0, MAX_CATALOG_PROVIDERS)

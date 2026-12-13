@@ -248,16 +248,20 @@ describe('OMP RPC adapter argv', () => {
       PIRIG_BROWSER_EXTENSION_PATH: '/extensions/browser.ts',
       PIRIG_ASK_USER_EXTENSION_PATH: '/extensions/ask-user.ts',
       PIRIG_COLLABORATION_EXTENSION_PATH: '/extensions/collaboration.ts',
+      PIRIG_SUBAGENT_GUARD_EXTENSION_PATH: '/extensions/subagent-guard.ts',
+      PIRIG_SUBAGENT_ROUTE_EXTENSION_PATH: '/extensions/subagent-route.ts',
       PIRIG_COMPUTER_USE_SKILL_PATH: '/skills/computer-use.md',
     } as NodeJS.ProcessEnv
     const args = OMP_RPC_ADAPTER.buildStartArgs({ ...baseInput, environment })
     expect(args).not.toContain('--skill')
     expect(args).toContain('--append-system-prompt')
-    expect(args.slice(-8)).toEqual([
+    expect(args.slice(-12)).toEqual([
       '--extension', '/extensions/schedules.ts',
       '--extension', '/extensions/browser.ts',
       '--extension', '/extensions/ask-user.ts',
       '--extension', '/extensions/collaboration.ts',
+      '--extension', '/extensions/subagent-guard.ts',
+      '--extension', '/extensions/subagent-route.ts',
     ])
   })
 })

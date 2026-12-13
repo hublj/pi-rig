@@ -141,6 +141,8 @@ describe('SettingsService.update', () => {
     await expect(service.update({ piDisabledModels: ['provider/model with spaces'] })).rejects.toThrow(/model key/)
     await expect(service.update({ lastSelectedModels: { omp: 'missing-slash', pi: '' } })).rejects.toThrow(/model key/)
     await expect(service.update({ lastSelectedModels: { omp: '', pi: '', hostile: 'openai/gpt' } })).rejects.toThrow(/not supported/)
+    await expect(service.update({ modelRouting: { omp: { main: 'missing-slash', subsession: '', subagent: '' }, pi: { main: '', subsession: '', subagent: '' } } })).rejects.toThrow(/model key/)
+    await expect(service.update({ modelRouting: { omp: { main: '', subsession: '', subagent: '' }, pi: { main: '', subsession: '', subagent: '', extra: 'openai/gpt' } } })).rejects.toThrow(/not supported/)
     await expect(service.update({ activeHarness: 'codex' })).rejects.toThrow(/Invalid harness/)
     await expect(service.update({ ompApprovalMode: 'sudo' })).rejects.toThrow(/Invalid OMP approval mode/)
     expect(service.get()).toEqual(before)
@@ -149,6 +151,15 @@ describe('SettingsService.update', () => {
   it('accepts project sort modes', async () => {
     const service = makeService()
     await expect(service.update({ projectSortMode: 'alphabetical' })).resolves.toMatchObject({ projectSortMode: 'alphabetical' })
+  })
+
+  it('accepts a model route per harness and keeps blank targets automatic', async () => {
+    const service = makeService()
+    const modelRouting = {
+      omp: { main: 'openai/gpt-5.6-luna', subsession: 'openai/gpt-5.6-luna', subagent: '' },
+      pi: { main: '', subsession: '', subagent: 'openai/gpt-5.6-luna' },
+    }
+    await expect(service.update({ modelRouting })).resolves.toMatchObject({ modelRouting })
   })
 
   it('accepts disabled-provider lists up to the provider catalog cap for every harness', async () => {

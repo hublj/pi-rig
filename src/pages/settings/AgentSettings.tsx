@@ -1,9 +1,11 @@
 import { Bot, Keyboard, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { CHILD_CARD_SHAPES, HARNESS_IDS, OMP_APPROVAL_MODES, PI_SUBAGENT_MODES, type AgentShellCandidate, type ChildCardShape, type HarnessId, type HarnessStatus, type OmpApprovalMode, type PiSubagentMode } from '@/types/api'
+import { CHILD_CARD_SHAPES, HARNESS_IDS, OMP_APPROVAL_MODES, PI_SUBAGENT_MODES, type AgentShellCandidate, type ChildCardShape, type HarnessId, type HarnessStatus, type ModelRouting, type OmpApprovalMode, type PiSubagentMode, type PrimeModelDescriptor, type PrimeProviderDescriptor } from '@/types/api'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import { errorMessage } from '@/lib/errors'
 import { HARNESS_AGENT_NAMES, HARNESS_PRODUCT_NAMES } from '@/lib/harness'
+import { isUsableModel } from '@/lib/models'
+import { groupModelsByProvider } from '@/hooks/useProviderCatalog'
 import { detectRendererPlatform, shortcutLabel } from '@/lib/platform-shortcuts'
 import type { SettingsMetaSectionProps } from './contracts'
 import { DraftSettingField } from './DraftSettingField'
@@ -34,6 +36,11 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
   const [refreshing, setRefreshing] = useState(false)
   const [refreshError, setRefreshError] = useState('')
   const [shells, setShells] = useState<AgentShellCandidate[]>([])
+  const [routingHarness, setRoutingHarness] = useState<HarnessId>(settings.activeHarness)
+  const [routingModels, setRoutingModels] = useState<Partial<Record<HarnessId, PrimeModelDescriptor[]>>>({})
+  const [routingProviders, setRoutingProviders] = useState<Partial<Record<HarnessId, PrimeProviderDescriptor[]>>>({})
+  const [routingLoading, setRoutingLoading] = useState(false)
+  const [routingError, setRoutingError] = useState('')
   useEffect(() => {
     let cancelled = false
     void window.pirig?.settings.agentShells()
@@ -41,6 +48,22 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
       .catch(() => { if (!cancelled) setShells([]) })
     return () => { cancelled = true }
   }, [])
+  useEffect(() => {
+    const bridge = window.pirig
+    if (!bridge) return
+    let cancelled = false
+    setRoutingLoading(true)
+    setRoutingError('')
+    void bridge.providers.catalog(false, routingHarness)
+      .then((catalog) => {
+        if (cancelled) return
+        setRoutingModels((current) => ({ ...current, [routingHarness]: catalog.models }))
+        setRoutingProviders((current) => ({ ...current, [routingHarness]: catalog.providers }))
+      })
+      .catch((error) => { if (!cancelled) setRoutingError(errorMessage(error)) })
+      .finally(() => { if (!cancelled) setRoutingLoading(false) })
+    return () => { cancelled = true }
+  }, [routingHarness])
   const knownShell = shells.some((shell) => shell.path === settings.agentShellPath)
   const shellValue = settings.agentShellPath === '' || knownShell ? settings.agentShellPath : '__custom__'
   const platform = meta?.platform ?? detectRendererPlatform()
@@ -58,6 +81,22 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
     const absolute = meta?.platform === 'win32' ? /^[A-Za-z]:[\\/]/.test(value) || value.startsWith('\\\\') : value.startsWith('/')
     return absolute ? '' : t('settings.agent.runtime.pathError', { name: HARNESS_AGENT_NAMES[harness] })
   }
+  const routingRoute = settings.modelRouting[routingHarness]
+  const routingGroups = groupModelsByProvider((routingModels[routingHarness] ?? []).filter(isUsableModel))
+  const routingProviderNames = new Map((routingProviders[routingHarness] ?? []).map((provider) => [provider.id, provider.name]))
+  const updateRoute = (field: keyof ModelRouting, value: string) => {
+    void onUpdate({
+      modelRouting: {
+        ...settings.modelRouting,
+        [routingHarness]: { ...routingRoute, [field]: value },
+      },
+    })
+  }
+  const modelOptions = [...routingGroups.entries()].map(([providerId, models]) => (
+    <optgroup key={providerId} label={routingProviderNames.get(providerId) ?? providerId}>
+      {models.map((model) => <option key={model.key} value={model.key}>{model.name}</option>)}
+    </optgroup>
+  ))
   return (
     <>
       <header><h1>{t('settings.harness')}</h1><p>{t('settings.agent.description')}</p></header>
@@ -175,6 +214,42 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
         </label>
         <SettingsToggle checked={settings.ompSubagentsEnabled} onChange={(ompSubagentsEnabled) => { void onUpdate({ ompSubagentsEnabled }) }} label={t('settings.agent.subagents.omp.label')} description={t('settings.agent.subagents.omp.description')} />
         <p className="settings-group__description">{t('settings.agent.subagents.note')}</p>
+      </section>
+      <section className="settings-group">
+        <div className="settings-group__heading settings-group__heading--tabs">
+          <h2>{t('settings.agent.modelRouting.title')}</h2>
+          <span className="shortcut-choice" role="tablist" aria-label={t('settings.agent.modelRouting.harnessAria')}>
+            {HARNESS_IDS.map((harness) => (
+              <button key={harness} type="button" className={`button button--compact ${routingHarness === harness ? 'is-active' : ''}`} role="tab" aria-selected={routingHarness === harness} title={HARNESS_PRODUCT_NAMES[harness]} onClick={() => setRoutingHarness(harness)}>
+                {HARNESS_AGENT_NAMES[harness]}
+              </button>
+            ))}
+          </span>
+        </div>
+        <p className="settings-group__description">{t('settings.agent.modelRouting.description')}</p>
+        {routingError ? <p className="settings-error" role="alert">{routingError}</p> : null}
+        <label className="settings-row">
+          <span><strong>{t('settings.agent.modelRouting.main.label')}</strong><small>{t('settings.agent.modelRouting.main.description')}</small></span>
+          <select aria-label={t('settings.agent.modelRouting.main.label')} value={routingRoute.main} disabled={routingLoading} onChange={(event) => updateRoute('main', event.target.value)}>
+            <option value="">{t('settings.agent.modelRouting.auto')}</option>
+            {modelOptions}
+          </select>
+        </label>
+        <label className="settings-row">
+          <span><strong>{t('settings.agent.modelRouting.subsession.label')}</strong><small>{t('settings.agent.modelRouting.subsession.description')}</small></span>
+          <select aria-label={t('settings.agent.modelRouting.subsession.label')} value={routingRoute.subsession} disabled={routingLoading} onChange={(event) => updateRoute('subsession', event.target.value)}>
+            <option value="">{t('settings.agent.modelRouting.inherit')}</option>
+            {modelOptions}
+          </select>
+        </label>
+        <label className="settings-row">
+          <span><strong>{t('settings.agent.modelRouting.subagent.label')}</strong><small>{t('settings.agent.modelRouting.subagent.description')}</small></span>
+          <select aria-label={t('settings.agent.modelRouting.subagent.label')} value={routingRoute.subagent} disabled={routingLoading} onChange={(event) => updateRoute('subagent', event.target.value)}>
+            <option value="">{t('settings.agent.modelRouting.inherit')}</option>
+            {modelOptions}
+          </select>
+        </label>
+        <p className="settings-group__description">{t('settings.agent.modelRouting.note')}</p>
       </section>
       <section className="settings-group">
         <h2>{t('settings.agent.shortcuts.title')}</h2>

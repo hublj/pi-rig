@@ -12,10 +12,11 @@ function record(value: unknown): Record<string, unknown> {
  * Merges the PiRig subagent policy into Pi's settings file, preserving every
  * other key. `delegate` is the one built-in that otherwise appends Pi's full
  * base prompt: economy replaces it, full keeps it, and disabled turns every
- * built-in agent off. The write goes through a temporary file so a crash
- * cannot truncate settings.
+ * built-in agent off. The model key is pinned through `defaultModel` and
+ * `modelScope` so a child cannot silently pick a more expensive model. The
+ * write goes through a temporary file so a crash cannot truncate settings.
  */
-export function writePiSubagentSettings(agentDir: string, mode: PiSubagentMode): void {
+export function writePiSubagentSettings(agentDir: string, mode: PiSubagentMode, subagentModel = ''): void {
   const file = join(agentDir, 'settings.json')
   let settings: Record<string, unknown> = {}
   try {
@@ -33,6 +34,9 @@ export function writePiSubagentSettings(agentDir: string, mode: PiSubagentMode):
     subagents.disableBuiltins = false
     delete delegate.disabled
     delegate.systemPromptMode = mode === 'economy' ? 'replace' : 'append'
+    const model = subagentModel || 'inherit'
+    subagents.defaultModel = model
+    subagents.modelScope = { enforce: true, strict: true, allow: [model] }
   }
   overrides.delegate = delegate
   subagents.agentOverrides = overrides

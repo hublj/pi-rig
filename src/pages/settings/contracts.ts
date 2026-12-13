@@ -42,6 +42,7 @@ export const SETTINGS_FIELD_SECTIONS = {
   childCardShape: 'agent',
   piSubagentMode: 'agent',
   ompSubagentsEnabled: 'agent',
+  modelRouting: 'agent',
   runtimePaths: 'agent',
   askUserEnabled: 'agent',
   askUserTimeoutMs: 'agent',

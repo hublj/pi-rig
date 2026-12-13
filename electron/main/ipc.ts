@@ -531,15 +531,19 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     }
     // Pi reads its subagent policy from its own settings file; OMP gets the
     // guard through the runtime environment. Both need a fresh child to apply.
-    if (settings.piSubagentMode !== previous.piSubagentMode) {
+    const piSubagentModel = settings.modelRouting.pi.subagent || settings.modelRouting.pi.main
+    const previousPiSubagentModel = previous.modelRouting.pi.subagent || previous.modelRouting.pi.main
+    const ompSubagentModel = settings.modelRouting.omp.subagent || settings.modelRouting.omp.main
+    const previousOmpSubagentModel = previous.modelRouting.omp.subagent || previous.modelRouting.omp.main
+    if (settings.piSubagentMode !== previous.piSubagentMode || piSubagentModel !== previousPiSubagentModel) {
       try {
-        writePiSubagentSettings(HARNESSES.pi.agentDir(homedir()), settings.piSubagentMode)
+        writePiSubagentSettings(HARNESSES.pi.agentDir(homedir()), settings.piSubagentMode, piSubagentModel)
       } catch (error) {
         logEvent('subagents', 'write-failed', { message: boundedErrorMessage(error) })
       }
       await services.pi.agents.requestRuntimeEnvironmentRefresh()
     }
-    if (settings.ompSubagentsEnabled !== previous.ompSubagentsEnabled) {
+    if (settings.ompSubagentsEnabled !== previous.ompSubagentsEnabled || ompSubagentModel !== previousOmpSubagentModel) {
       await services.omp.agents.requestRuntimeEnvironmentRefresh()
     }
     // A new command shell only reaches the harness through its next process.

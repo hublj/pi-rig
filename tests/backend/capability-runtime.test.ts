@@ -11,12 +11,14 @@ function fixture() {
     scheduleBridge: bridge('PIRIG_SCHEDULE_TOKEN', 'schedule'),
     browserBridge: bridge('PIRIG_BROWSER_TOKEN', 'browser'),
     collaborationBridge: bridge('PIRIG_COLLABORATION_TOKEN', 'collaboration'),
-    extensionPaths: { schedule: '/schedule.ts', browser: '/browser.ts', askUser: '/ask.ts', subagentGuard: '/subagent-guard.ts' },
+    extensionPaths: { schedule: '/schedule.ts', browser: '/browser.ts', askUser: '/ask.ts', subagentGuard: '/subagent-guard.ts', subagentRoute: '/subagent-route.ts' },
     cuaDriver: { executable: vi.fn(() => '/cua') },
     computerUseSkillPath: '/computer-use/SKILL.md',
     piFastModeExtensionPath: '/pi-fast.ts',
     contextPrefixExtensionPath: '/context-prefix.ts',
     subagentGuardExtensionPath: '/subagent-guard.ts',
+    subagentRouteExtensionPath: '/subagent-route.ts',
+    ompSubagentModel: 'openai/gpt-5.6-luna',
   }
 }
 
@@ -44,7 +46,9 @@ describe('extension harness capability construction', () => {
     expect(environment).toMatchObject({ PIRIG_SCHEDULE_TOKEN: 'schedule', PIRIG_BROWSER_TOKEN: 'browser', PIRIG_COLLABORATION_TOKEN: 'collaboration', PIRIG_CUA_DRIVER_PATH: '/cua', PIRIG_COMPUTER_USE_SKILL_PATH: deps.computerUseSkillPath })
     expect(environment.PIRIG_PI_FAST_MODE_EXTENSION_PATH).toBe(harness === 'pi' ? '/pi-fast.ts' : undefined)
     expect(environment.PIRIG_OMP_SUBAGENTS_ENABLED).toBe(harness === 'omp' ? '1' : undefined)
+    expect(environment.PIRIG_OMP_SUBAGENT_MODEL).toBe(harness === 'omp' ? 'openai/gpt-5.6-luna' : undefined)
     expect(environment.PIRIG_SUBAGENT_GUARD_EXTENSION_PATH).toBe(harness === 'omp' ? '/subagent-guard.ts' : undefined)
+    expect(environment.PIRIG_SUBAGENT_ROUTE_EXTENSION_PATH).toBe(harness === 'omp' ? '/subagent-route.ts' : undefined)
     expect(deps.cuaDriver.executable).toHaveBeenCalledTimes(1)
     for (const bridge of [deps.scheduleBridge, deps.browserBridge, deps.collaborationBridge]) expect(bridge.revoke).not.toHaveBeenCalled()
   })
@@ -60,7 +64,6 @@ describe('extension harness capability construction', () => {
 
 describe('built-in capability catalog', () => {
   const paths = { scheduleSkill: '/skills/schedule', scheduleExtension: '/schedule.ts', browserSkill: '/skills/browser', browserExtension: '/browser.ts', askUserExtension: '/ask.ts', computerUseSkill: '/skills/computer-use' }
-  const mcp = { id: 'mcp', name: 'MCP', description: 'MCP', kind: 'mcp', location: 'system', enabled: true } as const
 
   it.each(['omp', 'omp', 'pi'] as const)('keeps %s capability paths and toggle effects consistent', (harness) => {
     const records = builtInCapabilities(harness, { paths, settings: { browserEnabled: false, askUserEnabled: false, computerUseEnabled: false } })

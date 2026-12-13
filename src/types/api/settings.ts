@@ -32,6 +32,17 @@ export type ChildCardShape = (typeof CHILD_CARD_SHAPES)[number]
  */
 export const PI_SUBAGENT_MODES = ['economy', 'full', 'disabled'] as const
 export type PiSubagentMode = (typeof PI_SUBAGENT_MODES)[number]
+/** Model-routing targets. Blank means automatic for `main`, inherit for the two children. */
+export const MODEL_ROUTE_FIELDS = ['main', 'subsession', 'subagent'] as const
+export type ModelRouteField = (typeof MODEL_ROUTE_FIELDS)[number]
+export interface ModelRouting {
+  /** Main-session model; blank keeps the session's own/automatic model. */
+  main: string
+  /** Model for a chat-capable session created by an agent; blank inherits the main model. */
+  subsession: string
+  /** Model for one-shot task/subagent children; blank inherits the parent model. */
+  subagent: string
+}
 export type AgentShellKind = 'git-bash' | 'powershell' | 'pwsh' | 'cmd' | 'sh'
 /** One shell found on this machine, offerable to the agent as its command shell. */
 export interface AgentShellCandidate {
@@ -81,6 +92,8 @@ export interface AppSettings {
   piSubagentMode: PiSubagentMode
   /** OMP task subagents; disabled blocks the task tool at the extension boundary. */
   ompSubagentsEnabled: boolean
+  /** Per-harness model routing for main sessions, chat-capable subsessions, and one-shot subagents. */
+  modelRouting: Record<HarnessId, ModelRouting>
   /** Optional absolute executable overrides; blank keeps automatic discovery. */
   runtimePaths: Record<HarnessId, string>
   /** PiRig-managed ask_user tool, shared by every interactive harness. */

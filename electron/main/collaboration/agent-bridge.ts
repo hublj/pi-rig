@@ -73,6 +73,8 @@ export interface AgentCollaborationBridgeOptions {
   disabledModels: Record<HarnessId, () => ReadonlySet<string>>
   /** Model the GUI last used for each harness; the fallback when a created session inherits none. */
   lastSelectedModel?: Record<HarnessId, () => string>
+  /** Pinned model for agent-created, chat-capable sessions; blank inherits the parent session. */
+  subsessionModel?: Record<HarnessId, () => string>
   waitClock?: CollaborationWaitClock
 }
 
@@ -321,7 +323,12 @@ export class AgentCollaborationBridge extends CapabilityBridge {
     const reasoningQuery = params.reasoning === undefined ? undefined : requireString(params.reasoning, 'reasoning', { min: 1, max: 64, trim: true })
     const fast = params.fast === undefined ? undefined : requireBoolean(params.fast, 'fast')
     const models = await this.modelsFor(source)
-    const selectedModel = modelQuery ? resolveModel(modelQuery, models) : this.inheritedModel(source, models)
+    // A user-pinned subsession model wins over the caller's model argument, so a
+    // model-issued override cannot spend on a different tier.
+    const pinnedKey = this.options.subsessionModel?.[source.session.harness]() ?? ''
+    const pinnedModel = pinnedKey ? models.find((model) => model.key === pinnedKey) : undefined
+    if (pinnedKey && !pinnedModel) throw new Error(`The pinned subsession model “${pinnedKey}” is not visible or available`)
+    const selectedModel = pinnedModel ?? (modelQuery ? resolveModel(modelQuery, models) : this.inheritedModel(source, models))
     const manager = source.manager
     const { runtime: current, reasoning: appliedReasoning } = await startPromptedRuntime(manager, {
       cwd: source.session.projectPath,

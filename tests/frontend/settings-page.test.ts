@@ -171,6 +171,7 @@ describe('settings field ownership', () => {
       childCardShape: 'agent',
       piSubagentMode: 'agent',
       ompSubagentsEnabled: 'agent',
+      modelRouting: 'agent',
       runtimePaths: 'agent',
       askUserEnabled: 'agent',
       askUserTimeoutMs: 'agent',

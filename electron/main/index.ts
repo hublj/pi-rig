@@ -319,9 +319,11 @@ const gitAdvanced = new GitAdvancedService(git)
   const syncPiSubagents = (value: AppSettings): void => {
     // Full is Pi's own default; leaving it untouched preserves a disableBuiltins
     // choice the user made outside PiRig until they explicitly pick a mode here.
-    if (value.piSubagentMode === 'full') return
+    // A pinned subagent model still needs the write so the scope is enforced.
+    const pinnedModel = value.modelRouting.pi.subagent || value.modelRouting.pi.main
+    if (value.piSubagentMode === 'full' && !pinnedModel) return
     try {
-      writePiSubagentSettings(HARNESSES.pi.agentDir(homedir()), value.piSubagentMode)
+      writePiSubagentSettings(HARNESSES.pi.agentDir(homedir()), value.piSubagentMode, pinnedModel)
     } catch (error) {
       logEvent('subagents', 'write-failed', { message: boundedErrorMessage(error) })
     }
@@ -386,6 +388,7 @@ const gitAdvanced = new GitAdvancedService(git)
   const collaborationExtensionPath = extensionPathFor('omp', 'collaboration')
   const contextPrefixExtensionPath = extensionPathFor('omp', 'contextPrefix')
   const subagentGuardExtensionPath = extensionPathFor('omp', 'subagentGuard')
+  const subagentRouteExtensionPath = extensionPathFor('omp', 'subagentRoute')
   const piFastModeExtensionPath = extensionPathFor('pi', 'piFastMode')
   const shellOutputExtensionPath = extensionPathFor('pi', 'shellOutput')
   // Extensions are handed to external harness processes by absolute path, so a
@@ -460,6 +463,10 @@ const gitAdvanced = new GitAdvancedService(git)
       omp: () => stateStore.getSettings().lastSelectedModels.omp,
       pi: () => stateStore.getSettings().lastSelectedModels.pi,
     },
+    subsessionModel: {
+      omp: () => stateStore.getSettings().modelRouting.omp.subsession || stateStore.getSettings().modelRouting.omp.main,
+      pi: () => stateStore.getSettings().modelRouting.pi.subsession || stateStore.getSettings().modelRouting.pi.main,
+    },
   })
   await Promise.all([
     ompScheduleBridge.start(),
@@ -490,10 +497,12 @@ const gitAdvanced = new GitAdvancedService(git)
     browser: ompBrowserExtensionPath,
     askUser: ompAskUserExtensionPath,
     subagentGuard: subagentGuardExtensionPath,
+    subagentRoute: subagentRouteExtensionPath,
   }
   ompManager.setRuntimeEnvironmentProvider((scope) => extensionHarnessRuntimeEnvironment(scope, {
     harness: 'omp', settings: stateStore.getSettings(), extensionPaths: capabilityExtensionPaths,
     scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
+    subagentRouteExtensionPath, ompSubagentModel: stateStore.getSettings().modelRouting.omp.subagent || stateStore.getSettings().modelRouting.omp.main,
   }))
   ompManager.setRuntimeStartListener((environment, info) => bindRuntimeCapabilities(environment, info, {
     scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge,
@@ -504,6 +513,7 @@ const gitAdvanced = new GitAdvancedService(git)
   piManager.setRuntimeEnvironmentProvider((scope) => extensionHarnessRuntimeEnvironment(scope, {
     harness: 'pi', settings: stateStore.getSettings(), extensionPaths: capabilityExtensionPaths,
     scheduleBridge: piScheduleBridge, browserBridge, collaborationBridge, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
+    subagentRouteExtensionPath,
     piFastModeExtensionPath, shellOutputExtensionPath,
   }))
   piManager.setRuntimeStartListener((environment, info) => bindRuntimeCapabilities(environment, info, {

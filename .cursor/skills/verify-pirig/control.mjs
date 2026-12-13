@@ -174,17 +174,29 @@ async function navigation(page, outDir) {
 
 async function settings(page, outDir) {
   const proofs = []
+  // The fixture inherits the host UI language (Chinese on this Windows host);
+  // pin English so the maintained accessible names in this recipe stay stable.
+  await page.evaluate(async () => { await window.pirig.settings.update({ locale: 'en' }) })
+  await page.reload()
+  await page.waitForSelector(READY, { timeout: READY_TIMEOUT })
+  await dismissNoHarnessPrompt(page)
   await page.locator('.sidebar__footer button').filter({ hasText: 'Settings' }).click()
   await page.getByRole('heading', { name: 'General' }).waitFor({ state: 'visible', timeout: 8_000 })
   await capture(page, outDir, 'settings-general')
   proofs.push('Settings opened -> "General" heading visible')
 
-  for (const section of ['Appearance', 'Pets']) {
+  for (const section of ['Appearance', 'Harness']) {
     await page.getByRole('button', { name: section, exact: true }).click()
     await page.getByRole('heading', { name: section, exact: true }).first().waitFor({ state: 'visible', timeout: 8_000 })
     await capture(page, outDir, `settings-${section.toLowerCase()}`)
     proofs.push(`Settings section "${section}" -> heading visible`)
   }
+
+  const routing = page.getByRole('heading', { name: 'Model routing', exact: true })
+  await routing.scrollIntoViewIfNeeded()
+  await routing.waitFor({ state: 'visible', timeout: 8_000 })
+  await capture(page, outDir, 'settings-model-routing')
+  proofs.push('Harness -> "Model routing" heading visible')
 
   await page.keyboard.press('Escape')
   await page.locator('.settings-page').waitFor({ state: 'hidden', timeout: 8_000 })

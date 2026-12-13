@@ -25,6 +25,7 @@
 .settings-toggle input:checked + i span { transform: translateX(14px); }
 .settings-toggle input:focus-visible + i { outline: 2px solid var(--focus); outline-offset: 2px; }
 .settings-row select, .settings-row input, .field input, .field textarea, .field select { height: 32px; min-width: 180px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 7px; outline: 0; background: var(--surface-raised); font-size: 11.5px; }
+.settings-row select { max-width: min(280px, 46%); }
 .settings-row--stack { align-items: flex-start; flex-direction: column; gap: 9px; padding: 13px 0; }
 .settings-row--stack input { width: 100%; }
 .settings-group__description { margin: -2px 0 10px; color: var(--text-tertiary); font-size: 10.5px; line-height: 1.45; }
@@ -69,6 +70,8 @@
 .about-card h2 { margin: 0; font-size: 15px; font-weight: 560; }
 .about-card p { margin: 2px 0 0; color: var(--text-tertiary); font-size: 10.5px; }
 .settings-group__heading { min-height: 34px; display: flex; align-items: center; justify-content: space-between; margin-top: -17px; }
+.settings-group__heading--tabs { justify-content: flex-start; gap: 12px; }
+.settings-group__heading--tabs .shortcut-choice { flex-wrap: wrap; }
 .settings-group__heading h2 { margin: 0; padding-right: 8px; color: var(--text-secondary); background: var(--canvas); font-size: 10.5px; font-weight: 560; }
 .provider-heading-actions { display: flex; align-items: center; gap: 5px; padding-left: 8px; background: var(--canvas); }
 .provider-catalog-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 4px 0 10px; }

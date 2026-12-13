@@ -25,6 +25,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   childCardShape: 'card',
   piSubagentMode: 'full',
   ompSubagentsEnabled: true,
+  modelRouting: {
+    omp: { main: '', subsession: '', subagent: '' },
+    pi: { main: '', subsession: '', subagent: '' },
+  },
   runtimePaths: { omp: '', pi: '' },
   askUserEnabled: false,
 askUserTimeoutMs: 120_000,
