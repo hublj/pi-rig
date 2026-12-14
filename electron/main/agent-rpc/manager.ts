@@ -113,6 +113,19 @@ export class AgentRpcManager {
     await Promise.all(idle.map((runtime) => runtime.stop()))
   }
 
+  /**
+   * Release every child regardless of activity, used when the model route
+   * changes. A resident child keeps the route it was spawned with, including
+   * the subagent model handed to it through the environment, so waiting for it
+   * to go idle lets it keep spawning children on the model the user just left.
+   * The prefix cache a restart would cost is already worthless once the route
+   * itself changed.
+   */
+  async stopAllRuntimes(): Promise<void> {
+    const all = [...this.runtimes.values()]
+    await Promise.all(all.map((runtime) => runtime.stop().catch(() => false)))
+  }
+
   beginShutdown(): void {
     this.closed = true
     for (const timer of this.retirementPolls.values()) clearTimeout(timer)

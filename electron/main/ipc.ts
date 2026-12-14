@@ -576,6 +576,18 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     if (settings.mediaEndpoints !== previous.mediaEndpoints) {
       await services.media.credentials.prune(settings.mediaEndpoints.map((entry) => entry.id))
     }
+    // A resident child keeps the route it was spawned with, including the
+    // subagent model passed through its environment. Retiring only idle
+    // children lets a busy one keep spawning subagents on the previous model,
+    // which fails outright once that provider is gone. A route change makes the
+    // prefix cache worthless anyway, so every child on that harness restarts.
+    const routeChanged = (a: AppSettings, b: AppSettings, harness: HarnessId): boolean => {
+      const next = a.modelRouting[harness]
+      const prior = b.modelRouting[harness]
+      return next.main !== prior.main || next.subsession !== prior.subsession || next.subagent !== prior.subagent
+    }
+    if (routeChanged(settings, previous, 'omp')) await services.omp.agents.stopAllRuntimes()
+    if (routeChanged(settings, previous, 'pi')) await services.pi.agents.stopAllRuntimes()
     // Pi reads its subagent policy from its own settings file; OMP gets the
     // guard through the runtime environment. Both need a fresh child to apply.
     const piSubagentModel = settings.modelRouting.pi.subagent || settings.modelRouting.pi.main
