@@ -60,6 +60,13 @@ filesystem, subprocess, credential, and project authorization. Keep the sandboxe
 preload bridge allowlisted and validate untrusted requests in the main process.
 Read [docs/security.md](docs/security.md) before changing those boundaries.
 
+The core architecture is fixed by ADR 0001, 0003, and 0004: four blocks
+(`core`, `features`, `adapters`, `ui`), one-way imports, and removable optional
+features. Read those ADRs before adding a feature or changing a boundary.
+`core` must not import features or adapters; features must not import each
+other; UI must not import adapter internals. New optional features need a public
+entry, a manifest/registration, tests, and a removal check.
+
 Interface copy comes from `src/lib/locales/english.ts` through `src/lib/i18n.tsx`.
 Update the Japanese and Simplified Chinese catalogs with interface changes;
 English is the fallback. Do not make translated text the only stable test selector.

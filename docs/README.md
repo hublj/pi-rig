@@ -13,6 +13,7 @@
 - [Executable discovery, TypeScript and Rust Prime, and Windows](harness-discovery.md)
 - [OMP runtime, sessions, models, and child history](omp-integration.md)
 - [Pi runtime, sessions, models, and capabilities](pi-integration.md)
+- [Kernel contract and compatibility](kernel-contract.md)
 - [Capability integration contracts](capability-integrations.md)
 - [Session collaboration](session-collaboration.md)
 - [OpenAI-compatible provider setup](openai-compatible-providers.md)
@@ -25,6 +26,7 @@
 
 ## Security and design
 
+- [Core architecture: four blocks and removable features](adr/0004-核心架构与可卸载边界.md)
 - [Security model and MCP configuration ownership](security.md)
 - [Vulnerability reporting](../.github/SECURITY.md)
 - [Contributor credits](../CONTRIBUTORS.md)
