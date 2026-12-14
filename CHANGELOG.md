@@ -2,6 +2,14 @@
 
 每次发版记一节：先写"改了什么"。
 
+## 1.0.22 — 2026-12-14
+
+- 技能面板补全三类来源：版本化包缓存（`*-package-cache/<版本>/skills`）、`npm/node_modules` 里各包自带的 `skills` 目录、以及 `~/.agents/skills` 下的 junction；此前 pi 实际加载 82 个技能，面板只认出 7 个
+- 同名技能按目录名去重，避免包内副本与缓存副本把同一批技能列两遍
+- 修复上下文前缀测量把嵌套的 `<available_skills>` 重复累加的问题：`<skills>` 包着 `<available_skills>` 时同一个块只算一次，找不到闭标签返回 0 而不是吞掉尾部
+- 新增内核预热：`prewarmRuntimes` 打开时，程序启动后按 `warmedHarnesses` 记录直接拉起内核进程，不再等到第一条消息；上次两个内核都起过就恢复两个，只起过一个就恢复一个
+- 设置新增 `prewarmRuntimes`、`warmedHarnesses` 两个字段，旧配置读入时按默认值补齐
+
 ## 1.0.21 — 2026-12-14
 
 - 修复 1.0.20 关窗后主进程不退、再次启动打不开的问题：窗口 `close` 已经 `preventDefault` 时不能再直接调 `app.quit()`，否则窗口虽然没了，Electron 的退出流程却没走完；现在先让窗口正常 `close`，由 `window-all-closed` 进入退出
