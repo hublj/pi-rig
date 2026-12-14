@@ -600,10 +600,14 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
       } catch (error) {
         logEvent('subagents', 'write-failed', { message: boundedErrorMessage(error) })
       }
-      await services.pi.agents.requestRuntimeEnvironmentRefresh()
+      await services.pi.agents.stopAllRuntimes()
     }
+    // The OMP subagent switch rides in the child's environment, so a resident
+    // child that predates the toggle keeps the policy it started with. Retiring
+    // only idle children left a busy one enforcing the old value until the user
+    // restarted the app by hand.
     if (settings.ompSubagentsEnabled !== previous.ompSubagentsEnabled || ompSubagentModel !== previousOmpSubagentModel) {
-      await services.omp.agents.requestRuntimeEnvironmentRefresh()
+      await services.omp.agents.stopAllRuntimes()
     }
     // A new command shell only reaches the harness through its next process.
     if (settings.agentShellPath !== previous.agentShellPath) {
