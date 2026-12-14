@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { coalesceAssistantTurns } from '@/lib/assistant-turns'
 import type { ChildRosterView } from '@/components/ChildSessionRows'
 import type { MessagePart, TranscriptMessage } from '@/types/api'
@@ -31,79 +31,141 @@ function isSpawnCall(part: ToolCall): boolean {
   return !(typeof action === 'string' && NON_SPAWN_ACTION.test(action.trim()))
 }
 
-interface DispatchSlot {
-  id: string
-  /** How many children this turn started: one per spawn that came back clean. */
-  slots: number
+function firstText(...values: unknown[]): string | undefined {
+  for (const value of values) if (typeof value === 'string' && value.trim()) return value
+  return undefined
 }
 
 /**
- * The turns that actually spawned a child, oldest first. A call only holds a
- * slot once its result arrives without an error: a rejected spawn (subagents
+ * The task texts one call hands out: OMP fans a single `task` call into a list,
+ * every other harness starts one child per call.
+ */
+function spawnTexts(args: unknown): string[] {
+  const value = args && typeof args === 'object' ? (args as Record<string, unknown>) : undefined
+  if (!value) return []
+  if (Array.isArray(value.tasks)) {
+    return value.tasks
+      .map((entry) => {
+        const task = entry && typeof entry === 'object' ? (entry as Record<string, unknown>) : {}
+        return firstText(task.task, task.prompt, task.description, task.instruction)
+      })
+      .filter((text): text is string => Boolean(text))
+  }
+  const text = firstText(value.task, value.prompt, value.description, value.instruction)
+  return text ? [text] : []
+}
+
+/** Whitespace-free task text, with the framing each harness adds to the roster. */
+function taskKey(value: string | undefined): string {
+  if (!value) return ''
+  return value
+    .replace(/^\s*(task|任务)\s*[:：]\s*/i, '')
+    .replace(/^complete assignment thoroughly\s*:?\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+interface SpawnCall {
+  /** Turn that made the call. */
+  id: string
+  /** One entry per child the call could start, oldest task first. */
+  texts: string[]
+  /** A fan-out list starts one child per entry; anything else starts one. */
+  slots: number
+}
+
+interface SpawnText {
+  key: string
+  turnId: string
+  taken: boolean
+}
+
+/**
+ * The turns that actually spawned a child, oldest first. A call only counts
+ * once its result arrives without an error: a rejected spawn (subagents
  * disabled) and a status query leave no child behind, and counting them would
  * push every later card onto the wrong turn.
  */
-function dispatchAnchors(turns: TranscriptMessage[]): DispatchSlot[] {
-  const pending: Array<{ id: string; name: string }> = []
-  const order: string[] = []
-  const slots = new Map<string, number>()
+function dispatchAnchors(turns: TranscriptMessage[]): SpawnCall[] {
+  const pending: Array<{ turnId: string; name: string; texts: string[]; slots: number }> = []
+  const calls: SpawnCall[] = []
   for (const turn of turns) {
     for (const part of turn.parts) {
       if (part.type === 'toolCall') {
         if (!isSpawnCall(part)) continue
-        pending.push({ id: turn.id, name: part.name })
-        if (!order.includes(turn.id)) order.push(turn.id)
+        const texts = spawnTexts(part.args)
+        pending.push({ turnId: turn.id, name: part.name, texts, slots: Math.max(1, texts.length) })
       } else if (part.type === 'toolResult') {
         if (!part.name || !DELEGATING_TOOL.test(part.name)) continue
         const index = pending.findIndex((entry) => entry.name === part.name)
         if (index < 0) continue
         const [entry] = pending.splice(index, 1)
-        if (!part.isError) slots.set(entry.id, (slots.get(entry.id) ?? 0) + 1)
+        if (!part.isError) calls.push({ id: entry.turnId, texts: entry.texts, slots: entry.slots })
       }
     }
   }
-  return order.map((id) => ({ id, slots: slots.get(id) ?? 0 }))
+  const order = new Map(turns.map((turn, index) => [turn.id, index]))
+  return calls.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
 }
 
 /**
  * A child agent belongs to the turn that dispatched it, not to the session. The
- * roster carries no turn id, so a child is anchored on first sight — by an
- * unmatched spawning tool call when the transcript has one, otherwise by the
- * message that was last at that moment. A turn that spawned several children
- * keeps as many children as it has clean spawns. From then on a child travels
- * with that message when the turn scrolls, instead of hanging under the composer
- * for the rest of the session.
+ * roster carries no turn id, and Pi finishes its children out of order, so the
+ * task text is what ties a child back to its call; the turn's clean spawns are
+ * the fallback budget. A turn that fanned out several children keeps as many as
+ * it started. From then on a child travels with that message when the
+ * transcript scrolls, instead of hanging under the composer.
  */
 export function useChildFleet(roster: ChildRosterView | undefined, messages: TranscriptMessage[], viewKey: string): ChildFleet | undefined {
-  const store = useRef<{ key: string; anchors: Map<string, string> }>({ key: '', anchors: new Map() })
   return useMemo(() => {
+    void viewKey
     if (roster?.kind !== 'ready' || !roster.children.length) return undefined
-    if (store.current.key !== viewKey) store.current = { key: viewKey, anchors: new Map() }
     // Anchor against turns, not raw messages: a later assistant message joining
     // the same turn disappears into its id, which would strand the card on an id
     // the transcript no longer renders.
     const turns = coalesceAssistantTurns(messages)
-    const known = new Set(turns.map((message) => message.id))
     const lastId = turns.at(-1)?.id
-    const anchors = store.current.anchors
-    for (const [childId, anchor] of anchors) if (anchor && !known.has(anchor)) anchors.delete(childId)
-    const dispatch = dispatchAnchors(turns)
-    const claimed = new Map<string, number>()
+    const calls = dispatchAnchors(turns)
+    const capacity = new Map<string, number>()
+    for (const call of calls) capacity.set(call.id, (capacity.get(call.id) ?? 0) + call.slots)
+    const used = new Map<string, number>()
+    const anchors = new Map<string, string>()
+    const texts: SpawnText[] = []
+    for (const call of calls) {
+      for (const text of call.texts) {
+        const key = taskKey(text)
+        if (key.length >= 4) texts.push({ key, turnId: call.id, taken: false })
+      }
+    }
+    // Oldest first, so a late-arriving sibling can never steal the slot that
+    // belongs to a child the roster already reported.
+    const ordered = [...roster.children].sort((a, b) => (a.updatedAt ?? '').localeCompare(b.updatedAt ?? ''))
+    const unresolved: ChildSession[] = []
+    for (const child of ordered) {
+      const key = taskKey(child.task)
+      const hit = key ? texts.find((entry) => !entry.taken && (key === entry.key || key.includes(entry.key))) : undefined
+      if (!hit) { unresolved.push(child); continue }
+      hit.taken = true
+      used.set(hit.turnId, (used.get(hit.turnId) ?? 0) + 1)
+      anchors.set(child.id, hit.turnId)
+    }
+    for (const child of unresolved) {
+      const open = calls.find((call) => (used.get(call.id) ?? 0) < (capacity.get(call.id) ?? 0))
+      const anchor = open?.id ?? lastId ?? ''
+      if (open) used.set(open.id, (used.get(open.id) ?? 0) + 1)
+      if (anchor) anchors.set(child.id, anchor)
+      else anchors.set(child.id, '')
+    }
     const byMessage = new Map<string, ChildSession[]>()
     const tail: ChildSession[] = []
-    roster.children.forEach((child) => {
-      let anchor = anchors.get(child.id)
-      if (!anchor) {
-        const open = dispatch.find((entry) => (claimed.get(entry.id) ?? 0) < entry.slots)
-        anchor = open?.id ?? lastId ?? ''
-        anchors.set(child.id, anchor)
-      }
-      if (anchor) claimed.set(anchor, (claimed.get(anchor) ?? 0) + 1)
-      if (!anchor) { tail.push(child); return }
+    for (const child of roster.children) {
+      const anchor = anchors.get(child.id) ?? ''
+      if (!anchor) { tail.push(child); continue }
       const bucket = byMessage.get(anchor)
       if (bucket) bucket.push(child)
       else byMessage.set(anchor, [child])
-    })
+    }
     return { roster, byMessage, tail }
   }, [roster, messages, viewKey])
 }

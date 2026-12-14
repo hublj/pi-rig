@@ -99,6 +99,53 @@ describe('useChildFleet anchoring', () => {
     expect(fleetView.tail).toEqual([])
   })
 
+  it('matches a child that finished out of order back to the turn that asked for it', async () => {
+    const later = { ...child('c2'), task: 'Task: beta', updatedAt: '2026-12-15T02:00:02Z' }
+    const earlier = { ...child('c1'), task: 'Task: alpha', updatedAt: '2026-12-15T02:00:01Z' }
+    const fleetView = await run(roster([later, earlier]), [
+      turn('a1', [call('subagent', { agent: 'delegate', task: 'alpha' })]),
+      toolRow('r1', result('subagent')),
+      turn('b1', [call('subagent', { agent: 'delegate', task: 'beta' })]),
+      toolRow('r2', result('subagent')),
+    ])
+    expect(idsAt(fleetView, 'a1')).toEqual(['c1'])
+    expect(idsAt(fleetView, 'b1')).toEqual(['c2'])
+  })
+
+  it('keeps every child of a fan-out call together', async () => {
+    const fanout = { tasks: [{ task: '# Target one' }, { task: '# Target one' }, { task: '# Target one' }] }
+    const kids = ['c1', 'c2', 'c3'].map((id, index) => ({
+      ...child(id),
+      task: 'Complete assignment thoroughly:\n\n# Target one',
+      updatedAt: `2026-12-15T02:00:0${index + 1}Z`,
+    }))
+    const fleetView = await run(roster(kids), [
+      turn('a1', [call('task', fanout)]),
+      toolRow('r1', result('task')),
+    ])
+    expect(idsAt(fleetView, 'a1')).toEqual(['c1', 'c2', 'c3'])
+    expect(fleetView.tail).toEqual([])
+  })
+
+  it('anchors async children to their own spawn turns when they land together', async () => {
+    const kids = [
+      { ...child('c3'), task: 'Task: third', updatedAt: '2026-12-15T02:00:03Z' },
+      { ...child('c2'), task: 'Task: second', updatedAt: '2026-12-15T02:00:02Z' },
+      { ...child('c1'), task: 'Task: first', updatedAt: '2026-12-15T02:00:01Z' },
+    ]
+    const fleetView = await run(roster(kids), [
+      turn('a1', [call('subagent', { task: 'first' })]),
+      toolRow('r1', result('subagent')),
+      turn('b1', [call('subagent', { task: 'second' })]),
+      toolRow('r2', result('subagent')),
+      turn('c1', [call('subagent', { task: 'third' })]),
+      toolRow('r3', result('subagent')),
+    ])
+    expect(idsAt(fleetView, 'a1')).toEqual(['c1'])
+    expect(idsAt(fleetView, 'b1')).toEqual(['c2'])
+    expect(idsAt(fleetView, 'c1')).toEqual(['c3'])
+  })
+
   it('falls back to the conversation tail when no spawn turn survives', async () => {
     const fleetView = await run(roster([child('c1')]), [
       turn('a1', [call('subagent', { action: 'list' })]),
