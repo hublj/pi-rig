@@ -124,6 +124,65 @@ describe('background task reducer', () => {
     expect(tasks[0].status).toBe('stopped')
   })
 
+  it('keeps a detached bash job visible after its tool call returns', () => {
+    let tasks = reduceBackgroundTasks([], start('bash', { command: 'curl -o a.zip https://example.com/a.zip' }))
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_end',
+        toolCallId: 'call-1',
+        toolName: 'bash',
+        result: {
+          content: [{ type: 'text', text: '后台下载已启动' }],
+          details: { backgroundJobs: [{ id: 'curl-2', token: 2, label: 'curl -o a.zip https://example.com/a.zip' }] },
+        },
+        timestamp: at + 500,
+      }),
+    )
+    expect(tasks).toHaveLength(1)
+    expect(tasks[0]).toMatchObject({ id: `${runtimeId}:job:curl-2`, status: 'running', kind: 'download' })
+    expect(activeBackgroundTaskCount(tasks)).toBe(1)
+
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_end',
+        toolCallId: 'call-2',
+        toolName: 'wait',
+        result: { content: [{ type: 'text', text: 'Completed (1)' }], details: { jobs: [{ id: 'curl-2', type: 'bash', status: 'completed', resultText: 'exit 0' }] } },
+        timestamp: at + 9_000,
+      }),
+    )
+    expect(tasks[0]).toMatchObject({ status: 'completed', endedAt: at + 9_000, progress: 100 })
+    expect(activeBackgroundTaskCount(tasks)).toBe(0)
+  })
+
+  it('marks a detached job failed with the reason the wait reports', () => {
+    let tasks = reduceBackgroundTasks([], start('bash', { command: 'curl -o a.zip https://example.com/a.zip' }))
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_end',
+        toolCallId: 'call-1',
+        toolName: 'bash',
+        result: { details: { backgroundJobs: [{ id: 'curl-2', label: 'curl -o a.zip https://example.com/a.zip' }] } },
+        timestamp: at + 500,
+      }),
+    )
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_end',
+        toolCallId: 'call-2',
+        toolName: 'wait',
+        result: { details: { jobs: [{ id: 'curl-2', status: 'failed', errorText: 'exit 6' }] } },
+        timestamp: at + 2_000,
+      }),
+    )
+    expect(tasks[0]).toMatchObject({ status: 'failed', endedAt: at + 2_000 })
+    expect(tasks[0].output).toContain('exit 6')
+  })
+
   it('attaches the real PID and closes the row when the shell reports a stop', () => {
     let tasks = reduceBackgroundTasks([], start())
     tasks = reduceBackgroundTasks(

@@ -123,6 +123,90 @@ function capTasks(tasks: BackgroundTask[]): BackgroundTask[] {
   return kept.sort((a, b) => a.startedAt - b.startedAt)
 }
 
+interface ReportedJob {
+  id: string
+  label?: string
+  status?: BackgroundTask['status']
+  resultText?: string
+  errorText?: string
+}
+
+/** A harness can hand the shell the jobs a command left running behind it. */
+function reportedJobs(value: unknown): ReportedJob[] {
+  if (!Array.isArray(value)) return []
+  const jobs: ReportedJob[] = []
+  for (const item of value) {
+    const job = record(item)
+    const id = string(job?.id)
+    if (!job || !id) continue
+    jobs.push({
+      id,
+      label: string(job.label) ?? string(job.command),
+      status: backgroundTaskStatus(string(job.status)),
+      resultText: string(job.resultText),
+      errorText: string(job.errorText),
+    })
+  }
+  return jobs
+}
+
+/**
+ * OMP's bash returns as soon as it leaves work running in the background and
+ * reports those jobs on the tool result; a later `wait` reports their status.
+ * The tool row would otherwise turn "completed" the second the shell exits and
+ * the download would never appear as a live task.
+ */
+function applyReportedJobs(tasks: BackgroundTask[], options: {
+  runtimeId: string
+  toolName: string
+  toolCallId: string | undefined
+  started: ReportedJob[]
+  snapshot: ReportedJob[]
+  sessionFile: string | undefined
+  now: number
+}): BackgroundTask[] {
+  const { runtimeId, toolName, toolCallId, started, snapshot, sessionFile, now } = options
+  let next = started.length && toolCallId
+    ? tasks.filter((task) => task.id !== `${runtimeId}:${toolCallId}`)
+    : tasks
+  for (const job of started.length ? started : snapshot) {
+    const id = `${runtimeId}:job:${job.id}`
+    const index = next.findIndex((task) => task.id === id)
+    const label = job.label ?? job.id
+    if (index < 0) {
+      next = [...next, {
+        id,
+        runtimeId,
+        sessionFile,
+        toolName,
+        kind: kindOf(toolName, label),
+        title: titleOf(toolName, label),
+        command: short(label, 600),
+        status: job.status ?? 'running',
+        startedAt: now,
+        updatedAt: now,
+        output: '',
+        ...(job.status === 'completed' ? { endedAt: now, progress: 100 } : {}),
+        ...(job.status === 'failed' || job.status === 'stopped' ? { endedAt: now } : {}),
+      }]
+      continue
+    }
+    const current = next[index]
+    if (!job.status) {
+      next = next.map((task, position) => (position === index ? { ...task, updatedAt: now } : task))
+      continue
+    }
+    if (job.status === 'running') {
+      next = next.map((task, position) => (position === index ? { ...task, status: 'running', updatedAt: now } : task))
+      continue
+    }
+    if (current.status === 'completed' || current.status === 'failed' || current.status === 'stopped') continue
+    const ended = endingTask({ ...current, status: 'running' }, job.status, now, job.resultText ?? job.errorText)
+    next = next.map((task, position) => (position === index ? ended : task))
+  }
+  return capTasks(next)
+}
+
 function endingTask(task: BackgroundTask, status: BackgroundTask['status'], at: number, output?: string): BackgroundTask {
   return {
     ...task,
@@ -217,6 +301,12 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: PrimeEv
   if (type === 'tool_execution_end') {
     const name = string(raw.toolName) || 'Tool'
     const toolCallId = string(raw.toolCallId)
+    const details = record(record(raw.result)?.details) ?? record(raw.details)
+    const started = reportedJobs(details?.backgroundJobs)
+    const snapshot = reportedJobs(details?.jobs)
+    if (started.length || snapshot.length) {
+      return applyReportedJobs(stable, { runtimeId, toolName: name, toolCallId, started, snapshot, sessionFile, now })
+    }
     const index = findTask(stable, runtimeId, name, toolCallId)
     if (index < 0) return stable
     const output = resultText(raw.result)
