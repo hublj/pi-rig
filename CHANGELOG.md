@@ -2,6 +2,12 @@
 
 每次发版记一节：先写"改了什么"。
 
+## 1.0.23 — 2026-12-14
+
+- 修复 OMP 用户技能扫不到的问题：代码只读 `~/.omp/skills`，而 OMP 实际把技能放在 `~/.omp/agent/skills`，导致 3 个本地技能（`dimo-workflow-creator`、`pulse-automation-architect`、`pulse-workflow-author`）从未出现在面板里；现在两个位置都读
+- 插件包同样改为两个位置都扫（`~/.omp/plugins` 与 `~/.omp/agent/plugins`）
+- 对齐验证：OMP 自己通过 RPC 报的 `skill:*` 命令为 13 条，与面板显示数量一致
+
 ## 1.0.22 — 2026-12-14
 
 - 技能面板补全三类来源：版本化包缓存（`*-package-cache/<版本>/skills`）、`npm/node_modules` 里各包自带的 `skills` 目录、以及 `~/.agents/skills` 下的 junction；此前 pi 实际加载 82 个技能，面板只认出 7 个
