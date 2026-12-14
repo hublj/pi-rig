@@ -85,5 +85,40 @@ state changes. Keep author and committer identity on committed work set to the
 PiRig maintainer (`hublj <76959015+hublj@users.noreply.github.com>`); verify the
 identity on committed work.
 
+## Regression discipline
+
+Shipping a feature must not break behaviour that already worked. Treat this as a
+hard requirement, not a preference; a regression that reaches the user costs more
+than the feature was worth.
+
+Before changing anything:
+
+- Run the relevant existing checks first and record what passes. Do not claim
+  "it worked before" from memory or from an older build.
+- Read the code path you are about to touch and name the rules it currently
+  enforces, so you know what you must preserve.
+
+While changing:
+
+- Prefer the smallest additive change: a new field, a new branch, a new flag.
+  Do not rewrite an existing lifecycle or state predicate to make a new feature
+  fit, and do not delete a rule because it is inconvenient for the new case.
+- New behaviour must be opt-in through its own marker. Code that has no such
+  marker keeps the old rules exactly.
+
+After changing:
+
+- Run the full relevant suite, not only the cases you added. Old tests are a
+  contract: editing an existing assertion is a behaviour change and must be
+  reported as one, with the old rule named.
+- Any change to state reducers, turn lifecycle, session parsing, or transcript
+  derivation needs a test pinned to a real recorded transcript or fixture, not
+  only synthetic unit cases.
+- Verify the built app, not just the test run, when the change is user-visible.
+
+In the delivery message, state: files touched, which existing rule was affected,
+the exact commands run, and their real results. If you cannot show that the old
+behaviour still holds, the change is not finished.
+
 Repository engineering and security guidance takes precedence over vendored
 workflow suggestions. Skills do not authorize changes outside the user's scope.
