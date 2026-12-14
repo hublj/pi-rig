@@ -206,7 +206,17 @@ async function collectDirectory(
       budget.entries += 1
       if (entry.name.startsWith('.') || entry.name === 'node_modules') continue
       const path = join(root, entry.name)
-      if (entry.isSymbolicLink()) continue
+      if (entry.isSymbolicLink()) {
+        // A skill directory is often linked in from a shared location. Follow
+        // the link while the scan is still at the top of a skills root, so the
+        // listing matches what the harness loads; deeper links stay skipped.
+        if (!options.skillRoot || depth > 0) continue
+        try {
+          await realpath(path)
+        } catch { continue }
+        await collectDirectory(path, kind, location, output, budget, { ...options, depth: depth + 1, skillRoot: false })
+        continue
+      }
       if (entry.isFile()) {
         const fileKind = disabledFileKind(entry.name, depth, Boolean(options.skillRoot))
         if (fileKind && fileKind === kind) {
@@ -217,6 +227,87 @@ async function collectDirectory(
       }
     }
   } catch { /* directory changed while it was being traversed */ }
+}
+
+/**
+ * A harness that installs a package by unpacking it keeps the package's skills
+ * in a versioned cache instead of `node_modules`. Surface those skills so a
+ * package that ships dozens of them can be inspected and switched off one by
+ * one, instead of only being visible inside the system prompt.
+ */
+async function collectPackageCaches(
+  agentDir: string,
+  location: Location,
+  output: Candidate[],
+  budget: DiscoveryBudget,
+): Promise<void> {
+  let caches: Dir
+  try {
+    caches = await opendir(agentDir)
+    budget.directories += 1
+  } catch { return }
+  try {
+    for await (const cache of caches) {
+      if (discoveryExhausted(budget)) break
+      if (!cache.isDirectory() || !cache.name.endsWith('-package-cache')) continue
+      const cacheRoot = join(agentDir, cache.name)
+      let versions: Dir
+      try {
+        versions = await opendir(cacheRoot)
+        budget.directories += 1
+      } catch { continue }
+      try {
+        for await (const version of versions) {
+          if (discoveryExhausted(budget)) break
+          if (!version.isDirectory()) continue
+          await collectDirectory(join(cacheRoot, version.name, 'skills'), 'skill', location, output, budget, { skillRoot: true })
+        }
+      } catch { /* cache changed while it was being traversed */ }
+    }
+  } catch { /* agent directory changed while it was being traversed */ }
+}
+
+/**
+ * Skills that ship inside an installed npm package sit under the package's own
+ * `skills` directory, which the harness reads on load. Surface them under the
+ * same scope as the package so a package that brings its own skills stays
+ * inspectable instead of vanishing between the package row and the prompt.
+ */
+async function collectNodeModuleSkills(
+  agentDir: string,
+  location: Location,
+  output: Candidate[],
+  budget: DiscoveryBudget,
+): Promise<void> {
+  const root = join(agentDir, 'npm', 'node_modules')
+  let packages: Dir
+  try {
+    packages = await opendir(root)
+    budget.directories += 1
+  } catch { return }
+  try {
+    for await (const entry of packages) {
+      if (discoveryExhausted(budget)) break
+      if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+      const packageRoot = join(root, entry.name)
+      if (entry.name.startsWith('@')) {
+        let scoped: Dir
+        try {
+          scoped = await opendir(packageRoot)
+          budget.directories += 1
+        } catch { continue }
+        try {
+          for await (const child of scoped) {
+            if (discoveryExhausted(budget)) break
+            if (!child.isDirectory()) continue
+            await collectDirectory(join(packageRoot, child.name, 'skills'), 'skill', location, output, budget, { skillRoot: true })
+          }
+        } catch { /* package changed while it was being traversed */ }
+        continue
+      }
+      await collectDirectory(join(packageRoot, 'skills'), 'skill', location, output, budget, { skillRoot: true })
+    }
+  } catch { /* node_modules changed while it was being traversed */ }
 }
 
 async function collectConfigured(
@@ -448,7 +539,9 @@ export async function discoverPlugins(agentDir: string, safeProjectPath: string 
   const globalSettings = globalRead.settings
 
   await collectDirectory(harness === 'omp' ? resolve(agentDir, '..', 'skills') : join(agentDir, 'skills'), 'skill', 'user', candidates, budget, { skillRoot: true })
-  await collectDirectory(join(homedir(), '.agents', 'skills'), 'skill', 'user', candidates, budget)
+  await collectDirectory(join(homedir(), '.agents', 'skills'), 'skill', 'user', candidates, budget, { skillRoot: true })
+  await collectNodeModuleSkills(agentDir, 'user', candidates, budget)
+  await collectPackageCaches(agentDir, 'user', candidates, budget)
   await collectDirectory(join(agentDir, 'extensions'), 'extension', 'user', candidates, budget)
   await collectDirectory(join(agentDir, 'prompts'), 'prompt', 'user', candidates, budget)
   const userConfiguredRoots = await Promise.all([agentDir, homedir()].map(async (root) => {
@@ -496,7 +589,20 @@ export async function discoverPlugins(agentDir: string, safeProjectPath: string 
     if (harness === 'omp') await collectOmpPluginPackages(join(safeProjectPath, '.omp', 'plugins'), 'project', safeProjectPath, candidates, ompPackageRecords, budget)
   }
 
-  const result = await buildCandidateRecords(candidates, safeProjectPath, harness)
+  // The same skill can be reachable twice: a package keeps a copy inside its
+  // own `skills` directory and the harness unpacks the same copy into a
+  // versioned cache. Keep the first match so the panel lists one row per skill
+  // and its enable toggle touches a single file.
+  const seenSkillNames = new Set<string>()
+  const dedupedCandidates = candidates.filter((candidate) => {
+    if (candidate.kind !== 'skill') return true
+    const name = basename(dirname(candidate.path))
+    if (seenSkillNames.has(name)) return false
+    seenSkillNames.add(name)
+    return true
+  })
+
+  const result = await buildCandidateRecords(dedupedCandidates, safeProjectPath, harness)
   const mcpRecords: SkillRecord[] = []
   result.push(...ompPackageRecords)
   const globalSettingsPath = join(agentDir, 'settings.json')

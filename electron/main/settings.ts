@@ -116,6 +116,19 @@ export class SettingsService {
         if (typeof value !== 'boolean') throw new TypeError('releaseInactiveHarness must be a boolean')
         return value
       },
+      prewarmRuntimes: (value) => {
+        if (typeof value !== 'boolean') throw new TypeError('prewarmRuntimes must be a boolean')
+        return value
+      },
+      warmedHarnesses: (value) => {
+        if (!Array.isArray(value)) throw new TypeError('warmedHarnesses must be an array')
+        const harnesses: AppSettings['warmedHarnesses'] = []
+        for (const entry of value) {
+          if (!isOneOf(HARNESS_IDS, entry)) throw new TypeError('Invalid harness in warmedHarnesses')
+          if (!harnesses.includes(entry)) harnesses.push(entry)
+        }
+        return harnesses
+      },
       compactThreshold: (value) => {
         if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 95) throw new TypeError('compactThreshold must be an integer between 0 and 95')
         return value

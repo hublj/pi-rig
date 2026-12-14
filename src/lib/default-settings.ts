@@ -48,6 +48,8 @@ askUserTimeoutMs: 120_000,
   ompApprovalMode: 'inherit',
   residentSessions: 3,
   releaseInactiveHarness: false,
+  prewarmRuntimes: true,
+  warmedHarnesses: [],
   compactThreshold: 80,
   compactKeepTurns: 2,
 }

@@ -82,6 +82,17 @@ describe('context-prefix reporter', () => {
     expect(byKind.get('tools')).toBeUndefined()
   })
 
+  it('counts a nested <available_skills> block once', async () => {
+    const reporter = await loadReporter()
+    const block = '<skills>\n<available_skills><skill>one</skill></available_skills>\n</skills>'
+    const prompt = ['Base instructions.', block, 'Trailing note.'].join('\n')
+    await reporter.send(prompt)
+
+    const byKind = new Map(reporter.entries[0].data.sections.map((section) => [section.kind, section.chars]))
+    expect(byKind.get('skills')).toBe(block.length)
+    expect(byKind.get('prompt')).toBe(prompt.length - block.length)
+  })
+
   it('records nothing for a prompt it cannot measure, and repeats no identical reading', async () => {
     const reporter = await loadReporter()
     await reporter.send(undefined)

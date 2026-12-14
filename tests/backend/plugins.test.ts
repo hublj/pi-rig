@@ -60,6 +60,19 @@ describe('PluginService discovery', () => {
     expect((await prime.list()).skills.find((skill) => skill.kind === 'package')?.name).toBe('tools')
   })
 
+  it('discovers skills a harness unpacked into a versioned package cache', async () => {
+    const root = temp()
+    const skillDir = join(root, 'gsd-package-cache', 'abc123', 'skills', 'gsd-one')
+    mkdirSync(skillDir, { recursive: true })
+    writeFileSync(join(skillDir, 'SKILL.md'), '---\nname: gsd-one\ndescription: One skill.\n---\nBody')
+    const service = new PluginService(null, async (path) => resolve(path), { agentDir: root, harness: 'pi' })
+    const catalog = await service.list()
+    const skill = catalog.skills.find((item) => item.kind === 'skill' && item.name === 'gsd-one')
+    expect(skill).toBeDefined()
+    expect(skill?.location).toBe('user')
+    expect(skill?.enabled).toBe(true)
+  })
+
   it('starts a fresh post-mutation discovery and prevents an older scan from replacing reveal grants', async () => {
     const root = temp()
     const oldPath = join(root, 'old.md')

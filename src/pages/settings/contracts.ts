@@ -61,6 +61,8 @@ export const SETTINGS_FIELD_SECTIONS = {
   ompApprovalMode: 'agent',
   residentSessions: 'general',
   releaseInactiveHarness: 'general',
+  prewarmRuntimes: 'general',
+  warmedHarnesses: 'general',
   compactThreshold: 'general',
   compactKeepTurns: 'general',
 } as const satisfies Record<keyof AppSettings, SettingsSection>

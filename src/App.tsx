@@ -41,6 +41,7 @@ import { useChildWorkspace } from '@/hooks/useChildWorkspace'
 import { useChildFleet } from '@/hooks/useChildFleet'
 import { useExtensionUi } from '@/hooks/useExtensionUi'
 import { useHarnessRefresh } from '@/hooks/useHarnessRefresh'
+import { useRuntimePrewarm } from '@/hooks/useRuntimePrewarm'
 import { INSPECTOR_DEFAULT, INSPECTOR_MIN, TERMINAL_DEFAULT, TERMINAL_MIN, usePanelLayout } from '@/hooks/usePanelLayout'
 import { usePluginSkills } from '@/hooks/usePluginSkills'
 import { useProviderCatalog } from '@/hooks/useProviderCatalog'
@@ -196,6 +197,13 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
     ?? projects.find((project) => project.id === workspace.activeProjectId)
     ?? projects[0], [projects, activeSession, workspace.activeProjectId])
   const activeCwd = workspaceCwd(activeProject, activeSession)
+  useRuntimePrewarm({
+    bridge,
+    ready: settingsState.initialized,
+    settings: settingsState.settings,
+    cwd: activeCwd,
+    onWarmed: (warmedHarnesses) => { void settingsState.updateSettings({ warmedHarnesses }) },
+  })
   const { git, setGitSnapshot, gitRequestRef, refreshGit } = useGitStatus({ bridge, cwd: activeCwd, workspaceRef: workspace.workspaceRef, workspaceGeneration: workspace.workspaceGeneration, sessionStatus: activeSession?.status, locallyOwnedSession: Boolean(activeSession && workspace.runtime?.sessionFile === activeSession.filePath), initialSnapshot: demo ? { cwd: demo.SAMPLE_PROJECTS[0]?.primaryFolder, status: demo.SAMPLE_GIT } : undefined, reportError })
   const mentionableSessions = useMemo(() => sessions.filter((session) => !session.archived
     && session.depth === 0

@@ -58,7 +58,11 @@ function blockChars(text: string, open: string, close: string): number {
   const start = text.indexOf(open)
   if (start < 0) return 0
   const end = text.indexOf(close, start + open.length)
-  return (end < 0 ? text.length : end + close.length) - start
+  // A missing close tag means the prompt shape changed. Counting everything to
+  // the end of the prompt as one section reports a wildly inflated number and
+  // hides the rest of the split, so leave it out instead.
+  if (end < 0) return 0
+  return end + close.length - start
 }
 
 /**
@@ -95,7 +99,13 @@ function toolsChars(tools: ToolInfo[] | undefined): number {
  */
 function sectionsFor(prompt: string, tools: ToolInfo[] | undefined): PrefixSection[] {
   let skills = 0
-  for (const [open, close] of SKILL_BLOCKS) skills += blockChars(prompt, open, close)
+  // One harness wraps the skill list in <skills> and the next in
+  // <available_skills>, and some emit the second inside the first. Count the
+  // outer block once instead of summing overlapping ranges.
+  for (const [open, close] of SKILL_BLOCKS) {
+    const chars = blockChars(prompt, open, close)
+    if (chars > 0) { skills = chars; break }
+  }
   let instructions = 0
   for (const [open, close] of INSTRUCTION_BLOCKS) instructions += blockChars(prompt, open, close)
   if (instructions === 0) instructions = headingChars(prompt, INSTRUCTION_HEADING, INSTRUCTION_END)

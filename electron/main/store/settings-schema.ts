@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path'
 import { DEFAULT_SETTINGS } from '../../../src/lib/default-settings'
-import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, HARNESS_IDS, OMP_APPROVAL_MODES, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, MEDIA_PROTOCOLS, type AppSettings, type ModelRouting, type MediaEndpoint, type MediaRouting } from '../../../src/types/api'
+import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, HARNESS_IDS, OMP_APPROVAL_MODES, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, MEDIA_PROTOCOLS, type AppSettings, type ModelRouting, type MediaEndpoint, type MediaRouting, type HarnessId } from '../../../src/types/api'
 import { MAX_CATALOG_PROVIDERS } from '../model-catalog'
 import { isProviderId, isModelKey, isOneOf, isRecord } from '../validation'
 
@@ -100,6 +100,10 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
       ? value.residentSessions
       : defaults.residentSessions,
     releaseInactiveHarness: typeof value.releaseInactiveHarness === 'boolean' ? value.releaseInactiveHarness : defaults.releaseInactiveHarness,
+    prewarmRuntimes: typeof value.prewarmRuntimes === 'boolean' ? value.prewarmRuntimes : defaults.prewarmRuntimes,
+    warmedHarnesses: Array.isArray(value.warmedHarnesses)
+      ? value.warmedHarnesses.filter((harness): harness is HarnessId => isOneOf(HARNESS_IDS, harness))
+      : defaults.warmedHarnesses,
     compactThreshold: typeof value.compactThreshold === 'number' && Number.isInteger(value.compactThreshold) && value.compactThreshold >= 0 && value.compactThreshold <= 95
       ? value.compactThreshold
       : defaults.compactThreshold,

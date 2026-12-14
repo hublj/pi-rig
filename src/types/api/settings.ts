@@ -133,6 +133,10 @@ export interface AppSettings {
   residentSessions: number
   /** Release the other harness's idle children when the active harness changes, trading faster return for memory. */
   releaseInactiveHarness: boolean
+  /** Spawn the harness runtimes as soon as the window is ready instead of waiting for the first prompt. */
+  prewarmRuntimes: boolean
+  /** Harnesses that were running when the app last closed; the prewarm pass restores exactly these. */
+  warmedHarnesses: HarnessId[]
   /** Compact automatically once context usage reaches this percentage; 0 turns automatic compaction off. */
   compactThreshold: number
   /** Recent turns requested verbatim when compacting. The harness is instructed, not forced. */
