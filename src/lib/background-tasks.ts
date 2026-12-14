@@ -318,6 +318,20 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: PrimeEv
 
   if (type === 'message_end') {
     const message = record(raw.message)
+    const details = record(message?.details)
+    const startedJobs = reportedJobs(details?.backgroundJobs)
+    const snapshotJobs = reportedJobs(details?.jobs)
+    if (message?.role === 'toolResult' && (startedJobs.length || snapshotJobs.length)) {
+      return applyReportedJobs(stable, {
+        runtimeId,
+        toolName: string(message.toolName) ?? string(message.name) ?? 'Tool',
+        toolCallId: string(message.toolCallId),
+        started: startedJobs,
+        snapshot: snapshotJobs,
+        sessionFile,
+        now,
+      })
+    }
     if (message?.role !== 'toolResult' || message.isError !== true) return stable
     const name = string(message.toolName) || string(message.name) || 'Tool'
     const toolCallId = string(message.toolCallId)

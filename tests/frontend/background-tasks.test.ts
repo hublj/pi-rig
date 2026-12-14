@@ -183,6 +183,26 @@ describe('background task reducer', () => {
     expect(tasks[0].output).toContain('exit 6')
   })
 
+  it('reads detached jobs from the tool result message when the end event omits them', () => {
+    let tasks = reduceBackgroundTasks([], start('bash', { command: 'curl -o a.zip https://example.com/a.zip' }))
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'message_end',
+        message: {
+          role: 'toolResult',
+          toolCallId: 'call-1',
+          toolName: 'bash',
+          content: [{ type: 'text', text: '后台下载已启动' }],
+          details: { backgroundJobs: [{ id: 'curl-9', label: 'curl -o a.zip https://example.com/a.zip' }] },
+        },
+        timestamp: at + 600,
+      }),
+    )
+    expect(tasks).toHaveLength(1)
+    expect(tasks[0]).toMatchObject({ id: `${runtimeId}:job:curl-9`, status: 'running' })
+  })
+
   it('attaches the real PID and closes the row when the shell reports a stop', () => {
     let tasks = reduceBackgroundTasks([], start())
     tasks = reduceBackgroundTasks(
