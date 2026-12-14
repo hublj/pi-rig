@@ -538,7 +538,14 @@ export async function discoverPlugins(agentDir: string, safeProjectPath: string 
   if (globalRead.warning) warnings.push(globalRead.warning)
   const globalSettings = globalRead.settings
 
-  await collectDirectory(harness === 'omp' ? resolve(agentDir, '..', 'skills') : join(agentDir, 'skills'), 'skill', 'user', candidates, budget, { skillRoot: true })
+  // OMP has shipped user skills both beside the agent directory and inside it,
+  // so read every layout instead of picking one and losing the other.
+  const userSkillRoots = harness === 'omp'
+    ? [resolve(agentDir, '..', 'skills'), join(agentDir, 'skills')]
+    : [join(agentDir, 'skills')]
+  for (const root of userSkillRoots) {
+    await collectDirectory(root, 'skill', 'user', candidates, budget, { skillRoot: true })
+  }
   await collectDirectory(join(homedir(), '.agents', 'skills'), 'skill', 'user', candidates, budget, { skillRoot: true })
   await collectNodeModuleSkills(agentDir, 'user', candidates, budget)
   await collectPackageCaches(agentDir, 'user', candidates, budget)
@@ -552,7 +559,12 @@ export async function discoverPlugins(agentDir: string, safeProjectPath: string 
   await collectConfigured(globalSettings.prompts, agentDir, 'prompt', 'user', candidates, budget, userConfiguredRoots)
 
   const ompPackageRecords: SkillRecord[] = []
-  if (harness === 'omp') await collectOmpPluginPackages(resolve(agentDir, '..', 'plugins'), 'user', safeProjectPath, candidates, ompPackageRecords, budget)
+  if (harness === 'omp') {
+    // Same split as the skill roots: plugin packages have lived in both places.
+    for (const pluginsRoot of [resolve(agentDir, '..', 'plugins'), join(agentDir, 'plugins')]) {
+      await collectOmpPluginPackages(pluginsRoot, 'user', safeProjectPath, candidates, ompPackageRecords, budget)
+    }
+  }
 
   let projectSettings: Record<string, unknown> = {}
   if (safeProjectPath && isAbsolute(safeProjectPath) && await pathExists(safeProjectPath)) {
