@@ -29,4 +29,9 @@ export interface BackgroundTask {
   progress?: number
   /** One-line progress summary, also derived from output. */
   progressLabel?: string
+  /**
+   * A job the harness left running behind the tool call. It outlives the turn
+   * that started it, so the turn ending must not close the row.
+   */
+  detached?: boolean
 }

@@ -186,6 +186,7 @@ function applyReportedJobs(tasks: BackgroundTask[], options: {
         startedAt: now,
         updatedAt: now,
         output: '',
+        detached: true,
         ...(job.status === 'completed' ? { endedAt: now, progress: 100 } : {}),
         ...(job.status === 'failed' || job.status === 'stopped' ? { endedAt: now } : {}),
       }]
@@ -342,14 +343,18 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: PrimeEv
 
   if (type === 'agent_start') {
     return stable.map((task) => {
-      if (task.runtimeId !== runtimeId || (task.status !== 'running' && task.status !== 'stopping')) return task
+      // A detached job does not belong to any one turn: never close it because
+      // a new one started or the old one ended, only because its runtime left.
+      if (task.runtimeId !== runtimeId || task.detached || (task.status !== 'running' && task.status !== 'stopping')) return task
       return endingTask(task, 'stopped', now)
     })
   }
 
   if (type === 'agent_end' || type === 'runtime_exit') {
+    const exiting = type === 'runtime_exit'
     return stable.map((task) => {
       if (task.runtimeId !== runtimeId || (task.status !== 'running' && task.status !== 'stopping')) return task
+      if (task.detached && !exiting) return task
       return endingTask(task, 'stopped', now)
     })
   }

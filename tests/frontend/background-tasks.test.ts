@@ -203,6 +203,29 @@ describe('background task reducer', () => {
     expect(tasks[0]).toMatchObject({ id: `${runtimeId}:job:curl-9`, status: 'running' })
   })
 
+  it('keeps a detached job running after its turn ends', () => {
+    let tasks = reduceBackgroundTasks([], start('bash', { command: 'curl -o a.zip https://example.com/a.zip' }))
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_end',
+        toolCallId: 'call-1',
+        toolName: 'bash',
+        result: { details: { backgroundJobs: [{ id: 'curl-3', label: 'curl -o a.zip https://example.com/a.zip' }] } },
+        timestamp: at + 500,
+      }),
+    )
+    tasks = reduceBackgroundTasks(tasks, envelope({ type: 'agent_end', timestamp: at + 1_000 }))
+    expect(tasks[0]).toMatchObject({ status: 'running', detached: true })
+    expect(activeBackgroundTaskCount(tasks)).toBe(1)
+
+    tasks = reduceBackgroundTasks(tasks, envelope({ type: 'agent_start', timestamp: at + 2_000 }))
+    expect(tasks[0].status).toBe('running')
+
+    tasks = reduceBackgroundTasks(tasks, envelope({ type: 'runtime_exit', timestamp: at + 3_000 }))
+    expect(tasks[0].status).toBe('stopped')
+  })
+
   it('attaches the real PID and closes the row when the shell reports a stop', () => {
     let tasks = reduceBackgroundTasks([], start())
     tasks = reduceBackgroundTasks(
