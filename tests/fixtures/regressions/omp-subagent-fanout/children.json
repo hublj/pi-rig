@@ -1,0 +1,23 @@
+[
+  {
+    "id": "QuickA",
+    "title": "sonic",
+    "status": "complete",
+    "task": "# Target\n无需任何文件。\n\n# Change\n回答：1+1=2。\n\n# Acceptance\n输出包含「1+1=2」即可。",
+    "updatedAt": "2026-12-14T19:02:20Z"
+  },
+  {
+    "id": "QuickB",
+    "title": "sonic",
+    "status": "complete",
+    "task": "# Target\n无需任何文件。\n\n# Change\n回答：1+1=2。\n\n# Acceptance\n输出包含「1+1=2」即可。",
+    "updatedAt": "2026-12-14T19:02:21Z"
+  },
+  {
+    "id": "QuickC",
+    "title": "sonic",
+    "status": "complete",
+    "task": "# Target\n无需任何文件。\n\n# Change\n回答：1+1=2。\n\n# Acceptance\n输出包含「1+1=2」即可。",
+    "updatedAt": "2026-12-14T19:02:22Z"
+  }
+]

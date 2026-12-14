@@ -1,0 +1,177 @@
+[
+  {
+    "id": "4ea47974-8c1d-4710-90ab-fb0a395f7850",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前工作目录，并简述你在哪个目录下工作。",
+    "updatedAt": "2026-12-14T18:37:15.485Z"
+  },
+  {
+    "id": "1427abcf-9c4a-488b-a7ac-de1ae4f3afc4",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前时间（本地时区），一句话即可。",
+    "updatedAt": "2026-12-14T18:37:54.223Z"
+  },
+  {
+    "id": "f21e508c-45a1-4af4-8370-6b9ace1bb421",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前主机名（hostname），一句话即可。",
+    "updatedAt": "2026-12-14T18:37:54.445Z"
+  },
+  {
+    "id": "459778c4-9f57-48ad-8852-22dc05e73b5c",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前工作目录的完整路径，一句话即可。",
+    "updatedAt": "2026-12-14T18:37:57.149Z"
+  },
+  {
+    "id": "2d2bdff8-3515-417b-ad1c-31f5634d1f6d",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前操作系统用户名（whoami），一句话即可。",
+    "updatedAt": "2026-12-14T18:39:14.110Z"
+  },
+  {
+    "id": "91529999-7447-406b-a3a7-2837f4685def",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前机器的 CPU 逻辑核心数，一句话即可。",
+    "updatedAt": "2026-12-14T18:39:14.459Z"
+  },
+  {
+    "id": "040dfeb8-71c5-4832-aeba-0bf0ca4d3be8",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前 Unix 时间戳（秒），一句话即可。",
+    "updatedAt": "2026-12-14T18:39:14.474Z"
+  },
+  {
+    "id": "1312dbf6-79a0-4f4b-acaa-48886a9eb63a",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前 shell 的类型（如 bash / cmd / powershell），一句话即可。",
+    "updatedAt": "2026-12-14T18:39:25.147Z"
+  },
+  {
+    "id": "79ca62a9-ae80-4a3c-84e8-6e4a0e2858a5",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请用 curl 下载 https://www.example.com/ 到临时目录（如 /tmp/example_download.html），报告：HTTP 状态码、文件大小（字节）、保存路径。若 curl 不可用，用 wget 或 PowerShell 代替。执行后确认文件已落盘。",
+    "updatedAt": "2026-12-14T18:40:46.196Z"
+  },
+  {
+    "id": "68ff8f90-482f-4951-94d4-9d98c84e799d",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前 Unix 时间戳（秒），一句话即可。",
+    "updatedAt": "2026-12-14T19:05:17.436Z"
+  },
+  {
+    "id": "02bff664-30d6-4b7c-805e-6e41ef8b63aa",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前主机名（hostname），一句话即可。",
+    "updatedAt": "2026-12-14T19:05:17.949Z"
+  },
+  {
+    "id": "e3d5ec41-6be3-472f-97a6-2aa366f92e62",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前工作目录的完整路径，一句话即可。",
+    "updatedAt": "2026-12-14T19:05:23.517Z"
+  },
+  {
+    "id": "e50a312f-1728-4751-b528-d0b29ccada5b",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前主机名（hostname），一句话即可。",
+    "updatedAt": "2026-12-14T19:06:36.062Z"
+  },
+  {
+    "id": "75946476-753f-43cf-b473-fd06fd381aaf",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前 Unix 时间戳（秒），一句话即可。",
+    "updatedAt": "2026-12-14T19:06:36.265Z"
+  },
+  {
+    "id": "312fcd4c-8d1e-433d-85d9-62840068337b",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前机器的 CPU 逻辑核心数，一句话即可。",
+    "updatedAt": "2026-12-14T19:06:38.230Z"
+  },
+  {
+    "id": "b57c7000-6b0a-4b9c-95e1-8643c5a4d38c",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前 shell 的类型（bash / cmd / powershell），一句话即可。",
+    "updatedAt": "2026-12-14T19:06:38.424Z"
+  },
+  {
+    "id": "066a993d-25ff-4a23-be5b-414012a6e1fc",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前操作系统用户名（whoami），一句话即可。",
+    "updatedAt": "2026-12-14T19:06:39.330Z"
+  },
+  {
+    "id": "f83e72ed-afcc-4e81-8830-48205aede331",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请报告当前工作目录的完整路径，一句话即可。",
+    "updatedAt": "2026-12-14T19:06:41.946Z"
+  },
+  {
+    "id": "9657d12e-a7ca-4d86-a8ae-9f2a2eb4a9a6",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 主人好，请用 curl 从国内镜像下载一个软件安装包，步骤：\n1. 先 HEAD 探测 https://mirrors.huaweicloud.com/nodejs/v20.11.1/node-v20.11.1-x64.msi ，报告 HTTP 状态码与 Content-Length（字节）。\n2. 若状态为 200，下载到 /tmp/nodejs-download.msi。\n3. 若华为源不通，改用备用源 https://mirrors.aliyun.com/nodejs-release/v20.11.1/node-v20.11.1-x64.msi 重试。\n4. 下载完成后报告：实际使用的源 URL、HTTP 状态码、文件大小（字节）、文件保存路径、是否存在（test -f）、文件类型（file 命令）。\n不要省略任何一步，全部实际执行。",
+    "updatedAt": "2026-12-14T19:09:59.672Z"
+  },
+  {
+    "id": "8eb7ebd6-4b5f-4bad-955d-a3e70edbb254",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 请直接回答：1+1 等于几？只给数字，一句话，不要执行任何工具。",
+    "updatedAt": "2026-12-14T19:30:30.336Z"
+  },
+  {
+    "id": "5c627027-849d-4a34-bc83-18dacde22e65",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 请直接回答：1+1 等于几？只给数字，一句话，不要执行任何工具。",
+    "updatedAt": "2026-12-14T19:30:31.128Z"
+  },
+  {
+    "id": "95950b92-5499-4681-ad11-d2ca84c785ad",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 请直接回答：1+1 等于几？只给数字，一句话，不要执行任何工具。",
+    "updatedAt": "2026-12-14T19:30:31.147Z"
+  },
+  {
+    "id": "d628769c-ac85-4963-956e-68f9d7714f0d",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 请直接回答：1+1 等于几？只给数字，一句话，不要执行任何工具。",
+    "updatedAt": "2026-12-14T19:30:31.191Z"
+  },
+  {
+    "id": "ee7e0703-50ea-4848-9cb1-3d1703663218",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 请直接回答：1+1 等于几？只给数字，一句话，不要执行任何工具。",
+    "updatedAt": "2026-12-14T19:30:31.685Z"
+  },
+  {
+    "id": "768c0468-1aee-4b33-b991-c3ee90dcad37",
+    "title": "worker",
+    "status": "complete",
+    "task": "Task: 请直接回答：1+1 等于几？只给数字，一句话，不要执行任何工具。",
+    "updatedAt": "2026-12-14T19:30:40.098Z"
+  }
+]
