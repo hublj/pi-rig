@@ -7,13 +7,13 @@ function fixture() {
     revoke: vi.fn(() => true),
   })
   return {
-    settings: { browserEnabled: true, askUserEnabled: true, computerUseEnabled: true, ompSubagentsEnabled: true, mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' } },
+    settings: { browserEnabled: true, askUserEnabled: true, computerUseEnabled: true, ompSubagentsEnabled: true, ompSubagentMinimalPrompt: false, mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' } },
     scheduleBridge: bridge('PIRIG_SCHEDULE_TOKEN', 'schedule'),
     browserBridge: bridge('PIRIG_BROWSER_TOKEN', 'browser'),
     collaborationBridge: bridge('PIRIG_COLLABORATION_TOKEN', 'collaboration'),
     shellJobs: bridge('PIRIG_SHELL_JOB_TOKEN', 'shell-jobs'),
     mediaBridge: { environmentFor: vi.fn(() => ({ PIRIG_MEDIA_TOKEN: 'media', PIRIG_MEDIA_URL: 'http://127.0.0.1:9/v1/call' })), revoke: vi.fn(() => true) },
-    extensionPaths: { schedule: '/schedule.ts', browser: '/browser.ts', askUser: '/ask.ts', subagentGuard: '/subagent-guard.ts', subagentRoute: '/subagent-route.ts', image: '/image.ts' },
+    extensionPaths: { schedule: '/schedule.ts', browser: '/browser.ts', askUser: '/ask.ts', subagentGuard: '/subagent-guard.ts', subagentRoute: '/subagent-route.ts', subagentPrompt: '/subagent-prompt.ts', image: '/image.ts' },
     cuaDriver: { executable: vi.fn(() => '/cua') },
     computerUseSkillPath: '/computer-use/SKILL.md',
     piFastModeExtensionPath: '/pi-fast.ts',

@@ -14,6 +14,7 @@ import type { CheckoutService } from './checkouts'
 import type { SettingsService } from './settings'
 import { DEFAULT_AGENT_SHELL_DEPS, detectAgentShells } from './agent-shell'
 import { writePiSubagentSettings } from './pi-subagents-settings'
+import { writeOmpSubagentPrompt } from './omp-subagent-prompt'
 import { HARNESSES } from './harness'
 import type { AutomationService } from './schedules/service'
 import type { SessionService } from './sessions'
@@ -551,6 +552,16 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
   })
   const settingsTransitions = createKeyedMutex<'settings'>()
   const reconcileSettings = async (previous: AppSettings, settings: AppSettings): Promise<void> => {
+    // The settings screen edits the prompt, but the extension reads the file, so
+    // the file is rewritten here. A failure only means the file keeps its older
+    // text; the saved setting still wins on the next launch.
+    if (settings.ompSubagentPrompt !== previous.ompSubagentPrompt) {
+      try {
+        await writeOmpSubagentPrompt(settings.ompSubagentPrompt)
+      } catch (error) {
+        logEvent('subagents', 'prompt-file-write-failed', { message: boundedErrorMessage(error) })
+      }
+    }
     if (settings.interfaceFontScale !== previous.interfaceFontScale) services.applyInterfaceZoom?.(settings.interfaceFontScale)
     // Releasing the harness the user just left frees its resident children; the
     // active harness keeps its own allowance.
@@ -606,7 +617,10 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     // child that predates the toggle keeps the policy it started with. Retiring
     // only idle children left a busy one enforcing the old value until the user
     // restarted the app by hand.
-    if (settings.ompSubagentsEnabled !== previous.ompSubagentsEnabled || ompSubagentModel !== previousOmpSubagentModel) {
+    if (settings.ompSubagentsEnabled !== previous.ompSubagentsEnabled || ompSubagentModel !== previousOmpSubagentModel
+      // Prompt trimming also rides in the environment, so a live child must be
+      // replaced for the new policy to take effect on its next launch.
+      || settings.ompSubagentMinimalPrompt !== previous.ompSubagentMinimalPrompt) {
       await services.omp.agents.stopAllRuntimes()
     }
     // A new command shell only reaches the harness through its next process.

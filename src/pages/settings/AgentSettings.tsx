@@ -5,6 +5,7 @@ import { useI18n, type MessageKey } from '@/lib/i18n'
 import { errorMessage } from '@/lib/errors'
 import { HARNESS_AGENT_NAMES, HARNESS_PRODUCT_NAMES } from '@/lib/harness'
 import { isUsableModel } from '@/lib/models'
+import { DEFAULT_OMP_SUBAGENT_PROMPT } from '@/lib/default-settings'
 import { groupModelsByProvider } from '@/hooks/useProviderCatalog'
 import { detectRendererPlatform, shortcutLabel } from '@/lib/platform-shortcuts'
 import type { SettingsMetaSectionProps } from './contracts'
@@ -214,6 +215,8 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
           </select>
         </label>
         <SettingsToggle checked={settings.ompSubagentsEnabled} onChange={(ompSubagentsEnabled) => { void onUpdate({ ompSubagentsEnabled }) }} label={t('settings.agent.subagents.omp.label')} description={t('settings.agent.subagents.omp.description')} />
+        {settings.ompSubagentsEnabled ? <SettingsToggle checked={settings.ompSubagentMinimalPrompt} onChange={(ompSubagentMinimalPrompt) => { void onUpdate({ ompSubagentMinimalPrompt }) }} label={t('settings.agent.subagents.ompPrompt.label')} description={t('settings.agent.subagents.ompPrompt.description')} /> : null}
+        {settings.ompSubagentsEnabled && settings.ompSubagentMinimalPrompt ? <SubagentPromptEditor value={settings.ompSubagentPrompt} onCommit={async (ompSubagentPrompt) => { await onUpdate({ ompSubagentPrompt }) }} /> : null}
         <p className="settings-group__description">{t('settings.agent.subagents.note')}</p>
       </section>
       <section className="settings-group">
@@ -269,5 +272,67 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
         <div className="info-row"><ShieldCheck size={15} /><div><strong>{t('settings.agent.permissions.workspace.label')}</strong><small>{t('settings.agent.permissions.workspace.description')}</small></div></div>
       </section>
     </>
+  )
+}
+
+/**
+ * Editor for the trimmed subagent prompt.
+ *
+ * Saves on an explicit button rather than on blur: leaving the settings screen
+ * unmounts this component without firing blur, which is exactly how an edit
+ * could disappear without anyone noticing.
+ *
+ * The write itself lands in a few milliseconds, so the spinner is held for a
+ * minimum spell — otherwise the whole save reads as "nothing happened".
+ */
+const MIN_SAVE_FEEDBACK_MS = 1000
+
+function SubagentPromptEditor({ value, onCommit }: { value: string; onCommit(next: string): Promise<boolean | void> | void }) {
+  const { t } = useI18n()
+  const [draft, setDraft] = useState(value)
+  const [saving, setSaving] = useState(false)
+  useEffect(() => { setDraft(value) }, [value])
+  const dirty = draft !== value
+
+  const save = async (): Promise<void> => {
+    if (saving) return
+    setSaving(true)
+    const startedAt = Date.now()
+    try {
+      await onCommit(draft)
+    } finally {
+      const remaining = MIN_SAVE_FEEDBACK_MS - (Date.now() - startedAt)
+      if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining))
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="settings-row settings-row--stack">
+      <span>
+        <strong>{t('settings.agent.subagents.ompPromptText.label')}</strong>
+        <small>{t('settings.agent.subagents.ompPromptText.description')}</small>
+      </span>
+      <textarea
+        value={draft}
+        rows={6}
+        spellCheck={false}
+        aria-label={t('settings.agent.subagents.ompPromptText.label')}
+        onChange={(event) => setDraft(event.target.value)}
+      />
+      <div className="settings-prompt-actions">
+        <button type="button" className="button" disabled={!dirty || saving} aria-busy={saving} onClick={() => { void save() }}>
+          {saving ? <><span className="settings-spinner" aria-hidden="true" />{t('settings.field.saving')}</> : t('common.save')}
+        </button>
+        <button type="button" className="button button--compact" disabled={saving} onClick={() => setDraft(DEFAULT_OMP_SUBAGENT_PROMPT)}>
+          {t('settings.agent.subagents.ompPromptText.reset')}
+        </button>
+        <small className={dirty && !saving ? 'settings-prompt-state settings-prompt-state--dirty' : 'settings-prompt-state'}>
+          {saving
+            ? t('settings.agent.subagents.ompPromptText.saving')
+            : dirty ? t('settings.agent.subagents.ompPromptText.dirty') : t('settings.agent.subagents.ompPromptText.saved')}
+        </small>
+      </div>
+    </div>
   )
 }

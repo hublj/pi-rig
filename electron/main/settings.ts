@@ -82,6 +82,14 @@ export class SettingsService {
         return value
       },
       ompSubagentsEnabled: (value) => requireBoolean(value, 'ompSubagentsEnabled'),
+      ompSubagentMinimalPrompt: (value) => requireBoolean(value, 'ompSubagentMinimalPrompt'),
+      ompSubagentPrompt: (value) => {
+        // Blank is legal: it means "fall back to the built-in text", and the
+        // extension already treats an empty file that way.
+        if (typeof value !== 'string') throw new TypeError('Invalid ompSubagentPrompt')
+        if (value.length > 20_000) throw new TypeError('ompSubagentPrompt is too long')
+        return value
+      },
       runtimePaths: (value) => {
         if (!isRecord(value)) throw new TypeError('runtimePaths must be an object')
         rejectUnknownKeys(value, HARNESS_IDS, 'runtimePaths')

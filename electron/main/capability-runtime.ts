@@ -55,6 +55,8 @@ export interface CapabilityExtensionPaths {
   askUser: string
   subagentGuard: string
   subagentRoute: string
+  /** Rewrites a task child's inherited system prompt; loaded only when trimming is on. */
+  subagentPrompt: string
   image: string
 }
 
@@ -93,7 +95,7 @@ export function extensionRuntimeEnvironment(
 
 export interface ExtensionHarnessEnvironmentDependencies extends RuntimeCapabilityBridges {
   harness: 'omp' | 'pi'
-  settings: Pick<AppSettings, 'browserEnabled' | 'askUserEnabled' | 'computerUseEnabled' | 'ompSubagentsEnabled' | 'mediaImage'>
+  settings: Pick<AppSettings, 'browserEnabled' | 'askUserEnabled' | 'computerUseEnabled' | 'ompSubagentsEnabled' | 'ompSubagentMinimalPrompt' | 'mediaImage'>
   extensionPaths: CapabilityExtensionPaths
   cuaDriver: { executable(): string | null }
   computerUseSkillPath: string
@@ -105,6 +107,8 @@ export interface ExtensionHarnessEnvironmentDependencies extends RuntimeCapabili
   subagentRouteExtensionPath: string
   /** Pinned OMP child model; blank keeps OMP's native parent-model inheritance. */
   ompSubagentModel?: string
+  /** Editable copy of the trimmed prompt; the extension re-reads it on every launch. */
+  ompSubagentPromptFile?: string
 }
 
 export function extensionHarnessRuntimeEnvironment(scope: RuntimeEnvironmentScope, dependencies: ExtensionHarnessEnvironmentDependencies): NodeJS.ProcessEnv {
@@ -121,6 +125,12 @@ export function extensionHarnessRuntimeEnvironment(scope: RuntimeEnvironmentScop
       PIRIG_OMP_SUBAGENT_MODEL: dependencies.ompSubagentModel || undefined,
       PIRIG_SUBAGENT_GUARD_EXTENSION_PATH: dependencies.subagentGuardExtensionPath,
       PIRIG_SUBAGENT_ROUTE_EXTENSION_PATH: dependencies.subagentRouteExtensionPath,
+      // OMP always inherits the parent's full prompt into `task` children. When
+      // trimming is on the extension is loaded and swaps in a short prompt; when
+      // off the path is dropped so the extension never registers at all.
+      PIRIG_SUBAGENT_PROMPT_EXTENSION_PATH: settings.ompSubagentMinimalPrompt ? dependencies.extensionPaths.subagentPrompt : undefined,
+      PIRIG_OMP_SUBAGENT_MINIMAL_PROMPT: settings.ompSubagentMinimalPrompt ? '1' : undefined,
+      PIRIG_OMP_SUBAGENT_PROMPT_FILE: settings.ompSubagentMinimalPrompt ? dependencies.ompSubagentPromptFile : undefined,
     } : {}),
     PIRIG_SHELL_OUTPUT_EXTENSION_PATH: dependencies.shellOutputExtensionPath,
     PIRIG_CUA_DRIVER_PATH: cuaDriverPath ?? undefined,

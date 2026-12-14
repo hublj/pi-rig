@@ -79,6 +79,8 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
     childCardShape: isOneOf(CHILD_CARD_SHAPES, value.childCardShape) ? value.childCardShape : defaults.childCardShape,
     piSubagentMode: isOneOf(PI_SUBAGENT_MODES, value.piSubagentMode) ? value.piSubagentMode : defaults.piSubagentMode,
     ompSubagentsEnabled: typeof value.ompSubagentsEnabled === 'boolean' ? value.ompSubagentsEnabled : defaults.ompSubagentsEnabled,
+    ompSubagentMinimalPrompt: typeof value.ompSubagentMinimalPrompt === 'boolean' ? value.ompSubagentMinimalPrompt : defaults.ompSubagentMinimalPrompt,
+    ompSubagentPrompt: typeof value.ompSubagentPrompt === 'string' ? value.ompSubagentPrompt : defaults.ompSubagentPrompt,
     modelRouting,
     mediaEndpoints,
     mediaImage,

@@ -172,6 +172,8 @@ describe('settings field ownership', () => {
       childCardShape: 'agent',
       piSubagentMode: 'agent',
       ompSubagentsEnabled: 'agent',
+      ompSubagentMinimalPrompt: 'agent',
+      ompSubagentPrompt: 'agent',
       modelRouting: 'agent',
       runtimePaths: 'agent',
       askUserEnabled: 'agent',
@@ -190,9 +192,11 @@ describe('settings field ownership', () => {
       activeHarness: 'agent',
       ompApprovalMode: 'agent',
       residentSessions: 'general',
+      prewarmRuntimes: 'general',
       releaseInactiveHarness: 'general',
       compactThreshold: 'general',
       compactKeepTurns: 'general',
+      warmedHarnesses: 'general',
     })
   })
 })

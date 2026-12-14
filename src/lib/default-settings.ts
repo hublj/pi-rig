@@ -1,5 +1,20 @@
 import type { AppSettings } from '../types/api'
 
+/**
+ * The text every OMP task child starts from once trimming is on. Kept short on
+ * purpose: each line is paid again on every launch, and the assignment plus the
+ * tool definitions already carry what the child needs to do the work.
+ *
+ * Editing this is not the supported path — the value is mirrored into
+ * `omp-subagent-prompt.md` under the user data directory, and that file is what
+ * users and the settings screen change.
+ */
+export const DEFAULT_OMP_SUBAGENT_PROMPT = [
+  'You are a subagent launched by a parent session.',
+  'Complete the task in your assignment using the tools you have, then reply with a short result.',
+  'Nobody reads anything except that result: do not ask questions, do not narrate.',
+].join(' ')
+
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
   customSkinPath: '',
@@ -26,6 +41,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   childCardShape: 'card',
   piSubagentMode: 'full',
   ompSubagentsEnabled: true,
+  ompSubagentMinimalPrompt: true,
+  ompSubagentPrompt: DEFAULT_OMP_SUBAGENT_PROMPT,
   modelRouting: {
     omp: { main: '', subsession: '', subagent: '' },
     pi: { main: '', subsession: '', subagent: '' },

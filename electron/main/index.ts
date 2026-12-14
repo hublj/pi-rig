@@ -50,6 +50,7 @@ import { AgentCollaborationBridge } from './collaboration/agent-bridge'
 import { AgentShellJobBridge } from './shell-jobs/agent-bridge'
 import { configurePiRigAgentMessageSigning, loadOrCreatePiRigAgentMessageKey } from './collaboration/message-envelope'
 import { bundledResourcePath, extensionInjection, resolveExtensionPath, type ExtensionCapability } from './extension-manifest'
+import { ompSubagentPromptPath, readOmpSubagentPrompt, writeOmpSubagentPrompt } from './omp-subagent-prompt'
 import { SessionService } from './sessions'
 import { ompSessionServiceOptions } from './sessions/omp'
 import { piSessionServiceOptions } from './sessions/pi'
@@ -238,6 +239,15 @@ async function bootstrap(): Promise<void> {
   configurePiRigAgentMessageSigning(loadOrCreatePiRigAgentMessageKey(join(userDataPath, 'agent-message-signing.key')))
   const stateStore = await openDesktopStateStore(userDataPath)
   store = stateStore
+  // The editable subagent prompt lives on disk so it survives kernel upgrades.
+  // The file wins at startup: someone who opened it in a text editor meant it,
+  // and pushing the saved settings over their edit would silently undo it.
+  const subagentPromptOnDisk = await readOmpSubagentPrompt()
+  if (subagentPromptOnDisk !== null && subagentPromptOnDisk !== stateStore.getSettings().ompSubagentPrompt) {
+    await stateStore.update((state) => { state.settings.ompSubagentPrompt = subagentPromptOnDisk })
+  } else if (subagentPromptOnDisk === null) {
+    await writeOmpSubagentPrompt(stateStore.getSettings().ompSubagentPrompt)
+  }
   backgroundMode = new MacBackgroundController({
     iconPath: appIconPath(),
     getSettings: () => stateStore.getSettings(),
@@ -430,6 +440,7 @@ const gitAdvanced = new GitAdvancedService(git)
   const contextPrefixExtensionPath = extensionPathFor('omp', 'contextPrefix')
   const subagentGuardExtensionPath = extensionPathFor('omp', 'subagentGuard')
   const subagentRouteExtensionPath = extensionPathFor('omp', 'subagentRoute')
+  const subagentPromptExtensionPath = extensionPathFor('omp', 'subagentPrompt')
   const mediaExtensionPath = extensionPathFor('omp', 'image')
   const piFastModeExtensionPath = extensionPathFor('pi', 'piFastMode')
   const shellOutputExtensionPath = extensionPathFor('pi', 'shellOutput')
@@ -550,12 +561,14 @@ const gitAdvanced = new GitAdvancedService(git)
     askUser: ompAskUserExtensionPath,
     subagentGuard: subagentGuardExtensionPath,
     subagentRoute: subagentRouteExtensionPath,
+    subagentPrompt: subagentPromptExtensionPath,
     image: mediaExtensionPath,
   }
   ompManager.setRuntimeEnvironmentProvider((scope) => extensionHarnessRuntimeEnvironment(scope, {
     harness: 'omp', settings: stateStore.getSettings(), extensionPaths: capabilityExtensionPaths,
     scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, mediaBridge, shellJobs, cuaDriver, computerUseSkillPath, contextPrefixExtensionPath, subagentGuardExtensionPath,
     subagentRouteExtensionPath, ompSubagentModel: stateStore.getSettings().modelRouting.omp.subagent || stateStore.getSettings().modelRouting.omp.main,
+    ompSubagentPromptFile: ompSubagentPromptPath(),
   }))
   ompManager.setRuntimeStartListener((environment, info) => bindRuntimeCapabilities(environment, info, {
     scheduleBridge: ompScheduleBridge, browserBridge, collaborationBridge, mediaBridge, shellJobs,

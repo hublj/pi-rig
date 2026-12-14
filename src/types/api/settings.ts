@@ -95,6 +95,18 @@ export interface AppSettings {
   piSubagentMode: PiSubagentMode
   /** OMP task subagents; disabled blocks the task tool at the extension boundary. */
   ompSubagentsEnabled: boolean
+  /**
+   * Replace every OMP task child's inherited system prompt with a short one.
+   * OMP always appends the parent's full prompt and offers no switch, so this is
+   * the only way to stop paying for that prefix on every child launch.
+   */
+  ompSubagentMinimalPrompt: boolean
+  /**
+   * The text that replaces a task child's inherited prompt. Mirrored into
+   * `omp-subagent-prompt.md` under the user data directory, which the extension
+   * reads on every launch, so editing either side takes effect immediately.
+   */
+  ompSubagentPrompt: string
   /** Per-harness model routing for main sessions, chat-capable subsessions, and one-shot subagents. */
   modelRouting: Record<HarnessId, ModelRouting>
   /** Image-generation endpoints the user added; secrets are held by the main process only. */
