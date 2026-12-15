@@ -80,12 +80,12 @@ function createHermeticFixture(activeSession = false): { userData: string; home:
   const home = join(fixtureRoot, 'home')
   const project = join(fixtureRoot, 'project')
   const secondary = join(fixtureRoot, 'secondary-project')
-  const sessions = join(home, '.prime', 'agent', 'sessions')
+  const sessions = join(home, '.omp', 'agent', 'sessions')
   mkdirSync(userData, { recursive: true })
   mkdirSync(project, { recursive: true })
   mkdirSync(secondary, { recursive: true })
   mkdirSync(sessions, { recursive: true })
-  writeFileSync(join(home, '.prime', 'agent', 'models.json'), JSON.stringify({
+  writeFileSync(join(home, '.omp', 'agent', 'models.json'), JSON.stringify({
     providers: {
       fixture: {
         name: 'Fixture',
@@ -560,7 +560,7 @@ test.describe('PiRig desktop smoke', () => {
     let startupError: unknown
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const fixture = createHermeticFixture(activeSession)
-      if (authenticatedMcp) writeFileSync(join(fixture.home, '.prime', 'agent', 'auth.json'), JSON.stringify({ 'mcp:notion': { type: 'oauth', access: 'fixture-token', refresh: 'fixture-refresh', expires: Date.now() + 3_600_000 } }))
+      if (authenticatedMcp) writeFileSync(join(fixture.home, '.omp', 'agent', 'auth.json'), JSON.stringify({ 'mcp:notion': { type: 'oauth', access: 'fixture-token', refresh: 'fixture-refresh', expires: Date.now() + 3_600_000 } }))
       currentFixture = fixture
       fixtureSessionFile = fixture.sessionFile
       if (liveInstall) renameSync(fixture.ompExecutable, `${fixture.ompExecutable}.pending`)
@@ -1820,7 +1820,7 @@ test.describe('PiRig desktop smoke', () => {
     await expect(page.getByRole('button', { name: 'Remove Ask user' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Remove Browser' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Remove Computer Use | TryCUA' })).toHaveCount(0)
-    expect(JSON.parse(readFileSync(join(fixtureRoot, 'home', '.prime', 'agent', 'auth.json'), 'utf8'))['mcp:notion'].access).toBe('fixture-token')
+    expect(JSON.parse(readFileSync(join(fixtureRoot, 'home', '.omp', 'agent', 'auth.json'), 'utf8'))['mcp:notion'].access).toBe('fixture-token')
   })
 
   test('round-trips a grouped Prime ask_user questionnaire', async () => {

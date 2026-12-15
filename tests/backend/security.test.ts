@@ -17,7 +17,7 @@ const identities = (...paths: string[]) => Object.fromEntries(paths.map((path) =
 describe('security boundaries', () => {
   it('does not expose project-configured files outside the project root', async () => {
     const project = temp('pirig-plugin-')
-    const config = join(project, '.prime', 'agent')
+    const config = join(project, '.omp')
     mkdirSync(config, { recursive: true })
     writeFileSync(join(config, 'settings.json'), JSON.stringify({ prompts: ['/etc/hosts'] }))
     const service = new PluginService(null, async () => resolve(project))
