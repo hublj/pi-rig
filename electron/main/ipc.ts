@@ -1,5 +1,6 @@
 import { BrowserWindow, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import { homedir } from 'node:os'
+import { sanitizeTitleBarTint, type TitleBarTint } from './main-window'
 import { APPLICATION_MENU_NAMES, HARNESS_IDS, THEME_MODES, type ApplicationMenuName, type AppMeta, type AppSettings, type HarnessId, type SessionChangeEvent, type ThemeMode } from '../../src/types/api'
 import type { AgentRpcManager } from './agent-rpc'
 import { assertRendererCommand } from './agent-rpc/command-schema'
@@ -37,7 +38,7 @@ interface Services {
   meta: AppMeta
   refreshHarnesses(): Promise<{ meta: AppMeta; settings: ReturnType<SettingsService['get']> }>
   popupApplicationMenu(sender: WebContents, menu: ApplicationMenuName, x: number, y: number): boolean
-  setTitleBarTheme(sender: WebContents, theme: Exclude<ThemeMode, 'system'>): boolean
+  setTitleBarTheme(sender: WebContents, theme: Exclude<ThemeMode, 'system'>, tint?: TitleBarTint): boolean
   checkouts: Record<HarnessId, CheckoutService>
   terminals: TerminalService
   git: GitService
@@ -219,7 +220,7 @@ export function registerIpc(services: Services, expectedRendererUrl: string): Ip
   // Read-only kernel report; anything but an explicit true is a cached read.
   handle('kernel:health', (_event, force) => services.kernelHealth.report(force === true))
   handle('app:popup-menu', (event, menu, x, y) => services.popupApplicationMenu(event.sender, requireApplicationMenu(menu), requireMenuCoordinate(x), requireMenuCoordinate(y)))
-  handle('app:set-title-bar-theme', (event, theme) => services.setTitleBarTheme(event.sender, requireResolvedTheme(theme)))
+  handle('app:set-title-bar-theme', (event, theme, tint) => services.setTitleBarTheme(event.sender, requireResolvedTheme(theme), sanitizeTitleBarTint(tint)))
   handle('app:open-external', async (_event, url) => {
     try { await shell.openExternal(requireWebUrl(url, { mailto: true }), { activate: true }); return true } catch (error) {
       console.warn('Rejected app:open-external:', error instanceof Error ? error.message : error)

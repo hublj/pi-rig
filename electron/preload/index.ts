@@ -36,7 +36,7 @@ const api: PiRigApi = {
     revealPath: (path) => invoke('app:reveal-path', path),
     openLogFolder: () => invoke('app:open-log-folder'),
     popupMenu: (menu, x, y) => invoke('app:popup-menu', menu, x, y),
-    setTitleBarTheme: (theme) => invoke('app:set-title-bar-theme', theme),
+    setTitleBarTheme: (theme, tint) => invoke('app:set-title-bar-theme', theme, tint),
     onOpenSettings: (callback) => subscribeSignal('app:open-settings', callback),
     onHarnessesChanged: (callback) => subscribeSignal('app:harnesses-changed', callback),
   },

@@ -25,6 +25,28 @@ export async function loadInitialRenderer(window: InitialRendererWindow, rendere
 
 type ResolvedTheme = Exclude<ThemeMode, 'system'>
 
+/**
+ * Colours for the native Windows caption buttons. A custom skin passes its own
+ * palette so the caption strip follows the wallpaper instead of staying flat
+ * black (dark) or flat white (light).
+ */
+export interface TitleBarTint {
+  color: string
+  symbolColor: string
+}
+
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
+
+export function sanitizeTitleBarTint(value: unknown): TitleBarTint | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const record = value as Record<string, unknown>
+  const color = record.color
+  const symbolColor = record.symbolColor
+  if (typeof color !== 'string' || !HEX_COLOR.test(color)) return undefined
+  if (typeof symbolColor !== 'string' || !HEX_COLOR.test(symbolColor)) return undefined
+  return { color, symbolColor }
+}
+
 export function windowCanvasColor(theme: ResolvedTheme): string {
   return theme === 'dark' ? '#171716' : '#ffffff'
 }
@@ -89,10 +111,10 @@ export function popupApplicationMenu(sender: WebContents, menuName: ApplicationM
   return true
 }
 
-export function setTitleBarTheme(sender: WebContents, theme: ResolvedTheme): boolean {
+export function setTitleBarTheme(sender: WebContents, theme: ResolvedTheme, tint?: TitleBarTint): boolean {
   const window = BrowserWindow.fromWebContents(sender)
   if (process.platform !== 'win32' || !window || window.isDestroyed()) return false
-  window.setTitleBarOverlay(windowsTitleBarOverlay(theme))
+  window.setTitleBarOverlay(tint ? { ...tint, height: 32 } : windowsTitleBarOverlay(theme))
   return true
 }
 

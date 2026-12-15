@@ -140,7 +140,12 @@ export function useCustomSkin({ bridge, path, theme, reportError }: UseCustomSki
       return
     }
     applyPalette(analysis.palette)
-    void bridge?.app?.setTitleBarTheme?.(analysis.palette.base)?.catch(() => undefined)
+    // Paint the native caption strip with the skin palette; otherwise Windows
+    // keeps drawing it flat black (dark) or flat white (light).
+    void bridge?.app?.setTitleBarTheme?.(analysis.palette.base, {
+      color: analysis.palette.canvas,
+      symbolColor: analysis.palette.text,
+    })?.catch(() => undefined)
   }, [analysis, bridge, image, theme])
 
   useEffect(() => {
