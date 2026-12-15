@@ -1452,7 +1452,7 @@ describe('PluginService MCP connections', () => {
     const service = new PluginService(executable, async (path) => realpathSync(path), { agentDir, harness: 'pi' })
 
     expect((await service.installExtension({ source: extension, scope: 'project', projectPath: project })).ok).toBe(true)
-    expect(JSON.parse(readFileSync(capture, 'utf8'))).toEqual({ args: ['package', 'install', '--local', realpathSync(extension)], cwd: realpathSync(project) })
+    expect(JSON.parse(readFileSync(capture, 'utf8'))).toEqual({ args: ['install', '-l', realpathSync(extension)], cwd: realpathSync(project) })
   })
 
 })

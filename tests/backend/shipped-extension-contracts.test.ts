@@ -92,6 +92,7 @@ const expectedRegistrations: Record<string, Registration[]> = {
   ],
   'omp-work-context-prefix.ts': [{ kind: 'event', name: 'before_agent_start' }],
   'omp-work-subagent-guard.ts': [{ kind: 'event', name: 'tool_call' }],
+  'omp-work-subagent-prompt.ts': [{ kind: 'event', name: 'before_agent_start' }],
   'omp-work-subagent-route.ts': [{ kind: 'event', name: 'before_subagent_spawn' }],
   'omp-work-image.ts': [{ kind: 'tool', name: 'pirig_image_generate' }],
   // Deliberately shadows the built-in tool: the extension re-registers `bash`

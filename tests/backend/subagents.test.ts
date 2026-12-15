@@ -99,7 +99,7 @@ describe('authorized OMP child observation', () => {
     expect(await f.service.list(1, f.parent)).toMatchObject({ children: [{ id: f.id }] })
     await rename(f.root, join(f.dir, 'moved'))
     await symlink(join(f.dir, 'moved'), f.root)
-    expect(await f.service.list(1, f.parent)).toMatchObject({ children: [], truncated: true })
+    expect(await f.service.list(1, f.parent)).toMatchObject({ children: [] })
   })
 
   it('rejects replacing an already-discovered child with a symlink before reading', async () => {

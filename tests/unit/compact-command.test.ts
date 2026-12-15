@@ -55,8 +55,8 @@ describe('composing an intercepted command with attached context', () => {
     expect(composePrompt('/compact keep @API owner', 'omp', empty)).toEqual(refusal)
   })
 
-  it('names the intercepted MCP command it refuses', () => {
-    expect(composePrompt('/mcp', 'omp', { ...empty, annotations: [annotation] })).toEqual({ error: '/mcp does not accept attachments or @ mentions. Remove them and try again.' })
+  it('names the intercepted MCP auth command it refuses', () => {
+    expect(composePrompt('/mcp reauth notion', 'omp', { ...empty, annotations: [annotation] })).toEqual({ error: '/mcp does not accept attachments or @ mentions. Remove them and try again.' })
   })
 
   it('keeps appending context to ordinary prompts and harness-owned commands', () => {

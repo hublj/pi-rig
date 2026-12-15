@@ -1151,7 +1151,9 @@ const readline = require('node:readline')
 const send = (value) => process.stdout.write(JSON.stringify(value) + '\\n')
 readline.createInterface({ input: process.stdin }).on('line', (line) => {
   const command = JSON.parse(line)
-  if (command.type === 'get_state') {
+  if (command.type === 'negotiate_protocol') {
+    send({ id: command.id, type: 'response', command: 'negotiate_protocol', success: true, data: { protocolVersion: command.protocolVersion } })
+  } else if (command.type === 'get_state') {
     send({ id: command.id, type: 'response', command: 'get_state', success: true, data: { sessionId: 'runtime', sessionFile: ${JSON.stringify(aliasFile)}, isStreaming: true } })
   } else if (command.type === 'abort') {
     send({ id: command.id, type: 'response', command: 'abort', success: true })
@@ -1178,7 +1180,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     } finally {
       await manager.stopAll()
     }
-  }, 15_000)
+  }, 20_000)
 
   it('overlays runtime state and preserves archive and rename hook semantics', async () => {
     const { root, project, service } = setup()

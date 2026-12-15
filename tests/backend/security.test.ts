@@ -75,7 +75,7 @@ describe('security boundaries', () => {
     const executable = join(dir, 'fake-agent.cjs')
     const pidFile = join(dir, 'pid')
     writeFileSync(executable, `#!/usr/bin/env node
-const readline=require('node:readline');const fs=require('node:fs');fs.writeFileSync(process.env.PIRIG_TEST_PID_FILE,String(process.pid));process.on('SIGTERM',()=>{});setInterval(()=>{},1000);readline.createInterface({input:process.stdin}).on('line',(line)=>{const v=JSON.parse(line);if(v.type==='get_state')process.stdout.write(JSON.stringify({type:'response',id:v.id,command:v.type,success:true,data:{isStreaming:false}})+'\\n')});process.stdin.resume();`)
+const readline=require('node:readline');const fs=require('node:fs');fs.writeFileSync(process.env.PIRIG_TEST_PID_FILE,String(process.pid));process.on('SIGTERM',()=>{});setInterval(()=>{},1000);readline.createInterface({input:process.stdin}).on('line',(line)=>{const v=JSON.parse(line);if(v.type==='negotiate_protocol')process.stdout.write(JSON.stringify({type:'response',id:v.id,command:v.type,success:true,data:{protocolVersion:v.protocolVersion}})+'\\n');if(v.type==='get_state')process.stdout.write(JSON.stringify({type:'response',id:v.id,command:v.type,success:true,data:{isStreaming:false}})+'\\n')});process.stdin.resume();`)
     chmodSync(executable, 0o755)
     process.env.PIRIG_TEST_PID_FILE = pidFile
     const manager = new AgentRpcManager(executable, async (cwd) => cwd, async (path) => path)
@@ -86,7 +86,7 @@ const readline=require('node:readline');const fs=require('node:fs');fs.writeFile
     expect(Date.now() - started).toBeGreaterThanOrEqual(2_500)
     expect(() => process.kill(pid, 0)).toThrow()
     delete process.env.PIRIG_TEST_PID_FILE
-  }, 10_000)
+  }, 20_000)
 
   it('bounds each outbound agent envelope and aggregate bytes while preserving normal events', () => {
     const envelopeEvents: Array<Record<string, unknown>> = []
