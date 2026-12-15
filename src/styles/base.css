@@ -27,13 +27,13 @@
   --border: #e2e5e9;
   --border-strong: #d2d6db;
   --focus: #6aa9ff;
-  --prime: #5f4bd3;
-  --prime-soft: #efecff;
+  --accent: #5f4bd3;
+  --accent-soft: #efecff;
   /* Text-only accents. Body copy stays neutral; labels and metadata carry the
      theme's hue so light/dark does not collapse into plain black and white. */
-  --text-accent: color-mix(in srgb, var(--prime) 82%, var(--text));
-  --text-label: color-mix(in srgb, var(--prime) 52%, var(--text-secondary));
-  --text-meta: color-mix(in srgb, var(--prime) 30%, var(--text-tertiary));
+  --text-accent: color-mix(in srgb, var(--accent) 82%, var(--text));
+  --text-label: color-mix(in srgb, var(--accent) 52%, var(--text-secondary));
+  --text-meta: color-mix(in srgb, var(--accent) 30%, var(--text-tertiary));
   /* Conversation roles deliberately use two related accents: the user speaks
      in the blue annotation hue and the agent answers in the theme hue. */
   --chat-user: var(--annotation);
@@ -42,9 +42,9 @@
      0% leaves only text over the wallpaper. */
   --surface-opacity: 100%;
   --chat-user-surface: color-mix(in srgb, color-mix(in srgb, var(--annotation) 7%, var(--surface-raised)) var(--surface-opacity), transparent);
-  --chat-assistant: var(--prime);
-  --chat-assistant-surface: color-mix(in srgb, color-mix(in srgb, var(--prime) 4%, var(--surface-raised)) var(--surface-opacity), transparent);
-  --chat-assistant-border: color-mix(in srgb, color-mix(in srgb, var(--prime) 24%, var(--border)) var(--surface-opacity), transparent);
+  --chat-assistant: var(--accent);
+  --chat-assistant-surface: color-mix(in srgb, color-mix(in srgb, var(--accent) 4%, var(--surface-raised)) var(--surface-opacity), transparent);
+  --chat-assistant-border: color-mix(in srgb, color-mix(in srgb, var(--accent) 24%, var(--border)) var(--surface-opacity), transparent);
   --composer-surface: color-mix(in srgb, var(--surface-raised) var(--surface-opacity), transparent);
   --composer-border: color-mix(in srgb, var(--border-strong) var(--surface-opacity), transparent);
   --composer-note-surface: color-mix(in srgb, var(--canvas) var(--surface-opacity), transparent);
@@ -62,9 +62,9 @@
   --tool-web: var(--annotation);
   --tool-file: color-mix(in srgb, var(--warning) 82%, var(--danger));
   --tool-git: color-mix(in srgb, var(--danger) 54%, var(--warning));
-  --tool-mcp: var(--prime);
+  --tool-mcp: var(--accent);
   --tool-question: var(--warning);
-  --tool-reasoning: color-mix(in srgb, var(--prime) 32%, var(--text-secondary));
+  --tool-reasoning: color-mix(in srgb, var(--accent) 32%, var(--text-secondary));
   --success: #21754d;
   --success-soft: #eaf5ee;
   --warning: #7a520b;
@@ -124,7 +124,7 @@
   --step-surface: color-mix(in srgb, var(--surface-raised) 86%, var(--surface-subtle));
   --step-surface-active: var(--surface-raised);
   --step-border: var(--border);
-  --step-border-active: color-mix(in srgb, var(--prime) 46%, var(--border));
+  --step-border-active: color-mix(in srgb, var(--accent) 46%, var(--border));
   --step-rail: color-mix(in srgb, var(--border-strong) 78%, transparent);
   --step-index-bg: var(--surface-hover);
   --step-index-text: var(--text-tertiary);
@@ -147,8 +147,8 @@
   --border: #33363b;
   --border-strong: #464a50;
   --focus: #82b5ff;
-  --prime: #a595ff;
-  --prime-soft: #312b51;
+  --accent: #a595ff;
+  --accent-soft: #312b51;
   --success: #75c897;
   --success-soft: #20392b;
   --warning: #deb967;

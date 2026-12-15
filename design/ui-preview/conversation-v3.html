@@ -14,8 +14,8 @@
     --text: #e8eaf0;
     --text-2: #a2a8b8;
     --text-3: #6c7385;
-    --prime: #7c5cff;
-    --prime-2: #a78bfa;
+    --accent: #7c5cff;
+    --accent-2: #a78bfa;
     --cyan: #22d3ee;
     --ok: #34d399;
     --warn: #fbbf24;
@@ -73,8 +73,8 @@
     font-weight: 700;
     font-size: 13px;
     color: #fff;
-    background: linear-gradient(140deg, var(--prime), #4f46e5);
-    box-shadow: 0 0 0 1px rgba(167, 139, 250, .35), 0 8px 24px -12px var(--prime);
+    background: linear-gradient(140deg, var(--accent), #4f46e5);
+    box-shadow: 0 0 0 1px rgba(167, 139, 250, .35), 0 8px 24px -12px var(--accent);
   }
 
   .bar h1 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: .2px; }
@@ -101,7 +101,7 @@
     background: linear-gradient(150deg, rgba(124, 92, 255, .18), rgba(124, 92, 255, .07));
     border: 1px solid rgba(124, 92, 255, .28);
     color: #eae7ff;
-    box-shadow: 0 12px 30px -22px var(--prime);
+    box-shadow: 0 12px 30px -22px var(--accent);
   }
 
   /* ---------- 助手回合：左轨 + 步骤 ---------- */
@@ -199,7 +199,7 @@
     transition: border-color .2s, color .2s, box-shadow .2s;
   }
 
-  .step:hover .node { border-color: rgba(124, 92, 255, .45); color: var(--prime-2); }
+  .step:hover .node { border-color: rgba(124, 92, 255, .45); color: var(--accent-2); }
 
   .step.is-current .node {
     color: #fff;
@@ -399,7 +399,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     width: var(--p, 100%);
-    background: linear-gradient(90deg, var(--prime), var(--cyan));
+    background: linear-gradient(90deg, var(--accent), var(--cyan));
     box-shadow: 0 0 8px rgba(124, 92, 255, .5);
     transition: width .5s ease;
   }
@@ -466,8 +466,8 @@
     border: 0;
     display: grid; place-items: center;
     color: #fff;
-    background: linear-gradient(140deg, var(--prime), #4f46e5);
-    box-shadow: 0 10px 24px -12px var(--prime);
+    background: linear-gradient(140deg, var(--accent), #4f46e5);
+    box-shadow: 0 10px 24px -12px var(--accent);
     cursor: pointer;
     transition: transform .15s, filter .15s;
   }

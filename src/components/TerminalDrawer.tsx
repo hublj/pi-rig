@@ -89,7 +89,7 @@ const terminalTheme = (): ITheme => {
   return {
     background: read('--terminal-bg', '#ffffff'),
     foreground: read('--terminal-text', '#20201e'),
-    cursor: read('--prime', '#6b55e8'),
+    cursor: read('--accent', '#6b55e8'),
     selectionBackground: read('--terminal-selection', '#c8beff99'),
     black: read('--terminal-black', '#242423'),
     red: read('--terminal-red', '#b42318'),

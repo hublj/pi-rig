@@ -9,7 +9,7 @@ another round of component-by-component styling.
    `useCustomSkin` reads the persisted absolute path, samples it at 64×64, and
    derives a palette.
 2. **Semantic tokens** — `--canvas`, `--sidebar`, `--surface-*`, `--text*`,
-   `--border*`, `--prime*`, plus the region tokens `--region-sidebar-bg`,
+   `--border*`, `--accent*`, plus the region tokens `--region-sidebar-bg`,
    `--region-main-bg`, `--region-inspector-bg`, and `--region-titlebar-bg`.
    Components consume these tokens and never read the image directly.
 3. **Components** — sidebar, conversation, inspector, title bar, cards, code

@@ -13,8 +13,8 @@ export interface CustomSkinPalette {
   textTertiary: string
   border: string
   borderStrong: string
-  prime: string
-  primeSoft: string
+  accent: string
+  accentSoft: string
 }
 
 export interface CustomSkinAnalysis {
@@ -71,7 +71,7 @@ export function customSkinPalette(average: Rgb, accent: Rgb, base: CustomSkinBas
   const sidebar = base === 'light' ? mix(average, WHITE, 0.78) : mix(average, INK, 0.68)
   const surface = base === 'light' ? mix(canvas, WHITE, 0.55) : mix(canvas, [31, 33, 43], 0.55)
   const text: Rgb = base === 'light' ? [31, 32, 35] : [240, 241, 242]
-  const prime = readableAccent(accent, canvas, base)
+  const accentHex = readableAccent(accent, canvas, base)
   return {
     base,
     canvas: rgbToHex(canvas),
@@ -85,8 +85,8 @@ export function customSkinPalette(average: Rgb, accent: Rgb, base: CustomSkinBas
     textTertiary: rgbToHex(mix(text, canvas, base === 'light' ? 0.52 : 0.48)),
     border: rgbToHex(mix(text, canvas, 0.84)),
     borderStrong: rgbToHex(mix(text, canvas, 0.72)),
-    prime: rgbToHex(prime),
-    primeSoft: rgbToHex(mix(canvas, prime, base === 'light' ? 0.14 : 0.22)),
+    accent: rgbToHex(accentHex),
+    accentSoft: rgbToHex(mix(canvas, accentHex, base === 'light' ? 0.14 : 0.22)),
   }
 }
 

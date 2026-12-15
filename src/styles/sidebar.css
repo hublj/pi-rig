@@ -16,7 +16,7 @@
 .brand-switcher__menu button { width: 100%; min-height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 6px; color: var(--text-secondary); background: transparent; text-align: left; }
 .brand-switcher__menu button:hover, .brand-switcher__menu button:focus-visible { color: var(--text); background: var(--surface-hover); }
 .brand-switcher__menu button.is-active { color: var(--text); }
-.brand-switcher__menu button.is-active > svg:last-child { flex: 0 0 auto; color: var(--prime); }
+.brand-switcher__menu button.is-active > svg:last-child { flex: 0 0 auto; color: var(--accent); }
 .brand-switcher__option { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.15; }
 .brand-switcher__option strong { font-size: 12px; font-weight: 560; }
 .brand-switcher__option small { margin-top: 1px; color: var(--text-tertiary); font-size: 10px; }
@@ -27,7 +27,7 @@
 .sidebar__primary > button span:not(.nav-count), .sidebar__footer > button span:not(.sidebar-update__icon) { flex: 1; }
 .sidebar__primary kbd, .sidebar__footer kbd { opacity: 0; transition: opacity 130ms ease-out; }
 .sidebar__primary button:hover kbd, .sidebar__footer button:hover kbd { opacity: 1; }
-.nav-count { min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 5px; border-radius: 9px; color: var(--prime); background: var(--prime-soft); font-size: 10.5px; font-weight: 650; }
+.nav-count { min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 5px; border-radius: 9px; color: var(--accent); background: var(--accent-soft); font-size: 10.5px; font-weight: 650; }
 .sidebar-search { height: 31px; display: flex; align-items: center; gap: 6px; margin: 3px 0 5px; padding: 0 7px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--canvas); color: var(--text-tertiary); }
 .sidebar-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; font-size: 12px; }
 .sidebar-search button { width: 18px; height: 18px; padding: 0; color: var(--text-tertiary); background: transparent; }
@@ -38,14 +38,14 @@
 .sidebar__sort-menu button, .project-row__menu button, .session-row__menu button { width: 100%; min-height: 29px; display: flex; align-items: center; gap: 7px; padding: 0 7px; border-radius: 5px; color: var(--text-secondary); background: transparent; text-align: left; }
 
 .sidebar__sort-menu button:hover, .sidebar__sort-menu button:focus-visible, .sidebar__sort-menu button.is-active { color: var(--text); background: var(--surface-hover); }
-.sidebar__sort-menu button svg { margin-left: auto; color: var(--prime); }
+.sidebar__sort-menu button svg { margin-left: auto; color: var(--accent); }
 .sidebar__empty { margin: 12px 8px; color: var(--text-tertiary); font-size: 12px; }
 .project-group { position: relative; margin-bottom: 5px; }
 /* A project with a running session carries a vertical light column beside its
    rows, sweeping downward: the group answers "is anything in here alive?"
    without opening it. The base bar stays lit, only the highlight travels, so the
    marker is visible at every frame instead of blinking out at the ends. */
-.project-group.is-running::before { content: ''; position: absolute; left: -3px; top: 2px; bottom: 2px; width: 3px; border-radius: 0 2px 2px 0; background: color-mix(in srgb, var(--prime) 40%, transparent); pointer-events: none; }
+.project-group.is-running::before { content: ''; position: absolute; left: -3px; top: 2px; bottom: 2px; width: 3px; border-radius: 0 2px 2px 0; background: color-mix(in srgb, var(--accent) 40%, transparent); pointer-events: none; }
 .project-group.is-running::after { content: ''; position: absolute; left: -3px; top: 2px; bottom: 2px; width: 3px; border-radius: 0 2px 2px 0; background-image: linear-gradient(180deg, transparent 0%, #a78bfa 22%, #22d3ee 46%, #f472b6 64%, transparent 88%); background-size: 100% 300%; background-repeat: no-repeat; background-position: 0 -160%; pointer-events: none; animation: project-flow 2.4s linear infinite; }
 @keyframes project-flow {
   from { background-position: 0 -160%; }
@@ -57,7 +57,7 @@
 .project-row__collapse { width: 21px; height: 28px; display: grid; place-items: center; padding: 0; color: var(--text-tertiary); background: transparent; }
 .project-row__main { min-width: 0; height: 100%; flex: 1; display: flex; align-items: center; gap: 7px; padding: 0; color: inherit; background: transparent; text-align: left; }
 .project-row__main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 510; }
-.project-row__pin { flex: 0 0 auto; color: var(--prime); }
+.project-row__pin { flex: 0 0 auto; color: var(--accent); }
 .row-action { opacity: 0; transition: opacity 130ms ease-out; }
 .project-row:hover .row-action, .project-row:focus-within .row-action { opacity: 1; }
 .project-row__new-session { flex: 0 0 auto; color: var(--text-tertiary); }
@@ -67,9 +67,9 @@
 .session-list { padding-left: 20px; margin-top: 1px; }
 .session-row-wrap { position: relative; border-radius: 7px; }
 .session-row-wrap:hover, .session-row-wrap:focus-within { background: var(--surface-hover); }
-.session-row-wrap.has-attention:not(.is-selected) { background: color-mix(in srgb, var(--prime-soft) 88%, var(--sidebar)); }
-.session-row-wrap.has-attention:not(.is-selected):hover, .session-row-wrap.has-attention:not(.is-selected):focus-within { background: color-mix(in srgb, var(--prime-soft) 72%, var(--surface-hover)); }
-.session-row-wrap.is-selected { color: var(--text); background: var(--surface-selected); box-shadow: inset 0 0 0 1px var(--prime); }
+.session-row-wrap.has-attention:not(.is-selected) { background: color-mix(in srgb, var(--accent-soft) 88%, var(--sidebar)); }
+.session-row-wrap.has-attention:not(.is-selected):hover, .session-row-wrap.has-attention:not(.is-selected):focus-within { background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface-hover)); }
+.session-row-wrap.is-selected { color: var(--text); background: var(--surface-selected); box-shadow: inset 0 0 0 1px var(--accent); }
 
 .session-row-wrap > .session-row { padding-right: 55px; }
 .session-row__archive, .session-row__more { position: absolute; top: 4px; }
@@ -100,11 +100,11 @@
 }
 .session-row--empty { min-height: 30px; align-items: center; color: var(--text-tertiary); font-size: 11.5px; }
 .project-working, .session-status-mark { width: 16px; height: 16px; display: inline-grid; place-items: center; flex: 0 0 auto; border-radius: 50%; }
-.project-working, .session-status-mark--running { color: var(--prime); }
+.project-working, .session-status-mark--running { color: var(--accent); }
 /* The running session keeps a breathing halo so a busy row stays findable in a
    long list without animating the whole row. */
 .session-status-mark--running { position: relative; }
-.session-status-mark--running::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--prime) 55%, transparent); animation: session-breathe 2.1s ease-out infinite; pointer-events: none; }
+.session-status-mark--running::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); animation: session-breathe 2.1s ease-out infinite; pointer-events: none; }
 @keyframes session-breathe {
   0% { transform: scale(.72); opacity: .85; }
   70% { opacity: .18; }
@@ -115,17 +115,17 @@
 .session-row-wrap.has-attention .session-status-mark--failed > span { background: var(--danger); }
 .sidebar__footer { flex: 0 0 auto; padding: 7px 8px 9px; border-top: 1px solid var(--border); }
 .sidebar__footer > .sidebar-update { opacity: 1; }
-.sidebar-update__icon { position: relative; width: 22px; height: 22px; display: grid; place-items: center; flex: 0 0 22px; margin-left: -3px; border: 1px solid color-mix(in srgb, var(--prime) 24%, transparent); border-radius: 50%; color: var(--prime); background: var(--prime-soft); transition: transform 150ms ease-out, color 150ms ease-out, background 150ms ease-out; }
-.sidebar-update:hover .sidebar-update__icon { transform: translateY(-1px); background: color-mix(in srgb, var(--prime) 18%, var(--sidebar)); }
+.sidebar-update__icon { position: relative; width: 22px; height: 22px; display: grid; place-items: center; flex: 0 0 22px; margin-left: -3px; border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent); border-radius: 50%; color: var(--accent); background: var(--accent-soft); transition: transform 150ms ease-out, color 150ms ease-out, background 150ms ease-out; }
+.sidebar-update:hover .sidebar-update__icon { transform: translateY(-1px); background: color-mix(in srgb, var(--accent) 18%, var(--sidebar)); }
 .sidebar-update--checking .sidebar-update__icon, .sidebar-update--available .sidebar-update__icon { animation: update-pulse 1.4s ease-in-out infinite; }
-.sidebar-update--downloading .sidebar-update__icon { border-color: transparent; background: conic-gradient(var(--prime) var(--update-progress), var(--prime-soft) 0); }
+.sidebar-update--downloading .sidebar-update__icon { border-color: transparent; background: conic-gradient(var(--accent) var(--update-progress), var(--accent-soft) 0); }
 .sidebar-update--downloading .sidebar-update__icon::before { content: ''; position: absolute; inset: 2px; border-radius: inherit; background: var(--sidebar); }
 .sidebar-update--downloading .sidebar-update__icon > svg { position: relative; z-index: 1; }
-.sidebar-update--indeterminate .sidebar-update__icon { border-color: color-mix(in srgb, var(--prime) 24%, transparent); background: var(--prime-soft); animation: update-pulse 1.4s ease-in-out infinite; }
-.sidebar-update--downloaded .sidebar-update__icon { color: white; background: var(--prime); box-shadow: 0 0 0 3px var(--prime-soft); }
+.sidebar-update--indeterminate .sidebar-update__icon { border-color: color-mix(in srgb, var(--accent) 24%, transparent); background: var(--accent-soft); animation: update-pulse 1.4s ease-in-out infinite; }
+.sidebar-update--downloaded .sidebar-update__icon { color: white; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .sidebar-update--error .sidebar-update__icon { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 25%, transparent); background: var(--danger-soft); }
 .sidebar-update:disabled { cursor: default; }
-@keyframes update-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--prime) 10%, transparent); } }
+@keyframes update-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent); } }
 @media (prefers-reduced-motion: reduce) {
   .project-group.is-running::before, .session-status-mark--running::after { animation: none; }
   .session-bg-tasks__pulse, .project-bg-tasks__pulse { animation: none; }
