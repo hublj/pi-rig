@@ -173,7 +173,7 @@ describe('AgentBrowserService', () => {
     const { service, openAttached } = fixture()
     const { guest, tabId } = await openAttached('/sessions/a.jsonl')
     const original = guest.scriptResult
-    guest.scriptResult = (code) => code.includes('__primeWorkAgentRefs') ? JSON.stringify({ x: 12.2, y: 34.4 }) : original(code)
+    guest.scriptResult = (code) => code.includes('__pirigWorkAgentRefs') ? JSON.stringify({ x: 12.2, y: 34.4 }) : original(code)
     await service.click('/sessions/a.jsonl', { tabId, ref: 0 })
     expect(guest.inputEvents.find((event) => event.type === 'mousePressed')).toMatchObject({ x: 12, y: 34 })
   })
@@ -219,7 +219,7 @@ describe('AgentBrowserService', () => {
     await service.click('/sessions/a.jsonl', { tabId, x: 10, y: 10 })
     const execute = guest.executeJavaScriptInIsolatedWorld.bind(guest)
     vi.spyOn(guest, 'executeJavaScriptInIsolatedWorld').mockImplementation((world, scripts) => {
-      if (scripts.some((script) => script.code.includes('__primeWorkAgentCursorMarker'))) throw new Error('Cursor unavailable')
+      if (scripts.some((script) => script.code.includes('__pirigWorkAgentCursorMarker'))) throw new Error('Cursor unavailable')
       return execute(world, scripts)
     })
     await expect(service.screenshot('/sessions/a.jsonl', { tabId })).resolves.toMatchObject({ mimeType: 'image/jpeg' })
@@ -321,7 +321,7 @@ describe('AgentBrowserService', () => {
     const { service, openAttached } = fixture()
     const { guest } = await openAttached('/sessions/a.jsonl', 'https://example.com/')
     guest.scriptResult = (code) => {
-      if (code.includes('__primeWorkAgentRefs')) return JSON.stringify({ x: 12, y: 34 })
+      if (code.includes('__pirigWorkAgentRefs')) return JSON.stringify({ x: 12, y: 34 })
       return JSON.stringify({ url: guest.url, title: guest.title, innerWidth: 640, innerHeight: 480, scrollY: 0, scrollHeight: 900, readyState: 'complete' })
     }
     await service.click('/sessions/a.jsonl', { ref: 3 })
@@ -352,7 +352,7 @@ describe('AgentBrowserService', () => {
     expect(guest.inputEvents.slice(0, beforeDown).every((event) => event.type === 'mouseMoved')).toBe(true)
     // Focusing a field for typing also moves the cursor there.
     guest.scriptResult = (code) => {
-      if (code.includes('__primeWorkAgentRefs')) return JSON.stringify({ x: 40, y: 50 })
+      if (code.includes('__pirigWorkAgentRefs')) return JSON.stringify({ x: 40, y: 50 })
       return JSON.stringify({ url: guest.url, title: guest.title, innerWidth: 640, innerHeight: 480, scrollY: 0, scrollHeight: 900, readyState: 'complete' })
     }
     await service.type('/sessions/a.jsonl', { text: 'hi', ref: 1 })
@@ -383,7 +383,7 @@ describe('AgentBrowserService', () => {
     await service.click('/sessions/a.jsonl', { x: 10, y: 10 })
     guest.executedScripts.length = 0
     await service.screenshot('/sessions/a.jsonl', {})
-    expect(guest.executedScripts.some((code) => code.includes('__primeWorkAgentCursorMarker') && code.includes("style.left = '10px'"))).toBe(true)
+    expect(guest.executedScripts.some((code) => code.includes('__pirigWorkAgentCursorMarker') && code.includes("style.left = '10px'"))).toBe(true)
     expect(guest.executedScripts.some((code) => code.includes('marker.remove()'))).toBe(true)
   })
 
