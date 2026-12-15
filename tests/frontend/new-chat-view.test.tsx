@@ -207,6 +207,9 @@ it('opens a child in the history pane without touching the parent composer', asy
     textarea.dispatchEvent(new Event('input', { bubbles: true }))
   })
   const parentReads = harness.bridge.sessions.read.mock.calls.length
+  // Window-open prewarm may already have started runtimes; opening a child
+  // must add no start of its own.
+  const startsBeforeOpen = harness.bridge.agent.start.mock.calls.length
   // A child rests as one line until someone opens it; opening hands the child to
   // the history pane instead of growing the conversation in place.
   expect(container.querySelector('.child-agent__body')).toBeNull()
@@ -219,7 +222,7 @@ it('opens a child in the history pane without touching the parent composer', asy
   expect(textarea.value).toBe('Keep this parent draft')
   expect(container.querySelector('.session-row-wrap.is-selected')).toBe(parent)
   expect(container.querySelectorAll('textarea')).toHaveLength(1)
-  expect(harness.bridge.agent.start).not.toHaveBeenCalled()
+  expect(harness.bridge.agent.start.mock.calls.length).toBe(startsBeforeOpen)
   expect(harness.bridge.agent.command).not.toHaveBeenCalled()
   expect(harness.bridge.sessions.read).toHaveBeenCalledTimes(parentReads)
   expect(harness.bridge.subagents.history).toHaveBeenCalledWith(started.filePath, 'child-one', undefined, 'omp')

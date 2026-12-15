@@ -561,6 +561,7 @@ describe('bootstrap critical path', () => {
         renderedSessions = sessions
         useBootstrap({
           bridge,
+          harness: 'omp',
           setProjects,
           setSessions,
           setSchedules,
@@ -646,7 +647,7 @@ describe('bootstrap critical path', () => {
     let initialized = false
     function BootstrapProbe() {
       const result = useBootstrap({
-        bridge, setProjects, setSessions, setSchedules, setScheduleError,
+        bridge, harness: 'omp', setProjects, setSessions, setSchedules, setScheduleError,
         runtimeSessionsRef, workspaceRef,
         activateWorkspace, attachRuntime, reportError,
       })

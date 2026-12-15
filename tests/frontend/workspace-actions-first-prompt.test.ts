@@ -226,7 +226,7 @@ describe('first prompt delivery across a workspace switch', () => {
     const sending = state.actions.sendPrompt('Build the sidebar')
     await vi.waitFor(() => expect(state.agentStart).toHaveBeenCalledOnce())
     state.switchWorkspace()
-    state.settings.activeHarness = 'omp'
+    state.settings.activeHarness = 'pi'
     state.start.resolve(startedRuntime)
     await sending
 

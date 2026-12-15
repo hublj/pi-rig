@@ -25,7 +25,7 @@ it('retains the catalog during same-scope session changes and clears it for a ne
     await act(async () => root.render(<Probe generation={2} />))
     expect(current.skills).toEqual([skill])
     expect(current.loading).toBe(false)
-    await act(async () => root.render(<Probe generation={3} harness="omp" />))
+    await act(async () => root.render(<Probe generation={3} harness="pi" />))
     expect(current.skills).toEqual([])
     await act(async () => requests[1]({ skills: [{ ...skill, name: 'stale' }], warnings: [] }))
     expect(current.skills).toEqual([])
