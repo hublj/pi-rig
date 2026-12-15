@@ -48,6 +48,21 @@ function fakeBridge(overrides: Partial<{ cancelBackgroundTask: PiRigApi['agent']
   return { bridge, emit: (envelope: AgentEventEnvelope) => listener?.(envelope), cancelBackgroundTask, command, stop }
 }
 
+/** A job the harness detached from the tool call: it has an id but no tool call id and no PID. */
+function detachedJobEvent(jobId = 'sh-2'): AgentEventEnvelope {
+  return {
+    runtimeId: 'runtime-1',
+    sessionFile: '/sessions/one.jsonl',
+    event: {
+      type: 'tool_execution_end',
+      toolCallId: 'call-dl',
+      toolName: 'bash',
+      result: { content: [{ type: 'text', text: 'Background jobs from this command' }], details: { backgroundJobs: [{ id: jobId, label: 'curl -L -o a.exe https://example.com/a.exe' }] } },
+      timestamp: Date.now(),
+    },
+  }
+}
+
 describe('useBackgroundTasks stop path', () => {
   it('cancels the real shell job and closes the turn when it was the last live row', async () => {
     const fake = fakeBridge()
@@ -101,5 +116,71 @@ describe('useBackgroundTasks stop path', () => {
 
     expect(fake.cancelBackgroundTask).toHaveBeenCalled()
     expect(fake.command).toHaveBeenCalledWith('runtime-1', { type: 'abort' })
+  })
+
+  it('stops a harness-detached job by stopping the runtime that owns it', async () => {
+    const fake = fakeBridge()
+    let latest: BackgroundTasksController | undefined
+    function Harness() {
+      latest = useBackgroundTasks(fake.bridge, { activeSessionFile: '/sessions/one.jsonl' })
+      return null
+    }
+    await act(async () => { root.render(<Harness />) })
+    await act(async () => { fake.emit(detachedJobEvent('sh-2')) })
+
+    expect(latest?.tasks).toHaveLength(1)
+    expect(latest?.tasks[0]).toMatchObject({ id: 'runtime-1:job:sh-2', status: 'running', detached: true })
+    expect(latest?.tasks[0].toolCallId).toBeUndefined()
+
+    let stopped = false
+    await act(async () => { stopped = await latest!.stop(latest!.tasks[0].id) })
+
+    expect(stopped).toBe(true)
+    expect(fake.cancelBackgroundTask).not.toHaveBeenCalled()
+    expect(fake.stop).toHaveBeenCalledWith('runtime-1')
+    expect(latest?.tasks[0].status).toBe('stopped')
+    expect(latest?.count).toBe(0)
+  })
+
+  it('puts a detached row back when the runtime could not be stopped', async () => {
+    const reportError = vi.fn()
+    const fake = fakeBridge({ stop: vi.fn(async () => { throw new Error('runtime is gone') }) })
+    let latest: BackgroundTasksController | undefined
+    function Harness() {
+      latest = useBackgroundTasks(fake.bridge, { activeSessionFile: '/sessions/one.jsonl', reportError })
+      return null
+    }
+    await act(async () => { root.render(<Harness />) })
+    await act(async () => { fake.emit(detachedJobEvent('sh-3')) })
+
+    let stopped = true
+    await act(async () => { stopped = await latest!.stop(latest!.tasks[0].id) })
+
+    expect(stopped).toBe(false)
+    expect(latest?.tasks[0].status).toBe('running')
+    expect(latest?.count).toBe(1)
+    expect(reportError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('Could not stop background task') }))
+  })
+
+  it('stops the detached jobs of one runtime once for stop-all', async () => {
+    const fake = fakeBridge()
+    let latest: BackgroundTasksController | undefined
+    function Harness() {
+      latest = useBackgroundTasks(fake.bridge, { activeSessionFile: '/sessions/one.jsonl' })
+      return null
+    }
+    await act(async () => { root.render(<Harness />) })
+    await act(async () => {
+      fake.emit(detachedJobEvent('sh-4'))
+      fake.emit(detachedJobEvent('sh-5'))
+    })
+    expect(latest?.count).toBe(2)
+
+    await act(async () => { await latest!.stopAll() })
+
+    expect(fake.stop).toHaveBeenCalledTimes(1)
+    expect(fake.stop).toHaveBeenCalledWith('runtime-1')
+    expect(fake.command).not.toHaveBeenCalled()
+    expect(latest?.tasks.every((task) => task.status === 'stopped')).toBe(true)
   })
 })

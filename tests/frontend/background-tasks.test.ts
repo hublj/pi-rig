@@ -1,5 +1,13 @@
 import type { BackgroundTask, AgentEventEnvelope } from '../../src/types/api'
-import { activeBackgroundTaskCount, backgroundTaskSessionCounts, markBackgroundTaskStopping, reduceBackgroundTasks, visibleBackgroundTasks } from '../../src/lib/background-tasks'
+import {
+  activeBackgroundTaskCount,
+  backgroundTaskSessionCounts,
+  markBackgroundTaskStopped,
+  markBackgroundTaskStopping,
+  reduceBackgroundTasks,
+  revertBackgroundTaskStopping,
+  visibleBackgroundTasks,
+} from '../../src/lib/background-tasks'
 import { describe, expect, it } from 'vitest'
 
 const runtimeId = 'runtime-1'
@@ -88,6 +96,24 @@ describe('background task reducer', () => {
     expect(tasks[0].status).toBe('stopping')
     tasks = reduceBackgroundTasks(tasks, envelope({ type: 'agent_end', timestamp: at + 1_000 }))
     expect(tasks[0].status).toBe('stopped')
+  })
+
+  it('settles a row the shell confirmed dead and puts back one it could not kill', () => {
+    let tasks = reduceBackgroundTasks([], start())
+    const requestedAt = at + 2_000
+    tasks = markBackgroundTaskStopping(tasks, tasks[0].id, requestedAt)
+
+    const reverted = revertBackgroundTaskStopping(tasks, tasks[0].id, requestedAt)
+    expect(reverted[0]).toMatchObject({ status: 'running' })
+    expect(activeBackgroundTaskCount(reverted)).toBe(1)
+
+    // A harness event that already moved the row on must not be undone.
+    const settledElsewhere = reduceBackgroundTasks(tasks, envelope({ type: 'agent_end', timestamp: at + 3_000 }))
+    expect(revertBackgroundTaskStopping(settledElsewhere, tasks[0].id, requestedAt)[0].status).toBe('stopped')
+
+    const stopped = markBackgroundTaskStopped(tasks, tasks[0].id, at + 4_000)
+    expect(stopped[0]).toMatchObject({ status: 'stopped', endedAt: at + 4_000 })
+    expect(activeBackgroundTaskCount(stopped)).toBe(0)
   })
 
   it('matches an end event that omits the call id to the running row', () => {
@@ -201,6 +227,78 @@ describe('background task reducer', () => {
     )
     expect(tasks).toHaveLength(1)
     expect(tasks[0]).toMatchObject({ id: `${runtimeId}:job:curl-9`, status: 'running' })
+  })
+
+  it('closes a download from the proc:// snapshot when the model never waits', () => {
+    let tasks = reduceBackgroundTasks([], start('bash', { command: 'curl -o a.zip https://example.com/a.zip' }))
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_end',
+        toolCallId: 'call-1',
+        toolName: 'bash',
+        result: { details: { backgroundJobs: [{ id: 'sh-2', label: 'curl -o a.zip https://example.com/a.zip' }] } },
+        timestamp: at + 500,
+      }),
+    )
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_end',
+        toolCallId: 'call-read',
+        toolName: 'read',
+        result: { details: { proc: { job: { id: 'sh-2', type: 'bash', status: 'failed', errorText: 'exit 2' } } } },
+        timestamp: at + 3_000,
+      }),
+    )
+    expect(tasks[0]).toMatchObject({ status: 'failed', endedAt: at + 3_000 })
+    expect(tasks[0].output).toContain('exit 2')
+    expect(activeBackgroundTaskCount(tasks)).toBe(0)
+  })
+
+  it('closes a download from the async-result notice the kernel pushes', () => {
+    let tasks = reduceBackgroundTasks([], start('bash', { command: 'curl -o a.zip https://example.com/a.zip' }))
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'tool_execution_end',
+        toolCallId: 'call-1',
+        toolName: 'bash',
+        result: { details: { backgroundJobs: [{ id: 'sh-2', label: 'curl -o a.zip https://example.com/a.zip' }] } },
+        timestamp: at + 500,
+      }),
+    )
+    tasks = reduceBackgroundTasks(
+      tasks,
+      envelope({
+        type: 'custom_message',
+        customType: 'async-result',
+        content: 'Background job sh-2 has completed.',
+        display: true,
+        details: { jobs: [{ jobId: 'sh-2', type: 'bash', status: 'completed', durationMs: 106_000 }] },
+        timestamp: at + 107_000,
+      }),
+    )
+    expect(tasks[0]).toMatchObject({ status: 'completed', endedAt: at + 107_000, progress: 100 })
+    expect(activeBackgroundTaskCount(tasks)).toBe(0)
+  })
+
+  it('never invents a row from a status report alone', () => {
+    const tasks = reduceBackgroundTasks([], envelope({
+      type: 'tool_execution_end',
+      toolCallId: 'call-read',
+      toolName: 'read',
+      result: { details: { proc: { jobs: [{ id: 'sh-9', type: 'bash', status: 'completed' }], agents: [], daemons: [] } } },
+      timestamp: at + 1_000,
+    }))
+    expect(tasks).toHaveLength(0)
+
+    const empty = reduceBackgroundTasks(tasks, {
+      runtimeId,
+      sessionFile: 'C:/sessions/one.jsonl',
+      event: { type: 'custom_message', customType: 'async-result', details: { jobs: [] }, timestamp: at + 2_000 },
+    } as AgentEventEnvelope)
+    expect(empty).toHaveLength(0)
   })
 
   it('keeps a detached job running after its turn ends', () => {

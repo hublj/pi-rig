@@ -137,7 +137,9 @@ function reportedJobs(value: unknown): ReportedJob[] {
   const jobs: ReportedJob[] = []
   for (const item of value) {
     const job = record(item)
-    const id = string(job?.id)
+    // `wait` and `backgroundJobs` name the field `id`; the async-result notice
+    // that OMP pushes when a job settles names it `jobId`.
+    const id = string(job?.id) ?? string(job?.jobId)
     if (!job || !id) continue
     jobs.push({
       id,
@@ -148,6 +150,18 @@ function reportedJobs(value: unknown): ReportedJob[] {
     })
   }
   return jobs
+}
+
+/**
+ * `read proc://<job>` is the third way a job's status reaches the shell: OMP
+ * answers it with the live job (`proc.job`) or the whole live set (`proc.jobs`)
+ * in the same shape `wait` uses, so a job the model never waits on still closes.
+ */
+function procJobs(details: Record<string, unknown> | undefined): ReportedJob[] {
+  const proc = record(details?.proc)
+  if (!proc) return []
+  const single = record(proc.job)
+  return [...(single ? reportedJobs([single]) : []), ...reportedJobs(proc.jobs)]
 }
 
 /**
@@ -174,6 +188,10 @@ function applyReportedJobs(tasks: BackgroundTask[], options: {
     const index = next.findIndex((task) => task.id === id)
     const label = job.label ?? job.id
     if (index < 0) {
+      // A status report only ever updates a row the panel already shows: it must
+      // not resurrect finished work the shell never saw start, nor turn another
+      // process kind (subagents, daemons) into a download row.
+      if (!started.length) continue
       next = [...next, {
         id,
         runtimeId,
@@ -304,7 +322,7 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: AgentEv
     const toolCallId = string(raw.toolCallId)
     const details = record(record(raw.result)?.details) ?? record(raw.details)
     const started = reportedJobs(details?.backgroundJobs)
-    const snapshot = reportedJobs(details?.jobs)
+    const snapshot = [...reportedJobs(details?.jobs), ...procJobs(details)]
     if (started.length || snapshot.length) {
       return applyReportedJobs(stable, { runtimeId, toolName: name, toolCallId, started, snapshot, sessionFile, now })
     }
@@ -321,7 +339,7 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: AgentEv
     const message = record(raw.message)
     const details = record(message?.details)
     const startedJobs = reportedJobs(details?.backgroundJobs)
-    const snapshotJobs = reportedJobs(details?.jobs)
+    const snapshotJobs = [...reportedJobs(details?.jobs), ...procJobs(details)]
     if (message?.role === 'toolResult' && (startedJobs.length || snapshotJobs.length)) {
       return applyReportedJobs(stable, {
         runtimeId,
@@ -339,6 +357,15 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: AgentEv
     const index = findTask(stable, runtimeId, name, toolCallId)
     if (index < 0 || stable[index].status !== 'running') return stable
     return stable.map((task, taskIndex) => (taskIndex === index ? endingTask(task, 'failed', now) : task))
+  }
+
+  if (type === 'custom_message') {
+    // OMP pushes an async-result notice when a job settles on its own, with the
+    // outcome under `details.jobs[].jobId`. Without it a download the model never
+    // waits on keeps a running row until the runtime exits.
+    const jobs = reportedJobs(record(raw.details)?.jobs)
+    if (!jobs.length) return stable
+    return applyReportedJobs(stable, { runtimeId, toolName: 'bash', toolCallId: undefined, started: [], snapshot: jobs, sessionFile, now })
   }
 
   if (type === 'agent_start') {
@@ -363,9 +390,27 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: AgentEv
 }
 
 /** Turns a running row into the visible "stopping" state before the harness answers. */
-export function markBackgroundTaskStopping(tasks: BackgroundTask[], id: string): BackgroundTask[] {
-  const at = Date.now()
+export function markBackgroundTaskStopping(tasks: BackgroundTask[], id: string, at = Date.now()): BackgroundTask[] {
   return tasks.map((task) => (task.id === id && task.status === 'running' ? { ...task, status: 'stopping', updatedAt: at } : task))
+}
+
+/** Closes the row once the shell itself knows the process is gone. */
+export function markBackgroundTaskStopped(tasks: BackgroundTask[], id: string, at = Date.now()): BackgroundTask[] {
+  return tasks.map((task) => (
+    task.id === id && (task.status === 'running' || task.status === 'stopping') ? endingTask(task, 'stopped', at) : task
+  ))
+}
+
+/**
+ * Puts a row back when the stop attempt killed nothing. `since` guards against
+ * reverting a row whose status a real harness event already moved on.
+ */
+export function revertBackgroundTaskStopping(tasks: BackgroundTask[], id: string, since: number): BackgroundTask[] {
+  return tasks.map((task) => (
+    task.id === id && task.status === 'stopping' && task.updatedAt === since
+      ? { ...task, status: 'running', updatedAt: Date.now() }
+      : task
+  ))
 }
 
 /** All rows for the popover: live work first, then failures, then finished work. */
