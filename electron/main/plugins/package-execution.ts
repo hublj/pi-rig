@@ -93,7 +93,7 @@ export async function executeOmpPluginAction(ompPath: string, action: 'enable' |
 
 // Pi has no --json output for install/remove; stdout is untrusted, bounded by
 // maxBytes, and ANSI-stripped before it reaches the renderer. The source is
-// passed verbatim like Prime's `package install` (pi is Prime's ancestor CLI).
+// passed verbatim like the legacy harness's `package install` (pi is the legacy harness's ancestor CLI).
 export async function executePiPluginInstall(piPath: string, source: string, localCwd?: string): Promise<ProcessOutcome> {
   const args = localCwd ? ['install', '-l', source] : ['install', source]
   const result = await runProcess(piPath, args, { cwd: localCwd, timeoutMs: 10 * 60_000, maxBytes: 8 * 1024 * 1024 })

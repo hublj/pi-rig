@@ -58,7 +58,7 @@ export function createSteerPickupEvent(prompts: QueuedPrompt[]): Record<string, 
 }
 
 /** Applies a frame batch with one transcript scan and one scan of each drafted part list. */
-export function replayPrimeEvents(
+export function replayAgentEvents(
   messages: TranscriptMessage[],
   events: Record<string, unknown>[],
   stats?: AgentEventReplayStats,
@@ -351,7 +351,7 @@ export function replayPrimeEvents(
       continue
     }
     if (type === 'message_end') {
-      // Rust Prime leaves isError off tool_execution_end; the toolResult
+      // the Rust harness leaves isError off tool_execution_end; the toolResult
       // message that follows it still carries the flag.
       const message = record(raw.message)
       if (message?.role !== 'toolResult' || message.isError !== true || lastStreamingAssistant < 0) continue
@@ -409,7 +409,7 @@ export function replayPrimeEvents(
       if (raw.expected === true || next.at(-1)?.kind === 'error') continue
       const reason = raw.code !== null && raw.code !== undefined ? `exit code ${String(raw.code)}` : string(raw.signal) ?? 'an unknown error'
       copyTranscript()
-      // Harness-neutral: this reducer serves Pi, OMP, and Prime Agent events.
+      // Harness-neutral: this reducer serves Pi, OMP, and the legacy harness events.
       next.push({ id: nextTranscriptId('error'), role: 'system', kind: 'error', timestamp: Date.now(), parts: [withPartId({ type: 'text', text: `The agent stopped unexpectedly (${reason}). Send the message again to restart it.` })] })
     }
   }
@@ -429,7 +429,7 @@ export function createAgentEventBuffer(): AgentEventBuffer {
   return {
     get size() { return events.length },
     push(event) { events.push(event) },
-    replay(messages) { return replayPrimeEvents(messages, events) },
+    replay(messages) { return replayAgentEvents(messages, events) },
   }
 }
 
@@ -437,6 +437,6 @@ export function createAgentEventBuffer(): AgentEventBuffer {
  * Sequential application is a batch of one: there is exactly one reducer, so
  * single-event and batched replay cannot diverge for any event type.
  */
-export function applyPrimeEvent(messages: TranscriptMessage[], raw: Record<string, unknown>): TranscriptMessage[] {
-  return replayPrimeEvents(messages, [raw])
+export function applyAgentEvent(messages: TranscriptMessage[], raw: Record<string, unknown>): TranscriptMessage[] {
+  return replayAgentEvents(messages, [raw])
 }

@@ -5,10 +5,10 @@
  * identity).
  */
 export {
-  applyPrimeEvent,
+  applyAgentEvent,
   createSteerAcceptedEvent,
   createSteerPickupEvent,
   createAgentEventBuffer,
-  replayPrimeEvents,
+  replayAgentEvents,
   type AgentEventBuffer,
 } from './events/reduce'

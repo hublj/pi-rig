@@ -50,12 +50,12 @@ export function manualCompactionStart(command: RpcObject): RpcObject {
 
 /**
  * The compaction_end that agrees with a compact command's answer. Harnesses
- * differ in what a manual compaction streams: Pi and Prime stream an end
+ * differ in what a manual compaction streams: Pi and the legacy harness stream an end
  * before they answer, while OMP streams nothing and answers with the result
- * alone, and Rust Prime streams the same bare end for every compaction that
+ * alone, and the Rust harness streams the same bare end for every compaction that
  * did not succeed. A streamed end is kept as the harness sent it and only
  * completed from the answer; without one, the answer stands in for it. A
- * refusal ends as a skipped compaction (errorSeverity 'warning', as Prime
+ * refusal ends as a skipped compaction (errorSeverity 'warning', as the legacy harness
  * reports a skip) that says why in the harness's words, even where its end
  * called it a failure.
  */

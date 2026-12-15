@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import { OMP_TITLE_SLOT_BYTES, readOmpTranscript } from '../../electron/main/sessions/omp'
 import { Transcript } from '../../src/components/Transcript'
-import { replayPrimeEvents } from '../../src/lib/events/reduce'
+import { replayAgentEvents } from '../../src/lib/events/reduce'
 import type { TranscriptMessage } from '../../src/types/api'
 
 const dirs: string[] = []
@@ -115,7 +115,7 @@ describe('OMP transcript system entries', () => {
     const render = (messages: TranscriptMessage[]) => renderToStaticMarkup(createElement(Transcript, {
       messages, onSuggestion: () => undefined,
     }))
-    const live = replayPrimeEvents([], [{ type: 'model_change', model: 'anthropic/claude-sonnet', resolvedModelIsFallback: true }])
+    const live = replayAgentEvents([], [{ type: 'model_change', model: 'anthropic/claude-sonnet', resolvedModelIsFallback: true }])
     const persisted = await readOmpTranscript(ompSessionFile([
       JSON.stringify({ type: 'model_change', id: 'aa000001', parentId: null, timestamp: '2026-08-08T02:14:00.000Z', model: 'anthropic/claude-sonnet', resolvedModelIsFallback: true }),
     ]), false)

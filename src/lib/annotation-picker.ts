@@ -54,9 +54,9 @@ export function boundInnerText(value: string | null | undefined, maxLength: numb
   return collapsed.length > maxLength ? collapsed.slice(0, maxLength) : collapsed
 }
 
-const NAMESPACE = '__primeAnnotator'
+const NAMESPACE = '__pirigAnnotator'
 
-// Idempotent bootstrap: defines window.__primeAnnotator once and touches no
+// Idempotent bootstrap: defines window.__pirigAnnotator once and touches no
 // other page global. stop() clears picker listeners; setMarkers([]) clears marker listeners.
 const ENSURE_SCRIPT = `(function () {
   if (window.${NAMESPACE}) return;

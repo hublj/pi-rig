@@ -8,8 +8,8 @@ export const OMP_NOT_INSTALLED_WARNING = 'OMP is not installed. Install the omp 
 
 /**
  * OMP reports the per-model thinking vocabulary as `thinking: string[] | null`
- * using the same level names as Prime, except `off` is implicit (never listed
- * by `omp models --json`). Mirror Prime's `getSupportedThinkingLevels`
+ * using the same level names as the legacy harness, except `off` is implicit (never listed
+ * by `omp models --json`). Mirror the legacy harness's `getSupportedThinkingLevels`
  * convention: non-reasoning models expose exactly `['off']`, and reasoning
  * models expose `off` plus the reported levels in canonical order. Unknown or
  * non-string reported levels are dropped.

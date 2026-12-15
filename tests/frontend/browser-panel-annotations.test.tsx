@@ -117,7 +117,7 @@ describe('BrowserPanel annotation mode', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60)
     })
-    expect(executed.some((code) => code.includes('__primeAnnotator'))).toBe(true)
+    expect(executed.some((code) => code.includes('__pirigAnnotator'))).toBe(true)
   })
 
   it('injects the picker, captures a clicked element, and stores the comment', async () => {
@@ -125,7 +125,7 @@ describe('BrowserPanel annotation mode', () => {
     await makeDomReady()
     await toggleAnnotate()
 
-    expect(executed.some((code) => code.includes('__primeAnnotator.start()'))).toBe(true)
+    expect(executed.some((code) => code.includes('__pirigAnnotator.start()'))).toBe(true)
     expect(container.querySelector('.annotation-hint')).not.toBeNull()
 
     takeResult = capturedPayload
@@ -135,7 +135,7 @@ describe('BrowserPanel annotation mode', () => {
     takeResult = null
 
     // Selection stops picking (page listeners cleaned up) and opens the comment popover.
-    expect(executed.some((code) => code.includes('__primeAnnotator.stop()'))).toBe(true)
+    expect(executed.some((code) => code.includes('__pirigAnnotator.stop()'))).toBe(true)
     const popover = container.querySelector('.annotation-popover')
     expect(popover?.textContent).toContain('Comment on element 1')
     // The DOM label is intentionally not shown; the header and comment field suffice.
@@ -217,13 +217,13 @@ describe('BrowserPanel annotation mode', () => {
     const api: BrowserAnnotationsApi = { annotations, atCapacity: true, add: vi.fn(() => false), remove: vi.fn(), clear: vi.fn(), handleNavigation: vi.fn(), sendSignal: 0, requestSend: vi.fn() }
     await act(async () => root.render(<BrowserPanel home="https://example.com/" onOpenExternal={() => undefined} annotations={api} pollIntervalMs={50} />))
     await makeDomReady()
-    const injectedBefore = executed.filter((code) => code.includes('__primeAnnotator.start()')).length
+    const injectedBefore = executed.filter((code) => code.includes('__pirigAnnotator.start()')).length
 
     await toggleAnnotate()
 
     expect(container.querySelector('.annotation-notice')?.textContent).toBe('You can attach at most 20 annotations. Remove one from the composer attachment to add more.')
     expect(container.querySelector('.annotation-hint')).toBeNull()
-    expect(executed.filter((code) => code.includes('__primeAnnotator.start()')).length).toBe(injectedBefore)
+    expect(executed.filter((code) => code.includes('__pirigAnnotator.start()')).length).toBe(injectedBefore)
   })
 
   it('marks annotations stale on navigation and exits annotation mode', async () => {

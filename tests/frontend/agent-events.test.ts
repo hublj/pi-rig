@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AGENT_EVENT_QUEUE_LIMIT, admitAgentEvent, contextUsageFromEvent, sessionUsageFromEvent, type PendingAgentEvent } from '../../src/app/agent-events'
-import { applyPrimeEvent, replayPrimeEvents } from '../../src/lib/events'
+import { applyAgentEvent, replayAgentEvents } from '../../src/lib/events'
 import { contextDialLabel, formatOutputRate, formatSessionCost, formatSessionTokens } from '../../src/lib/format-cost'
 import type { TranscriptMessage } from '../../src/types/api'
 
@@ -98,7 +98,7 @@ describe('agent event admission bound', () => {
 
 describe('provider fallback events', () => {
   it('adds a notice for an applied fallback and resumes streaming below it', () => {
-    const messages = replayPrimeEvents([], [
+    const messages = replayAgentEvents([], [
       { type: 'agent_start' },
       { type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'before' } },
       { type: 'retry_fallback_applied', from: 'anthropic/claude-opus', to: 'anthropic/claude-sonnet', role: 'fallback' },
@@ -116,7 +116,7 @@ describe('provider fallback events', () => {
   })
 
   it('does not add a row for a succeeded fallback', () => {
-    const messages = replayPrimeEvents([], [
+    const messages = replayAgentEvents([], [
       { type: 'agent_start' },
       { type: 'retry_fallback_succeeded', model: 'anthropic/claude-sonnet', role: 'fallback' },
     ])
@@ -126,7 +126,7 @@ describe('provider fallback events', () => {
   })
 
   it('deduplicates identical applied fallback notices', () => {
-    const messages = replayPrimeEvents([], [
+    const messages = replayAgentEvents([], [
       { type: 'retry_fallback_applied', from: 'anthropic/claude-opus', to: 'anthropic/claude-sonnet', role: 'fallback' },
       { type: 'retry_fallback_applied', from: 'anthropic/claude-opus', to: 'anthropic/claude-sonnet', role: 'fallback' },
     ])
@@ -144,13 +144,13 @@ describe('provider fallback events', () => {
       id: 'aa000002', role: 'system', kind: 'notice', timestamp: '2026-08-08T02:14:00.000Z',
       parts: [{ type: 'text', text: 'Switched to anthropic/claude-sonnet due to a provider fallback' }],
     }
-    const messages = replayPrimeEvents([persisted], [{ type: 'model_change', model: 'anthropic/claude-sonnet', resolvedModelIsFallback: true }])
+    const messages = replayAgentEvents([persisted], [{ type: 'model_change', model: 'anthropic/claude-sonnet', resolvedModelIsFallback: true }])
 
     expect(messages).toEqual([persisted])
   })
 
   it('ignores unrelated model events without finalizing streaming', () => {
-    const messages = replayPrimeEvents([], [
+    const messages = replayAgentEvents([], [
       { type: 'agent_start' },
       { type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'before' } },
       { type: 'model_changed' },
@@ -170,11 +170,11 @@ describe('provider fallback events', () => {
 
 describe('turn errors', () => {
   const failedRun = [{ type: 'agent_start' }, { type: 'agent_end' }, { type: 'error', error: '529 overloaded_error: Overloaded', synthetic: true }]
-  const texts = (messages: ReturnType<typeof replayPrimeEvents>) => messages.map((message) => [message.role, message.parts.flatMap((part) => part.type === 'text' ? [part.text] : [])])
+  const texts = (messages: ReturnType<typeof replayAgentEvents>) => messages.map((message) => [message.role, message.parts.flatMap((part) => part.type === 'text' ? [part.text] : [])])
 
   it('replaces the empty-turn fallback with the error that ended the run', () => {
-    const batched = replayPrimeEvents([], failedRun)
-    const sequential = failedRun.reduce(applyPrimeEvent, [] as ReturnType<typeof replayPrimeEvents>)
+    const batched = replayAgentEvents([], failedRun)
+    const sequential = failedRun.reduce(applyAgentEvent, [] as ReturnType<typeof replayAgentEvents>)
 
     for (const messages of [batched, sequential]) {
       expect(texts(messages)).toEqual([['assistant', []], ['system', ['529 overloaded_error: Overloaded']]])
@@ -187,14 +187,14 @@ describe('turn errors', () => {
     const marker: TranscriptMessage = { id: 'steer-read-user-1', role: 'system', kind: 'steer-read-marker', parts: [{ type: 'text', text: 'Steer read here' }] }
     const exitText = 'The agent stopped unexpectedly (exit code 1). Send the message again to restart it.'
 
-    expect(texts(replayPrimeEvents([], [{ type: 'agent_start' }, fallback, { type: 'error', error: 'later failure' }])).at(-1)).toEqual(['system', ['later failure']])
-    expect(texts(replayPrimeEvents([], [fallback, { type: 'runtime_exit', code: 1 }])).at(-1)).toEqual(['system', [exitText]])
-    expect(texts(replayPrimeEvents([marker], [{ type: 'transport_error', error: 'pipe closed' }])).at(-1)).toEqual(['system', ['pipe closed']])
+    expect(texts(replayAgentEvents([], [{ type: 'agent_start' }, fallback, { type: 'error', error: 'later failure' }])).at(-1)).toEqual(['system', ['later failure']])
+    expect(texts(replayAgentEvents([], [fallback, { type: 'runtime_exit', code: 1 }])).at(-1)).toEqual(['system', [exitText]])
+    expect(texts(replayAgentEvents([marker], [{ type: 'transport_error', error: 'pipe closed' }])).at(-1)).toEqual(['system', ['pipe closed']])
   })
 
   it('keeps the fallback when an extension or the transport fails after the turn', () => {
     for (const type of ['extension_error', 'transport_error']) {
-      expect(texts(replayPrimeEvents([], [{ type: 'agent_start' }, { type: 'agent_end' }, { type, error: 'later failure' }])))
+      expect(texts(replayAgentEvents([], [{ type: 'agent_start' }, { type: 'agent_end' }, { type, error: 'later failure' }])))
         .toEqual([['assistant', ['Completed without a text response.']], ['system', ['later failure']]])
     }
   })
@@ -212,9 +212,9 @@ describe('tool failures', () => {
   })
   const tools = (events: Array<Record<string, unknown>>) => {
     const run = [{ type: 'agent_start' }, ...events]
-    const shape = (messages: ReturnType<typeof replayPrimeEvents>) => messages.flatMap((message) => message.parts.map((part) => part.type === 'toolResult' ? `result:${part.isError}` : part.type))
-    const batched = shape(replayPrimeEvents([], run))
-    expect(shape(run.reduce(applyPrimeEvent, [] as ReturnType<typeof replayPrimeEvents>))).toEqual(batched)
+    const shape = (messages: ReturnType<typeof replayAgentEvents>) => messages.flatMap((message) => message.parts.map((part) => part.type === 'toolResult' ? `result:${part.isError}` : part.type))
+    const batched = shape(replayAgentEvents([], run))
+    expect(shape(run.reduce(applyAgentEvent, [] as ReturnType<typeof replayAgentEvents>))).toEqual(batched)
     return batched
   }
 

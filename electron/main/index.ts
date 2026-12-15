@@ -277,7 +277,7 @@ async function bootstrap(): Promise<void> {
   }
   // Git and terminals are harness-agnostic: a cwd (or bound session) is valid
   // when any harness's own grants authorize it. Prime is consulted first so
-  // Prime-only setups keep their exact behavior and error text.
+  // legacy-only setups keep their exact behavior and error text.
   const authorizeEitherCwd = (cwd: string): Promise<string> =>
     firstAccepted([ompProjects, piProjects].map((project) => () => project.authorizeCwd(cwd)))
   const authorizeEitherReadOnlyCwd = (cwd: string): Promise<string> =>

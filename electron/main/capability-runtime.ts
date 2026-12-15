@@ -63,7 +63,7 @@ export interface CapabilityExtensionPaths {
 /**
  * Runtime environment for the extension-injected harnesses (OMP and pi, which
  * share pi's ancestral extension API): the capability-broker variables from
- * the schedule bridge and lazily enabled browser bridge minus the Prime-only
+ * the schedule bridge and lazily enabled browser bridge minus the legacy-only
  * --skill paths, plus the three PIRIG_*_EXTENSION_PATH variables the harness adapters turn
  * into --extension argv. Both harnesses must receive the identical surface.
  */

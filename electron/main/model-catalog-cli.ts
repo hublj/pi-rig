@@ -8,7 +8,7 @@ import { isModelId, isProviderId, requireString } from './validation'
 
 /**
  * Shared model-catalog machinery for the harnesses whose catalog comes from an
- * external CLI (OMP's `omp models --json`, the RPC probe pi and Rust Prime
+ * external CLI (OMP's `omp models --json`, the RPC probe pi and the Rust harness
  * answer) instead of in-process npm modules. Everything here is
  * harness-agnostic: caching, single-flight refresh, invalidation,
  * stale-catalog degradation, untrusted-entry validation, provider derivation,

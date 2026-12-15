@@ -1,6 +1,6 @@
 import { resetTranscriptIdsForTests } from '../../src/lib/events/ids'
 import { describe, expect, it, vi } from 'vitest'
-import { applyPrimeEvent, createAgentEventBuffer, replayPrimeEvents } from '../../src/lib/events'
+import { applyAgentEvent, createAgentEventBuffer, replayAgentEvents } from '../../src/lib/events'
 import { keepLiveCompactionReasons } from '../../src/lib/events/compaction'
 import type { TranscriptMessage } from '../../src/types/api'
 
@@ -10,7 +10,7 @@ const streamingMessage = (): TranscriptMessage => ({
 
 describe('agent transport events', () => {
   it('finalizes the stream and shows transport errors', () => {
-    const messages = applyPrimeEvent([streamingMessage()], { type: 'transport_error', error: 'Malformed agent output' })
+    const messages = applyAgentEvent([streamingMessage()], { type: 'transport_error', error: 'Malformed agent output' })
 
     expect(messages[0].streaming).toBe(false)
     expect(messages.at(-1)?.role).toBe('system')
@@ -18,18 +18,18 @@ describe('agent transport events', () => {
   })
 
   it.each(['error', 'extension_error', 'transport_error'])('names no harness when an event of type %s carries no message', (type) => {
-    const messages = applyPrimeEvent([streamingMessage()], { type })
+    const messages = applyAgentEvent([streamingMessage()], { type })
 
     expect(messages.at(-1)?.parts).toMatchObject([{ type: 'text', text: 'The agent encountered an error.' }])
   })
 
   it('does not suppress an error after a non-error system compaction row', () => {
     const compaction: TranscriptMessage = { id: 'compaction', role: 'system', parts: [{ type: 'compaction', status: 'done' }] }
-    const error = applyPrimeEvent([compaction], { type: 'error', error: 'real failure' })
+    const error = applyAgentEvent([compaction], { type: 'error', error: 'real failure' })
     expect(error).toHaveLength(2)
     expect(error.at(-1)).toMatchObject({ kind: 'error', parts: [{ type: 'text', text: 'real failure' }] })
-    expect(applyPrimeEvent(error, { type: 'runtime_exit', expected: false, code: 1 })).toHaveLength(2)
-    const exit = applyPrimeEvent([compaction], { type: 'runtime_exit', expected: false, code: 1 })
+    expect(applyAgentEvent(error, { type: 'runtime_exit', expected: false, code: 1 })).toHaveLength(2)
+    const exit = applyAgentEvent([compaction], { type: 'runtime_exit', expected: false, code: 1 })
     expect(exit).toHaveLength(2)
     expect(exit.at(-1)?.kind).toBe('error')
   })
@@ -40,9 +40,9 @@ describe('agent transport events', () => {
       { type: 'agent_start' }, { type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'new turn' } }, { type: 'agent_end' },
       { type: 'compaction_start', reason: 'manual' }, { type: 'compaction_end', result: { summary: 'new summary' } }]
     resetTranscriptIdsForTests()
-    const batched = replayPrimeEvents([], events)
+    const batched = replayAgentEvents([], events)
     resetTranscriptIdsForTests()
-    const sequential = events.reduce<TranscriptMessage[]>((current, event) => applyPrimeEvent(current, event), [])
+    const sequential = events.reduce<TranscriptMessage[]>((current, event) => applyAgentEvent(current, event), [])
     expect(batched).toEqual(sequential)
     expect(batched.flatMap(({ parts }) => parts.filter((part) => part.type === 'compaction'))).toMatchObject([
       { status: 'cancelled', outcome: 'cancelled' }, { status: 'done', summary: 'new summary' },
@@ -51,17 +51,17 @@ describe('agent transport events', () => {
   })
 
   it('keeps the stream open when the desktop rate limiter drops events', () => {
-    const messages = applyPrimeEvent([streamingMessage()], { type: 'transport_limit', kind: 'count', error: 'Prime Agent event rate exceeded the desktop limit' })
+    const messages = applyAgentEvent([streamingMessage()], { type: 'transport_limit', kind: 'count', error: 'Prime Agent event rate exceeded the desktop limit' })
 
     expect(messages[0].streaming).toBe(true)
     expect(messages.at(-1)?.role).toBe('assistant')
   })
 
   it('explains an unexpected runtime exit without duplicating an existing error', () => {
-    const exited = applyPrimeEvent([streamingMessage()], { type: 'runtime_exit', code: 2, expected: false })
+    const exited = applyAgentEvent([streamingMessage()], { type: 'runtime_exit', code: 2, expected: false })
     expect(exited.at(-1)?.parts[0]).toMatchObject({ type: 'text', text: 'The agent stopped unexpectedly (exit code 2). Send the message again to restart it.' })
 
-    const afterTransportError = applyPrimeEvent(exited, { type: 'runtime_exit', code: 2, expected: false })
+    const afterTransportError = applyAgentEvent(exited, { type: 'runtime_exit', code: 2, expected: false })
     expect(afterTransportError).toHaveLength(exited.length)
   })
 
@@ -70,7 +70,7 @@ describe('agent transport events', () => {
       type: 'custom_message', customType: 'agent_message', content: 'fallback',
       details: { message: 'Review complete.', from: { sessionName: 'reviewer' } },
     }
-    const applied = applyPrimeEvent([streamingMessage()], event)
+    const applied = applyAgentEvent([streamingMessage()], event)
     expect(applied[0].parts.at(-1)).toMatchObject({ type: 'agentMessage', text: 'Review complete.', agentName: 'reviewer' })
 
     const buffered = createAgentEventBuffer()
@@ -108,21 +108,21 @@ describe('agent transport events', () => {
       expect(messages[0].parts.map((part) => part.type)).toEqual(['text', 'agentMessage', 'toolCall', 'toolResult'])
     }
 
-    assertContinuousTurn(events.reduce((messages, event) => applyPrimeEvent(messages, event), [streamingMessage()]))
+    assertContinuousTurn(events.reduce((messages, event) => applyAgentEvent(messages, event), [streamingMessage()]))
     const buffered = createAgentEventBuffer()
     for (const event of events) buffered.push(event)
     assertContinuousTurn(buffered.replay([streamingMessage()]))
   })
 
   it('renders compaction start and completion without leaving a silent assistant stream', () => {
-    const started = applyPrimeEvent([streamingMessage()], { type: 'compaction_start', reason: 'overflow' })
+    const started = applyAgentEvent([streamingMessage()], { type: 'compaction_start', reason: 'overflow' })
     expect(started[0]).toMatchObject({ role: 'assistant', streaming: false, parts: [{ type: 'text', text: 'partial' }] })
     expect(started.at(-1)).toMatchObject({
       role: 'system', streaming: true,
       parts: [{ type: 'compaction', status: 'running', reason: 'overflow' }],
     })
 
-    const finished = applyPrimeEvent(started, {
+    const finished = applyAgentEvent(started, {
       type: 'compaction_end', reason: 'overflow', willRetry: true, aborted: false,
       result: { summary: 'Earlier work was summarized.', tokensBefore: 99_175, firstKeptEntryId: 'kept-1' },
     })
@@ -134,38 +134,38 @@ describe('agent transport events', () => {
   })
 
   it('completes a result-less end that the harness adapter marked completed', () => {
-    const started = applyPrimeEvent([streamingMessage()], { type: 'compaction_start', reason: 'threshold' })
-    const finished = applyPrimeEvent(started, { type: 'compaction_end', aborted: false, willRetry: false, completed: true })
+    const started = applyAgentEvent([streamingMessage()], { type: 'compaction_start', reason: 'threshold' })
+    const finished = applyAgentEvent(started, { type: 'compaction_end', aborted: false, willRetry: false, completed: true })
     expect(finished.at(-1)).toMatchObject({ role: 'system', streaming: false })
     expect(finished.at(-1)?.parts[0]).toMatchObject({ type: 'compaction', status: 'done', reason: 'threshold' })
     expect(finished.at(-1)?.parts[0]).not.toHaveProperty('outcome', 'failed')
   })
 
   it('renders a warning end without a result as skipped', () => {
-    const started = applyPrimeEvent([streamingMessage()], { type: 'compaction_start', reason: 'threshold' })
-    const finished = applyPrimeEvent(started, { type: 'compaction_end', aborted: false, willRetry: false, errorSeverity: 'warning' })
+    const started = applyAgentEvent([streamingMessage()], { type: 'compaction_start', reason: 'threshold' })
+    const finished = applyAgentEvent(started, { type: 'compaction_end', aborted: false, willRetry: false, errorSeverity: 'warning' })
     expect(finished.at(-1)?.parts[0]).toMatchObject({ type: 'compaction', status: 'failed', outcome: 'skipped' })
   })
 
   it('keeps OMP idle and incomplete compaction reasons', () => {
     for (const reason of ['idle', 'incomplete']) {
-      const started = applyPrimeEvent([], { type: 'compaction_start', reason })
+      const started = applyAgentEvent([], { type: 'compaction_start', reason })
       expect(started.at(-1)?.parts[0]).toMatchObject({ type: 'compaction', status: 'running', reason })
-      const finished = applyPrimeEvent([], { type: 'compaction_end', reason, aborted: false, willRetry: false, completed: true })
+      const finished = applyAgentEvent([], { type: 'compaction_end', reason, aborted: false, willRetry: false, completed: true })
       expect(finished.at(-1)?.parts[0]).toMatchObject({ type: 'compaction', status: 'done', reason })
     }
   })
 
   it('drops unknown compaction reasons, including inherited object keys', () => {
     for (const reason of ['unknown', 'toString', '__proto__', 42]) {
-      const started = applyPrimeEvent([], { type: 'compaction_start', reason })
+      const started = applyAgentEvent([], { type: 'compaction_start', reason })
       expect(started.at(-1)?.parts[0]).toMatchObject({ type: 'compaction', status: 'running', reason: undefined })
     }
   })
 
   it('keeps the running row reason and instructions when the end omits them', () => {
-    const started = applyPrimeEvent([streamingMessage()], { type: 'compaction_start', reason: 'manual', customInstructions: 'Keep the API notes.' })
-    const finished = applyPrimeEvent(started, {
+    const started = applyAgentEvent([streamingMessage()], { type: 'compaction_start', reason: 'manual', customInstructions: 'Keep the API notes.' })
+    const finished = applyAgentEvent(started, {
       type: 'compaction_end', aborted: false, willRetry: false,
       result: { summary: 'Summarized.', tokensBefore: 80_000, firstKeptEntryId: 'kept-2' },
     })
@@ -185,7 +185,7 @@ describe('agent transport events', () => {
       { type: 'compaction_end', reason: 'threshold', aborted: false, errorSeverity: 'warning', errorMessage: 'Auto-compaction skipped: no model' },
     ]
     resetTranscriptIdsForTests()
-    const sequential = events.reduce((current, event) => applyPrimeEvent(current, event), [streamingMessage()])
+    const sequential = events.reduce((current, event) => applyAgentEvent(current, event), [streamingMessage()])
     const buffered = createAgentEventBuffer()
     for (const event of events) buffered.push(event)
     resetTranscriptIdsForTests()
@@ -208,13 +208,13 @@ describe('agent transport events', () => {
     ]
     const compactions = (messages: TranscriptMessage[]) => messages.flatMap((message) => message.parts.filter((part) => part.type === 'compaction'))
 
-    const fallback = events.reduce((current, event) => applyPrimeEvent(current, event), [streamingMessage()])
+    const fallback = events.reduce((current, event) => applyAgentEvent(current, event), [streamingMessage()])
     expect(compactions(fallback)).toMatchObject([
       { status: 'failed', outcome: 'skipped', reason: 'threshold', action: 'shake' },
       { status: 'failed', outcome: 'skipped', reason: 'threshold', action: 'context-full' },
     ])
     // The same method skipping again for the same reason still collapses into one row.
-    const repeated = [...events.slice(2), ...events.slice(2)].reduce((current, event) => applyPrimeEvent(current, event), [streamingMessage()])
+    const repeated = [...events.slice(2), ...events.slice(2)].reduce((current, event) => applyAgentEvent(current, event), [streamingMessage()])
     expect(compactions(repeated)).toHaveLength(1)
   })
 
@@ -233,8 +233,8 @@ describe('agent transport events', () => {
       expect(new Set(messages.map((message) => message.id)).size).toBe(messages.length)
     }
 
-    assertDistinctIds(events.reduce<TranscriptMessage[]>((current, event) => applyPrimeEvent(current, event), []))
-    assertDistinctIds(replayPrimeEvents([], events))
+    assertDistinctIds(events.reduce<TranscriptMessage[]>((current, event) => applyAgentEvent(current, event), []))
+    assertDistinctIds(replayAgentEvents([], events))
     now.mockRestore()
   })
 
@@ -242,10 +242,10 @@ describe('agent transport events', () => {
     const sequential = [
       { type: 'error', message: 'first failure' },
       { type: 'transport_error', error: 'second failure' },
-    ].reduce((current, event) => applyPrimeEvent(current, event), [streamingMessage()])
+    ].reduce((current, event) => applyAgentEvent(current, event), [streamingMessage()])
     expect(sequential.filter((message) => message.role === 'system')).toHaveLength(1)
 
-    const batched = replayPrimeEvents([streamingMessage()], [
+    const batched = replayAgentEvents([streamingMessage()], [
       { type: 'error', message: 'first failure' },
       { type: 'transport_error', error: 'second failure' },
     ])

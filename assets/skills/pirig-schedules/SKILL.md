@@ -9,7 +9,7 @@ Use this capability for durable, user-visible tasks. PiRig must be running.
 
 - `current_project`: each run creates a fresh top-level session in this project.
 - `current_session`: each run returns to this thread and keeps its context.
-- Use `rlm_heartbeat` instead for short-lived agent-internal checks such as watching a test command. On Prime Agent 0.10 or later inside PiRig, `rlm_heartbeat` jobs never run, so use `pirig_schedules.create_once(..., target="current_session")` for those checks instead.
+- Use `rlm_heartbeat` instead for short-lived agent-internal checks such as watching a test command. On the legacy harness 0.10 or later inside PiRig, `rlm_heartbeat` jobs never run, so use `pirig_schedules.create_once(..., target="current_session")` for those checks instead.
 
 Call from IPython:
 

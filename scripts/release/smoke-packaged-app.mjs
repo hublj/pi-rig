@@ -12,7 +12,7 @@ import { findUnpackedDirectory, packagedExecutablePath } from './verify-cross-pl
  * report renderer readiness through the documented `--packaged-smoke` marker
  * before a single bounded deadline elapses. The structural verifier proves the
  * package's shape; this proves the package actually boots main, preload and the
- * trusted renderer, and that main mirrored Prime's schedule skill out of the
+ * trusted renderer, and that main mirrored the legacy harness's schedule skill out of the
  * bundle. Contract values are asserted against electron/main/packaged-smoke.ts
  * by tests/packaged-smoke.test.ts.
  */

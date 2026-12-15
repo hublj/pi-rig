@@ -18,7 +18,7 @@ function runScript(source: string): unknown {
 }
 
 afterEach(() => {
-  runScript(`${annotationPickerScript('stop')}\n${annotationMarkersScript([])}\ndelete window.__primeAnnotator;`)
+  runScript(`${annotationPickerScript('stop')}\n${annotationMarkersScript([])}\ndelete window.__pirigAnnotator;`)
   document.body.innerHTML = ''
 })
 

@@ -29,7 +29,7 @@ export interface PromptPrefixReading {
   chars: number
 }
 
-/** Harness-specific fields read from get_state data, normalized to Prime vocabulary. */
+/** Harness-specific fields read from get_state data, normalized to legacy harness vocabulary. */
 export interface HarnessStateReading {
   serviceTier?: 'default' | 'priority'
   contextUsage?: AgentContextUsage
@@ -63,7 +63,7 @@ export interface HarnessRpcAdapter {
   /**
    * The errors the harness fails a compact command with when there is
    * nothing to compact yet: the session is too short, or already ends in a
-   * compaction. Pi, OMP and Rust Prime tell such a refusal from a failure
+   * compaction. Pi, OMP and the Rust harness tell such a refusal from a failure
    * nowhere else.
    */
   readonly compactRefusal: RegExp
@@ -71,7 +71,7 @@ export interface HarnessRpcAdapter {
   /** Renderer command vocabulary → harness wire vocabulary. Throws for commands the harness does not support. */
   translateCommand(command: ValidatedRpcCommand): RpcObject
   /**
-   * Harness event → Prime event vocabulary, given the runtime state before the
+   * Harness event → legacy harness event vocabulary, given the runtime state before the
    * event. One harness event may expand into several, which the runtime
    * handles in order; null swallows the event entirely.
    */
@@ -102,7 +102,7 @@ function liveSteeredCount(value: unknown, steeringLength: number): number {
     : 0
 }
 
-/** The Prime-vocabulary queue view of one steering/follow-up snapshot. */
+/** The legacy-harness-vocabulary queue view of one steering/follow-up snapshot. */
 function queueSnapshot(
   steering: string[],
   followUps: string[],
@@ -126,7 +126,7 @@ function queueSnapshot(
 /**
  * Pi and OMP report their whole steering/follow-up queue on every change as
  * `queue_update`. The shared runtime and renderer track that queue through the
- * Prime-vocabulary `session_action_update`, so translate here instead of
+ * legacy-harness-vocabulary `session_action_update`, so translate here instead of
  * letting a queue change reach the renderer as an unknown event: without this
  * mapping a picked-up steer stays in the composer tray forever.
  */
@@ -170,7 +170,7 @@ function rejectCommands(unsupported: ReadonlySet<string>, harnessLabel: string):
  */
 export type StartRecovery = (error: unknown, adapter: HarnessRpcAdapter) => Promise<boolean>
 
-// Commands from the original Prime-RPC vocabulary that neither shipped harness
+// Commands from the original legacy RPC vocabulary that neither shipped harness
 // implements: the daemon/heartbeat and inter-agent messaging families.
 const UNSUPPORTED_HARNESS_COMMANDS = new Set([
   'send_message', 'clone', 'set_heartbeat', 'update_heartbeat', 'manage_heartbeat', 'observe', 'unobserve',
@@ -179,7 +179,7 @@ const UNSUPPORTED_HARNESS_COMMANDS = new Set([
 ])
 
 const rejectOmpCommands = rejectCommands(UNSUPPORTED_HARNESS_COMMANDS, 'OMP')
-// pi keeps the Prime-RPC vocabulary (fork/get_fork_messages pass through
+// pi keeps the legacy RPC vocabulary (fork/get_fork_messages pass through
 // untranslated) but lacks the daemon/heartbeat family OMP rejects, clone
 // included.
 const rejectPiCommands = rejectCommands(UNSUPPORTED_HARNESS_COMMANDS, 'Pi')
@@ -261,7 +261,7 @@ export const OMP_RPC_ADAPTER: HarnessRpcAdapter = {
     if (event.type === 'queue_update') return queueUpdateEvent(event, state)
     if (event.type === 'auto_compaction_start') return { ...event, type: 'compaction_start' }
     if (event.type === 'auto_compaction_end') {
-      // OMP flags a benign no-op with skipped, which Prime reports as a
+      // OMP flags a benign no-op with skipped, which the legacy harness reports as a
       // warning, and ends a shake pass that rewrote history in place without
       // a result, which would otherwise read as a failure.
       const end = { ...event, type: 'compaction_end' }
@@ -312,9 +312,9 @@ export const OMP_RPC_ADAPTER: HarnessRpcAdapter = {
 }
 
 /**
- * Base pi speaks Prime's request/response envelope, command vocabulary, and
+ * Base pi speaks the legacy harness's request/response envelope, command vocabulary, and
  * event names with no handshake extras: no ready frame, no protocol
- * negotiation, no chunked frames. The Prime-only daemon/heartbeat family is
+ * negotiation, no chunked frames. The legacy-only daemon/heartbeat family is
  * missing; fast mode is supplied by PiRig's bundled compatibility extension.
  */
 export const PI_RPC_ADAPTER: HarnessRpcAdapter = {

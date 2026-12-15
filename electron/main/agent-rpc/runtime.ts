@@ -81,7 +81,7 @@ export class RpcRuntime {
   // outside info so get_state refreshes (which report isStreaming false
   // during the backoff) cannot clear it.
   private retryPending = false
-  // Set by agent_end on a harness without session action events. Rust Prime
+  // Set by agent_end on a harness without session action events. the Rust harness
   // emits agent_end before it clears its streaming flag, so until
   // agent_start a get_state that still reports the run is stale.
   private runEndedAt: number | null = null
@@ -612,7 +612,7 @@ export class RpcRuntime {
         this.emit({ type: 'session_usage', sessionUsage })
       }
       if (usage) this.applyAuthoritativeContextUsage(usage, request.activityTokens)
-    } catch { /* older Prime Agent versions may not expose session stats */ }
+    } catch { /* older legacy harness versions may not expose session stats */ }
   }
 
   /** Publishes the prefix the harness reports; identical readings never re-emit. */
@@ -726,7 +726,7 @@ export class RpcRuntime {
   }
 
   /**
-   * Harnesses that report the prefix on request (Prime, Pi) answer one command;
+   * Harnesses that report the prefix on request (the legacy harness, Pi) answer one command;
    * the answer is stable for a session, so it is asked once and then reused.
    * OMP reports it inside get_state and needs nothing here.
    */

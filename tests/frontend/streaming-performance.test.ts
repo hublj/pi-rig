@@ -10,7 +10,7 @@ import {
   updateActivityCriteria,
   type ActivityViewState,
 } from '../../src/pages/ActivityPage'
-import { applyPrimeEvent, createAgentEventBuffer, createSteerAcceptedEvent, createSteerPickupEvent, replayPrimeEvents } from '../../src/lib/events'
+import { applyAgentEvent, createAgentEventBuffer, createSteerAcceptedEvent, createSteerPickupEvent, replayAgentEvents } from '../../src/lib/events'
 import { reconcileTranscripts } from '../../src/app/transcript-reconcile'
 import { createSidebarActionProxy } from '../../src/hooks/useSidebarActions'
 import { mergeSessionCatalog } from '../../src/hooks/useBootstrap'
@@ -50,7 +50,7 @@ function runTranscriptRace(frameBeforeRead: boolean): TranscriptMessage[] {
   let messages: TranscriptMessage[] = []
   const flushFrame = () => {
     messages = eventsForWorkspace(frameQueue.splice(0), 4)
-      .reduce((current, event) => applyPrimeEvent(current, event), messages)
+      .reduce((current, event) => applyAgentEvent(current, event), messages)
   }
   const finishRead = () => { messages = eventBuffer.replay(transcript()) }
 
@@ -80,7 +80,7 @@ describe('streamed transcript event ownership', () => {
       { generation: 3, event: delta('-new-2') },
     ]
     const messages = eventsForWorkspace(queue, 3).reduce(
-      (current, event) => applyPrimeEvent(current, event),
+      (current, event) => applyAgentEvent(current, event),
       transcript(),
     )
 
@@ -108,7 +108,7 @@ describe('Sidebar memoization and scale bounds', () => {
   it('rejects a streaming parent rerender when navigation data and stable handlers are unchanged', () => {
     const callbacks = sidebarProps(() => undefined)
     const before = { ...callbacks }
-    const streamedMessages = applyPrimeEvent(transcript(), delta('next frame'))
+    const streamedMessages = applyAgentEvent(transcript(), delta('next frame'))
     const after = { ...callbacks }
 
     expect(streamedMessages).not.toBe(transcript())
@@ -174,7 +174,7 @@ afterEach(() => { vi.useRealTimers() })
 describe('batched Prime event reduction', () => {
   it('anchors an accepted steer immediately, then marks the exact pickup boundary', () => {
     const steer = { id: 'queued-1', text: 'change direction', intent: 'steer' as const, timestamp: 2, parts: [{ type: 'text' as const, text: 'change direction' }] }
-    const result = replayPrimeEvents(transcript(), [
+    const result = replayAgentEvents(transcript(), [
       delta('before acceptance'),
       createSteerAcceptedEvent(steer),
       delta('still finishing the current work'),
@@ -197,7 +197,7 @@ describe('batched Prime event reduction', () => {
   })
 
   it('places repeated picked-up steers between the tool segments that consumed them', () => {
-    const result = replayPrimeEvents(transcript(), [
+    const result = replayAgentEvents(transcript(), [
       { type: 'tool_execution_start', toolCallId: 'read', toolName: 'Read', args: { path: 'before.ts' } },
       createSteerPickupEvent([{ id: 'queued-1', text: 'change direction', intent: 'steer', timestamp: 2, parts: [{ type: 'text', text: 'change direction' }] }]),
       { type: 'turn_start' },
@@ -230,9 +230,9 @@ describe('batched Prime event reduction', () => {
       { type: 'tool_execution_update', toolCallId: 't1', toolName: 'Read', partialResult: 'partial' },
       { type: 'tool_execution_end', toolCallId: 't1', toolName: 'Read', result: 'done' }]
     resetTranscriptIdsForTests()
-    const batched = replayPrimeEvents(transcript(), events)
+    const batched = replayAgentEvents(transcript(), events)
     resetTranscriptIdsForTests()
-    const sequential = events.reduce((current, event) => applyPrimeEvent(current, event), transcript())
+    const sequential = events.reduce((current, event) => applyAgentEvent(current, event), transcript())
     expect(batched).toEqual(sequential)
     expect(batched.map(({ role }) => role)).toEqual(['assistant', 'user'])
     expect(batched.flatMap(({ parts }) => parts).filter((part) => part.type === 'toolCall')).toHaveLength(1)
@@ -240,7 +240,7 @@ describe('batched Prime event reduction', () => {
   })
 
   it('does not reuse a completed id-less tool from before a steer', () => {
-    const result = replayPrimeEvents(transcript(), [
+    const result = replayAgentEvents(transcript(), [
       { type: 'tool_execution_start', toolName: 'bash' }, { type: 'tool_execution_end', toolName: 'bash', result: 'one-done' },
       createSteerAcceptedEvent({ id: 'queued', text: 'redirect', intent: 'steer', timestamp: 2 }),
       { type: 'tool_execution_start', toolName: 'bash' }, { type: 'tool_execution_end', toolName: 'bash', result: 'two-done' },
@@ -265,9 +265,9 @@ describe('batched Prime event reduction', () => {
       { type: 'agent_end' },
     ]
     resetTranscriptIdsForTests()
-    const sequential = events.reduce((current, event) => applyPrimeEvent(current, event), transcript())
+    const sequential = events.reduce((current, event) => applyAgentEvent(current, event), transcript())
     resetTranscriptIdsForTests()
-    const batched = replayPrimeEvents(transcript(), events)
+    const batched = replayAgentEvents(transcript(), events)
 
     expect(batched).toEqual(sequential)
     expect(batched[0]?.parts.map((part) => part.type)).toEqual([
@@ -290,7 +290,7 @@ describe('batched Prime event reduction', () => {
         return Reflect.get(target, key, receiver)
       },
     })
-    const result = replayPrimeEvents(measured, Array.from({ length: 1_000 }, () => delta('x')))
+    const result = replayAgentEvents(measured, Array.from({ length: 1_000 }, () => delta('x')))
 
     expect(transcriptText([result.at(-1)!])).toBe('x'.repeat(1_000))
     expect(indexedReads).toBeLessThan(6_100)
@@ -335,9 +335,9 @@ describe('linear event batches', () => {
       { type: 'runtime_exit', expected: true },
     ]
     resetTranscriptIdsForTests()
-    const sequential = events.reduce((current, event) => applyPrimeEvent(current, event), transcript())
+    const sequential = events.reduce((current, event) => applyAgentEvent(current, event), transcript())
     resetTranscriptIdsForTests()
-    expect(replayPrimeEvents(transcript(), events)).toEqual(sequential)
+    expect(replayAgentEvents(transcript(), events)).toEqual(sequential)
   })
 
   it('pairs id-less tool executions onto one tool row instead of adding a phantom row', () => {
@@ -350,9 +350,9 @@ describe('linear event batches', () => {
       { type: 'agent_end' },
     ]
     resetTranscriptIdsForTests()
-    const sequential = events.reduce((current, event) => applyPrimeEvent(current, event), transcript())
+    const sequential = events.reduce((current, event) => applyAgentEvent(current, event), transcript())
     resetTranscriptIdsForTests()
-    const batched = replayPrimeEvents(transcript(), events)
+    const batched = replayAgentEvents(transcript(), events)
 
     expect(batched).toEqual(sequential)
     const parts = batched[0]?.parts ?? []
@@ -370,7 +370,7 @@ describe('linear event batches', () => {
       { type: 'tool_execution_start', toolCallId: 'one', toolName: 'One', args: { command: 'ls -la' } },
       { type: 'tool_execution_update', toolCallId: 'one', toolName: 'One', partialResult: 'partial' },
     ]
-    const messages = replayPrimeEvents(transcript(), events)
+    const messages = replayAgentEvents(transcript(), events)
     const call = messages.flatMap((message) => message.parts).find((part) => part.type === 'toolCall')
     expect(call && 'args' in call ? call.args : undefined).toEqual({ command: 'ls -la' })
   })
@@ -397,9 +397,9 @@ describe('linear event batches', () => {
     for (let run = 0; run < 100; run += 1) {
       const events = Array.from({ length: 80 }, () => pool[random() % pool.length])
       resetTranscriptIdsForTests()
-      const sequential = events.reduce((current, event) => applyPrimeEvent(current, event), transcript())
+      const sequential = events.reduce((current, event) => applyAgentEvent(current, event), transcript())
       resetTranscriptIdsForTests()
-      expect(replayPrimeEvents(transcript(), events)).toEqual(sequential)
+      expect(replayAgentEvents(transcript(), events)).toEqual(sequential)
     }
   })
 
@@ -412,9 +412,9 @@ describe('linear event batches', () => {
       { type: 'agent_end' },
     ]
     resetTranscriptIdsForTests()
-    const sequential = [...batchA, ...batchB].reduce((current, event) => applyPrimeEvent(current, event), transcript())
+    const sequential = [...batchA, ...batchB].reduce((current, event) => applyAgentEvent(current, event), transcript())
     resetTranscriptIdsForTests()
-    const batched = replayPrimeEvents(replayPrimeEvents(transcript(), batchA), batchB)
+    const batched = replayAgentEvents(replayAgentEvents(transcript(), batchA), batchB)
 
     expect(batched).toEqual(sequential)
     expect(batched.filter((message) => message.role === 'assistant')).toHaveLength(2)
@@ -431,7 +431,7 @@ describe('linear event batches', () => {
     for (let batch = 0; batch < 50; batch += 1) {
       const events = Array.from({ length: 200 }, () => delta('x'))
       const stats: AgentEventReplayStats = { messageScans: 0, eventScans: 0, partScans: 0, transcriptCopies: 0 }
-      const next = replayPrimeEvents(state, events, stats)
+      const next = replayAgentEvents(state, events, stats)
       commits += 1
       expect(stats.messageScans).toBe(500)
       expect(stats.eventScans).toBe(200)

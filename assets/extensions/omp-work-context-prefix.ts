@@ -5,7 +5,7 @@
  * takes, split into the pieces a user can act on: the preamble, the tool
  * definitions, the skill listing, and the instruction files. No harness
  * exposes that split as a command — the runtime event stream carries no
- * system prompt, and the RPC surface differs per harness (Prime's RPC mode has
+ * system prompt, and the RPC surface differs per harness (the legacy harness's RPC mode has
  * no get_system_prompt at all). The one kernel-neutral source is the extension
  * hook `before_agent_start`, which every harness calls with the exact
  * `systemPrompt` it is about to send, and `getAllTools`, which reports the
@@ -16,7 +16,7 @@
  * stores only `data`: no `content`, no `display`, so the record never enters
  * the model context and costs nothing.
  *
- * Loaded by Prime Agent, OMP, and pi alike, so it must stay self-contained:
+ * Loaded by the legacy harness, OMP, and pi alike, so it must stay self-contained:
  * no imports from the app, and no assumption that a harness provides a hook.
  */
 

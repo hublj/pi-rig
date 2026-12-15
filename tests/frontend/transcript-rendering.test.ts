@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { Transcript } from '../../src/components/Transcript'
 import { LiveElapsed, WorkTimeline } from '../../src/components/transcript/timeline'
-import { replayPrimeEvents } from '../../src/lib/events/reduce'
+import { replayAgentEvents } from '../../src/lib/events/reduce'
 import type { HarnessId, TranscriptMessage } from '../../src/types/api'
 
 const noop = () => undefined
@@ -27,7 +27,7 @@ describe('transcript rendering', () => {
       ] } },
       ...(completed ? [{ type: 'tool_execution_end', toolCallId: 'ask-2', toolName: 'ask_user', result: { values: { answer: 'Safety' } } }] : []),
     ]
-    const messages = replayPrimeEvents([], events)
+    const messages = replayAgentEvents([], events)
     const html = renderToStaticMarkup(createElement(WorkTimeline, { parts: messages.flatMap((message) => message.parts), showReasoning: true, showTools: true }))
     expect(html).toContain('activity-line--question')
     expect(html).toContain('Which release channel?')
@@ -136,7 +136,7 @@ describe('transcript rendering', () => {
   )
 
   it('keeps a hidden tool Working through partial updates, then restores visible reasoning', () => {
-    const updating = replayPrimeEvents([], [
+    const updating = replayAgentEvents([], [
       { type: 'agent_start' },
       { type: 'message_update', assistantMessageEvent: { type: 'thinking_delta', delta: 'Plan ready.' } },
       { type: 'tool_execution_start', toolCallId: 'tool-1', toolName: 'read_file' },
@@ -144,14 +144,14 @@ describe('transcript rendering', () => {
     ])
     expect(render(updating, false, false)).toContain('role="status"><span>Working</span>')
 
-    const finished = replayPrimeEvents(updating, [
+    const finished = replayAgentEvents(updating, [
       { type: 'tool_execution_end', toolCallId: 'tool-1', toolName: 'read_file', result: 'done' },
     ])
     expect(render(finished, false, false)).toContain('role="status"><span>Thinking</span>')
   })
 
   it('keeps late results at their call site and follows newer reasoning or narrative', () => {
-    const reasoning = replayPrimeEvents([], [
+    const reasoning = replayAgentEvents([], [
       { type: 'agent_start' },
       { type: 'message_update', assistantMessageEvent: { type: 'thinking_delta', delta: 'First thought.' } },
       { type: 'tool_execution_start', toolCallId: 'tool-1', toolName: 'read_file' },
@@ -161,7 +161,7 @@ describe('transcript rendering', () => {
     expect(reasoning[0].parts.map((part) => part.type)).toEqual(['thinking', 'toolCall', 'toolResult', 'thinking'])
     expect(render(reasoning)).toContain('role="status"><span>Thinking</span>')
 
-    const narrative = replayPrimeEvents(reasoning, [
+    const narrative = replayAgentEvents(reasoning, [
       { type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'Final answer.' } },
     ])
     expect(render(narrative, false, false)).toContain('role="status"><span>Working</span>')

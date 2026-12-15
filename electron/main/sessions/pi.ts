@@ -36,7 +36,7 @@ import type { TranscriptFileReader } from './transcript'
 
 const piMetadataParser = createBucketedMetadataParser((state, value) => {
   if (value.type === 'model_change') {
-    // Pi records split `provider` + `modelId` fields (Prime's shape), unlike
+    // Pi records split `provider` + `modelId` fields (the legacy harness's shape), unlike
     // OMP's single `provider/id` string.
     ingestSplitModelChange(state, value)
   } else if (value.type === 'session_info' && typeof value.name === 'string') {

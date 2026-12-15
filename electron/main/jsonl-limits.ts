@@ -20,7 +20,7 @@
  *   RPC child's stdin (commands, prompts, and base64 image payloads), checked
  *   by the agent-rpc command schema and transport. Defined in
  *   `src/lib/rpc-frame.ts` so the renderer's send pre-check shares the value.
- * - DAEMON_FRAME_LIMIT_BYTES (1 MiB): control frames on the Prime Agent
+ * - DAEMON_FRAME_LIMIT_BYTES (1 MiB): control frames on the the legacy harness
  *   daemon socket; these are small protocol envelopes.
  *
  * It also holds the whole-file session limits, which the catalog (metadata)

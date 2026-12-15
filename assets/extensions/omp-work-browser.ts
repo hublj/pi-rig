@@ -4,11 +4,11 @@
  * Loaded by OMP via --extension when the desktop app spawns an OMP runtime.
  * Talks only to the app's loopback capability broker; the URL and bearer
  * token arrive through the environment (the same PIRIG_BROWSER_* env
- * contract the Prime Agent extension uses) and are scoped to this runtime's
+ * contract the the legacy harness extension uses) and are scoped to this runtime's
  * thread, so tools in one thread can never reach another thread's tabs.
  * Everything read back from a page is untrusted content.
  *
- * Unlike Prime Agent, OMP has no --skill injection, so the usage guidance
+ * Unlike the legacy harness, OMP has no --skill injection, so the usage guidance
  * that ships as a skill on the Prime side is folded into the tool
  * descriptions here. The file is deliberately self-contained: OMP imports it
  * directly under Bun from the app's resources, so it must not depend on repo

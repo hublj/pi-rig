@@ -245,11 +245,11 @@ export class PluginService {
   async install(sourceValue: unknown): Promise<ProcessOutcome> {    const agentPath = resolveExecutable(this.agentPath)
     if (!agentPath) return { ok: false, reason: 'blocked', output: `${HARNESSES[this.harness].agentName} executable was not found` }
     const source = validatePackageSource(sourceValue, { allowOmpMarketplaceTarget: this.harness === 'omp' })
-    // Pi and Prime record installed sources in the agent settings.json; OMP
+    // Pi and the legacy harness record installed sources in the agent settings.json; OMP
     // tracks installs through its plugin lock file.
     const settingsPath = this.harness === 'omp' ? join(this.agentDir, '..', 'plugins', 'omp-plugins.lock.json') : join(this.agentDir, 'settings.json')
     const install = async (): Promise<ProcessOutcome> => {
-      // Prime and Pi own the settings.json lock while their package commands are
+      // the legacy harness and Pi own the settings.json lock while their package commands are
       // running. Taking that same lock here makes the child fail or deadlock
       // against PiRig. Keep a separate app coordination lock so multiple
       // PiRig windows serialize package mutations while the CLI remains free

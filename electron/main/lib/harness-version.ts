@@ -1,5 +1,5 @@
 /**
- * Pi and Prime print a bare semver for --version (`1.3.0`, `0.7.0-gooeypi.1`)
+ * Pi and the legacy harness print a bare semver for --version (`1.3.0`, `0.7.0-gooeypi.1`)
  * while OMP prefixes its command name (`omp/18.12.3`). The version is the last
  * whitespace-separated token with an optional `<name>/` and `v` prefix
  * removed, and only a token that then starts with a digit counts.

@@ -325,7 +325,7 @@ export class AgentRpcManager {
     }
     const response = await runtime.command(translated)
     if (command.type === 'steer' || command.type === 'follow_up') {
-      // OMP reports only queuedMessageCount, while Prime reports the full
+      // OMP reports only queuedMessageCount, while the legacy harness reports the full
       // scheduler snapshot. Refresh after admission so both shapes reach the
       // renderer before a queued row can appear to vanish.
       try {

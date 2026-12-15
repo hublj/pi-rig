@@ -206,7 +206,7 @@ export function registerIpc(services: Services, expectedRendererUrl: string): Ip
       return { harness, service }
     }))
   /** OMP and pi credentials stay CLI-owned; desktop-only visibility is routed separately below. */
-  const primeProviderUnavailable = (): never => {
+  const legacyProviderUnavailable = (): never => {
     throw new Error('Provider authentication is managed by the harness CLI')
   }
 
@@ -372,8 +372,8 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     return withModelVisibility(catalog, visibility.disabledProviders, visibility.disabledModels)
   }
   handle('providers:catalog', (_event, force, harness) => providerCatalog(requireHarness(harness), force === true))
-  handle('providers:save-api-key', primeProviderUnavailable)
-  handle('providers:logout', primeProviderUnavailable)
+  handle('providers:save-api-key', legacyProviderUnavailable)
+  handle('providers:logout', legacyProviderUnavailable)
   const visibilityMutations = createKeyedMutex<'visibility'>()
   handle('providers:set-enabled', (_event, providerId, enabled, harness) => visibilityMutations.run('visibility', async () => {
     const target = requireHarness(harness)
@@ -440,9 +440,9 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     })
     return providerCatalog(target)
   }))
-  handle('providers:start-oauth', primeProviderUnavailable)
-  handle('providers:respond-oauth', primeProviderUnavailable)
-  handle('providers:cancel-oauth', primeProviderUnavailable)
+  handle('providers:start-oauth', legacyProviderUnavailable)
+  handle('providers:respond-oauth', legacyProviderUnavailable)
+  handle('providers:cancel-oauth', legacyProviderUnavailable)
 
   // Provider/model definitions the user adds in the app, written to the harness's
   // own models file. Serialized so two saves cannot interleave one file.

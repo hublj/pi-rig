@@ -104,7 +104,7 @@ export function withLiveContextUsage(
 }
 
 /**
- * A new provider request and compaction re-base the live overlay. Prime and
+ * A new provider request and compaction re-base the live overlay. the legacy harness and
  * pi snapshots count the latest response's output, which the growth check in
  * applySnapshot detects; OMP snapshots count only the prompt that produced
  * it, so that check never passes during a tool loop. Re-basing at each

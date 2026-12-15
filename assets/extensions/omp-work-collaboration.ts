@@ -1,4 +1,4 @@
-/** Shared PiRig session-collaboration tools for Prime Agent, OMP, and pi. */
+/** Shared PiRig session-collaboration tools for the legacy harness, OMP, and pi. */
 
 interface SchemaOptions { description?: string; minLength?: number; maxLength?: number; minimum?: number; maximum?: number }
 interface HostTypebox {
