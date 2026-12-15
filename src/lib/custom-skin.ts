@@ -93,7 +93,9 @@ export function customSkinPalette(average: Rgb, accent: Rgb, base: CustomSkinBas
     canvas: rgbToHex(canvas),
     sidebar: rgbToHex(sidebar),
     surface: rgbToHex(surface),
-    subtle: rgbToHex(mix(canvas, surface, 0.42)),
+    // 次级层（卡片、标签条、列表项）跟着面板一起提亮：它比面板略深一档，
+// 但不能重新掉回"深色块"，否则设置页与定时任务页又会出现发黑的卡片。
+    subtle: rgbToHex(mix(canvas, surface, 0.78)),
     // Hover and selection sit on top of panels, so a dark skin lifts them from
     // the panel colour; deriving them from the canvas would make them darker
     // than the surface they sit on.

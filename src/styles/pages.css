@@ -11,7 +11,7 @@
 .page-tools { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
 .page-tools > span { color: var(--text-tertiary); font-size: 10.5px; }
 .page-search { width: min(360px, 100%); height: 31px; display: flex; align-items: center; gap: 7px; padding: 0 9px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-tertiary); background: var(--surface-subtle); }
-.page-search:focus-within { border-color: var(--focus); background: var(--canvas); }
+.page-search:focus-within { border-color: var(--focus); background: var(--surface-subtle); }
 .page-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; font-size: 11.5px; }
 .page-search--small { width: 220px; }
 .page-tools--activity { align-items: center; }

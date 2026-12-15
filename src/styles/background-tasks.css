@@ -182,7 +182,7 @@
   border: 1px solid var(--border);
   border-radius: 7px;
   color: var(--text-secondary);
-  background: var(--canvas);
+  background: var(--surface-subtle);
   font-family: var(--font-mono, ui-monospace);
   font-size: 10px;
   line-height: 1.45;

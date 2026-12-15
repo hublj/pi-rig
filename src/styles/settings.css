@@ -16,7 +16,7 @@
 .settings-content header h1 { margin: 0 0 5px; font-size: 22px; line-height: 1.2; font-weight: 560; letter-spacing: -.015em; }
 .settings-content header p { margin: 0; color: var(--text-secondary); }
 .settings-group { margin-bottom: 25px; border-top: 1px solid var(--border); }
-.settings-group > h2 { margin: -8px 0 4px; display: flex; align-items: center; gap: 6px; padding-right: 8px; color: var(--text-secondary); background: var(--canvas); font-size: 10.5px; font-weight: 560; }
+.settings-group > h2 { margin: -8px 0 4px; display: flex; align-items: center; gap: 6px; padding-right: 8px; color: var(--text-secondary); background: var(--surface-subtle); font-size: 10.5px; font-weight: 560; }
 .settings-toggle, .settings-row, .danger-row { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--border); }
 .settings-toggle > span, .settings-row > span, .danger-row > span { min-width: 0; display: flex; flex-direction: column; }
 .settings-toggle strong, .settings-row strong, .danger-row strong { font-size: 12px; font-weight: 540; }
@@ -55,7 +55,7 @@
 .settings-group__description { margin: -2px 0 10px; color: var(--text-tertiary); font-size: 10.5px; line-height: 1.45; }
 .theme-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 12px; }
 .theme-options button { min-height: 84px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto; gap: 5px; padding: 9px; border: 1px solid var(--border); border-radius: 9px; color: var(--text-secondary); background: var(--surface-subtle); text-align: left; }
-.theme-options button > span { grid-column: 1 / -1; display: grid; place-items: center; border-radius: 6px; color: var(--text-secondary); background: var(--canvas); }
+.theme-options button > span { grid-column: 1 / -1; display: grid; place-items: center; border-radius: 6px; color: var(--text-secondary); background: var(--surface-subtle); }
 .theme-options button strong { font-size: 10.5px; font-weight: 520; }
 .theme-options button.is-active { color: var(--text); border-color: var(--accent); }
 .theme-options button.is-active > svg { color: var(--accent); }
@@ -96,8 +96,8 @@
 .settings-group__heading { min-height: 34px; display: flex; align-items: center; justify-content: space-between; margin-top: -17px; }
 .settings-group__heading--tabs { justify-content: flex-start; gap: 12px; }
 .settings-group__heading--tabs .shortcut-choice { flex-wrap: wrap; }
-.settings-group__heading h2 { margin: 0; padding-right: 8px; color: var(--text-secondary); background: var(--canvas); font-size: 10.5px; font-weight: 560; }
-.provider-heading-actions { display: flex; align-items: center; gap: 5px; padding-left: 8px; background: var(--canvas); }
+.settings-group__heading h2 { margin: 0; padding-right: 8px; color: var(--text-secondary); background: var(--surface-subtle); font-size: 10.5px; font-weight: 560; }
+.provider-heading-actions { display: flex; align-items: center; gap: 5px; padding-left: 8px; background: var(--surface-subtle); }
 .provider-catalog-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 4px 0 10px; }
 .provider-catalog-summary strong { font-size: 12px; font-weight: 550; }
 .provider-catalog-summary small { color: var(--text-tertiary); font-size: 9.5px; text-align: right; }

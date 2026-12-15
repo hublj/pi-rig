@@ -6,7 +6,7 @@
 .child-session-row__status { font-size: 10px; color: var(--text-tertiary); }
 .child-roster-note { display: flex; align-items: center; gap: 5px; margin: 4px 7px 8px 12px; color: var(--text-tertiary); font-size: 10px; line-height: 1.5; }
 .child-roster-note button { color: var(--text); background: transparent; text-decoration: underline; }
-.child-history-pane { display: flex; flex-direction: column; flex: 0 0 clamp(330px, 34vw, 480px); min-width: 0; min-height: 0; border-left: 1px solid var(--border); background: var(--canvas); }
+.child-history-pane { display: flex; flex-direction: column; flex: 0 0 clamp(330px, 34vw, 480px); min-width: 0; min-height: 0; border-left: 1px solid var(--border); background: var(--surface-subtle); }
 .child-history-pane > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 15px 16px 12px; border-bottom: 1px solid var(--border); }
 .child-history-pane > header > div { min-width: 0; }
 .child-history-pane > header span, .child-history-pane > header p { margin: 0; font-size: 11px; color: var(--text-tertiary); }
