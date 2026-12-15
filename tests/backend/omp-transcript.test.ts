@@ -65,7 +65,7 @@ describe('OMP transcript branch walk', () => {
     ])
   })
 
-  it('merges assistant tool calls with toolResult replies like the prime walk', async () => {
+  it('merges assistant tool calls with toolResult replies like the shared walk', async () => {
     const file = ompSessionFile([
       userEntry('aa000001', null, 'run the tool'),
       JSON.stringify({ type: 'message', id: 'aa000002', parentId: 'aa000001', message: { role: 'assistant', content: [

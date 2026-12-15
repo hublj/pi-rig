@@ -55,9 +55,9 @@ describe('PluginService discovery', () => {
     const service = new PluginService(null, async (path) => resolve(path), { agentDir: root, harness: 'omp' })
     const catalog = await service.list()
     expect(catalog.skills.find((skill) => skill.kind === 'mcp' && skill.name === 'files')).toBeDefined()
-    // OMP owns its plugin package catalog; Prime's settings package display still normalizes repository names.
-    const prime = new PluginService(null, async (path) => resolve(path), { agentDir: root })
-    expect((await prime.list()).skills.find((skill) => skill.kind === 'package')?.name).toBe('tools')
+    // OMP owns its plugin package catalog; the shared settings package display still normalizes repository names.
+    const legacyService = new PluginService(null, async (path) => resolve(path), { agentDir: root })
+    expect((await legacyService.list()).skills.find((skill) => skill.kind === 'package')?.name).toBe('tools')
   })
 
   it('discovers skills a harness unpacked into a versioned package cache', async () => {
@@ -328,7 +328,7 @@ describe('PluginService discovery', () => {
     expect(JSON.parse(readFileSync(mcpPath, 'utf8')).mcpServers).not.toHaveProperty('docs')
   })
 
-  it('removes unusual Prime definition keys by their exact bounded catalog identity', async () => {
+  it('removes unusual harness definition keys by their exact bounded catalog identity', async () => {
     const root = temp()
     const agentDir = join(root, 'agent')
     mkdirSync(agentDir)

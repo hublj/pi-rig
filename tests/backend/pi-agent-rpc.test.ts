@@ -100,7 +100,7 @@ describe('pi RPC adapter argv', () => {
     expect(args).not.toContain('--resume')
   })
 
-  it('passes the model as split --provider/--model flags like Prime', () => {
+  it('passes the model as split --provider/--model flags like the original CLI', () => {
     const args = PI_RPC_ADAPTER.buildStartArgs({ ...baseInput, providerId: 'openai-codex', modelId: 'gpt-5.6-luna', thinking: 'high' })
     expect(args).toEqual(['--mode', 'rpc', '--provider', 'openai-codex', '--model', 'gpt-5.6-luna', '--thinking', 'high'])
   })
@@ -161,7 +161,7 @@ describe('pi RPC handshake', () => {
     expect(ended.mock.calls[0][1]).toMatchObject({ runtimeId: runtime.runtimeId, harness: 'pi' })
   })
 
-  it('handshakes Prime-style without protocol negotiation and reads no harness state fields', async () => {
+  it('handshakes original-style without protocol negotiation and reads no harness state fields', async () => {
     const fake = fakePiAgent()
     const manager = piManager(fake.executable)
     const events: Array<Record<string, unknown>> = []
@@ -246,7 +246,7 @@ describe('pi RPC command translation', () => {
     expect(messages.data).toMatchObject({ received: 'get_fork_messages' })
   })
 
-  it('rejects Prime-only daemon commands with a clear error before they reach the agent', async () => {
+  it('rejects legacy daemon commands with a clear error before they reach the agent', async () => {
     const fake = fakePiAgent()
     const manager = piManager(fake.executable)
     const events: Array<Record<string, unknown>> = []
@@ -283,7 +283,7 @@ describe('pi RPC command translation', () => {
 })
 
 describe('pi RPC event normalization', () => {
-  it('passes Prime-vocabulary events through unmodified, including unknown types', async () => {
+  it('passes shared-vocabulary events through unmodified, including unknown types', async () => {
     const fake = fakePiAgent({ promptScript: `
     send({ type: 'agent_start' })
     send({ type: 'session_info_changed', name: 'Renamed session' })
@@ -297,7 +297,7 @@ describe('pi RPC event normalization', () => {
 
     await waitUntil(() => events.some((event) => event.type === 'agent_end'))
     // Unknown event types are forwarded for the reducer to ignore, and pi's
-    // agent_end is terminal Prime-style even without an isTerminal marker.
+    // agent_end is terminal original-style even without an isTerminal marker.
     expect(events.find((event) => event.type === 'session_info_changed')).toMatchObject({ name: 'Renamed session' })
     expect(events.filter((event) => event.type === 'agent_end')).toHaveLength(1)
     expect(manager.list()[0]?.isStreaming).toBe(false)

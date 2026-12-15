@@ -1342,7 +1342,7 @@ test.describe('PiRig desktop smoke', () => {
     expect(existsSync(join(fixtureRoot, 'follow-up-args.json'))).toBe(false)
     expect(existsSync(join(fixtureRoot, 'follow-up-ack.json'))).toBe(false)
     await expect(page.locator('.transcript').getByText('The external harness received the queued reply.')).toHaveCount(0)
-    await expect(page.getByText(/Prime Agent RPC exited|Request failed/)).toHaveCount(0)
+    await expect(page.getByText(/RPC exited|Request failed/)).toHaveCount(0)
 
     await page.locator('.sidebar__footer button').filter({ hasText: 'Settings' }).click()
     await page.locator('.session-row-wrap').filter({ hasText: 'Hermetic desktop fixture' }).locator('.session-row').click()
@@ -1606,14 +1606,14 @@ test.describe('PiRig desktop smoke', () => {
         await expect(page.getByRole('button', { name: 'Disable Computer Use | TryCUA' })).toHaveAttribute('aria-pressed', 'true')
         await expect.poll(() => JSON.parse(readFileSync(join(fixtureRoot, 'user-data', CURRENT_DESKTOP_STATE_FILENAME), 'utf8')).settings.computerUseEnabled).toBe(true)
         await page.getByRole('button', { name: 'Add', exact: true }).click()
-        const addDialog = page.getByRole('dialog', { name: 'Add a Prime capability' })
+        const addDialog = page.getByRole('dialog', { name: /^Add a (OMP|Pi) capability$/ })
         await expect(addDialog.getByText('Add MCP', { exact: true })).toBeVisible()
         await expect(addDialog.getByText('Add Package', { exact: true })).toBeVisible()
         await expect(addDialog.getByText('Add Extension', { exact: true })).toBeVisible()
         await expect(addDialog.getByText(/Not every third-party package, plugin, or extension will work in PiRig/)).toBeVisible()
         const addMcp = addDialog.getByRole('button', { name: /Add MCP/ })
         await expect(addMcp).toBeDisabled()
-        await expect(addMcp).toContainText('Prime MCP setup is managed outside PiRig')
+        await expect(addMcp).toContainText('Network MCP servers are managed outside PiRig')
         await expect(addDialog.getByText('Server URL', { exact: true })).toHaveCount(0)
         await expect(addDialog.getByText('Authentication', { exact: true })).toHaveCount(0)
         await addDialog.getByRole('button', { name: 'Close' }).click()
@@ -1793,7 +1793,7 @@ test.describe('PiRig desktop smoke', () => {
     await expect(page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })).toHaveValue('')
   })
 
-  test('routes the Prime MCP slash command to Capabilities without starting an agent turn', async () => {
+  test('routes the MCP slash command to Capabilities without starting an agent turn', async () => {
     await page.getByRole('button', { name: /^New session/ }).first().click()
     const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('/mcp')
@@ -1808,7 +1808,7 @@ test.describe('PiRig desktop smoke', () => {
   test('shows built-in OMP MCPs without inspecting or changing authorization', async () => {
     await page.getByRole('button', { name: 'Capabilities', exact: true }).click()
     const notion = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Notion', exact: true }) })
-    await expect(notion).toContainText('Configuration and authorization are managed directly in Prime Agent')
+    await expect(notion).toContainText('Configuration and authorization are managed directly in OMP')
     await expect(notion.getByLabel('Externally managed Notion')).toBeVisible()
     await expect(notion.getByRole('button', { name: 'Disable Notion' })).toHaveCount(0)
     await expect(notion.getByRole('button', { name: 'Forget authorization for Notion' })).toHaveCount(0)
@@ -1823,7 +1823,7 @@ test.describe('PiRig desktop smoke', () => {
     expect(JSON.parse(readFileSync(join(fixtureRoot, 'home', '.omp', 'agent', 'auth.json'), 'utf8'))['mcp:notion'].access).toBe('fixture-token')
   })
 
-  test('round-trips a grouped Prime ask_user questionnaire', async () => {
+  test('round-trips a grouped ask_user questionnaire', async () => {
     await page.evaluate(() => window.pirig!.settings.update({ askUserEnabled: true }))
     const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('Ask me two questions')

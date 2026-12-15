@@ -48,7 +48,7 @@ const NAME_A = '2026-08-08T02-12-49-414Z_019fdf24-f686-7000-86fd-e1eaf84626c6.js
 const NAME_B = '2026-08-09T10-00-00-000Z_019fdf24-0000-7000-8000-000000000001.jsonl'
 const NAME_C = '2026-08-10T22-41-20-246Z_019fedd6-6b76-7129-8688-a1cdde54255b.jsonl'
 // A real pi bucket name: a lossy cwd encoding that must never be decoded back.
-const BUCKET = '--Users-am.will-Applications-prime--'
+const BUCKET = '--Users-am.will-Applications-legacy--'
 
 describe('pi session file names', () => {
   it('derives ordering timestamps from the ISO file-name prefix, with or without a bucket prefix', () => {

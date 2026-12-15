@@ -34,7 +34,7 @@ describe('Pi fast-mode compatibility extension', () => {
     expect(extension.provider({ payload }, { model: supportedModel })).toEqual({ ...payload, service_tier: 'default' })
   })
 
-  it('matches the pinned Prime catalog fast-mode support for every provider model', () => {
+  it('matches the pinned catalog fast-mode support for every provider model', () => {
     const extension = loadExtension()
     const models = getProviders().flatMap((provider) => getModels(provider))
     expect(models.length).toBeGreaterThan(0)
