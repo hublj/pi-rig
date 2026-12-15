@@ -14,7 +14,7 @@ map lists others.
 - Linux needs an X display. Use `xvfb-run -a` on headless Linux. macOS and
   Windows use their native desktop session.
 - Drives run against a throwaway `HOME` + Electron `--user-data-dir`, so the real
-  `~/.prime` / `~/.omp` / `~/.pi` state is isolated. The environment also
+  `~/.omp` / `~/.pi` state is isolated. The environment also
   replaces XDG and Windows profile paths and omits inherited harness overrides.
 - The driver dismisses the `No Pi family harness detected` modal automatically
   when it appears. A system-wide harness may still be detected.

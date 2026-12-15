@@ -10,7 +10,7 @@
 
 ## Harnesses and capabilities
 
-- [Executable discovery, TypeScript and Rust Prime, and Windows](harness-discovery.md)
+- [Executable discovery, harness builds, and Windows](harness-discovery.md)
 - [OMP runtime, sessions, models, and child history](omp-integration.md)
 - [Pi runtime, sessions, models, and capabilities](pi-integration.md)
 - [Kernel contract and compatibility](kernel-contract.md)

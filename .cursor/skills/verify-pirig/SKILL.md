@@ -27,7 +27,7 @@ its index before driving, then use the matching feature file as the recipe.
   `HOME` and Electron `--user-data-dir`. It replaces XDG and Windows profile
   locations and omits inherited harness overrides, Node version managers, and
   credential variables. It does not read or write your real
-  `~/.prime` / `~/.omp` / `~/.pi` state and never drives an instance it did not
+  `~/.omp` / `~/.pi` state and never drives an instance it did not
   start. Readiness is `.app-shell[data-ready="true"]`. A fresh `HOME` has no
   configured sessions. The driver dismisses the `No Pi family harness detected`
   modal when it appears. System-wide harness binaries may still be detected.

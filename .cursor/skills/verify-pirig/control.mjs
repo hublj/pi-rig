@@ -6,7 +6,7 @@
 // would (sidebar clicks, keyboard shortcuts), and captures evidence
 // (screenshot + ARIA snapshot). Each invocation is a self-contained session:
 // launch -> drive -> capture -> tear down. It never touches your real
-// ~/.prime / ~/.omp / ~/.pi state or an app instance it did not start.
+// ~/.omp / ~/.pi state or an app instance it did not start.
 //
 // Linux requires an X display. On headless Linux, wrap the command in `xvfb-run -a`.
 //

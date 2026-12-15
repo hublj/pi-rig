@@ -1,7 +1,7 @@
 # Pi integration
 
 PiRig runs the base [Pi harness](https://pi.dev/) with the same project,
-workspace, transcript, and scheduling surfaces used by OMP and Prime Agent.
+workspace, transcript, and scheduling surfaces used by OMP.
 The [OMP integration](omp-integration.md) describes shared service ownership.
 This reference covers Pi's protocol differences.
 
@@ -21,14 +21,14 @@ path. Model selection passes separate provider and model arguments.
 Pi uses JSONL requests and responses without OMP's ready-frame negotiation or
 chunk protocol. The shared runtime obtains state and session statistics and
 normalizes compaction outcomes. Fork commands retain Pi's `fork` vocabulary.
-Unsupported Prime daemon and heartbeat commands fail at the adapter boundary.
+Unsupported legacy daemon and heartbeat commands fail at the adapter boundary.
 
 Fast mode uses the bundled
 [`pi-work-fast-mode.ts`](../assets/extensions/pi-work-fast-mode.ts) extension.
 Its private slash command updates runtime-local state, and its provider hook
 adds a service tier only for supported models. A
 [compatibility test](../tests/backend/pi-fast-mode-extension.test.ts) compares
-that support with the pinned Prime model helper.
+that support with the pinned model helper.
 
 ## Sessions and models
 
@@ -71,6 +71,6 @@ packages. Network definitions and authentication stay externally managed.
 The shared write and admission contract is in
 [MCP configuration and admission](security.md#mcp-configuration-and-admission).
 
-PiRig schedules route to Pi's manager and model catalog. They do not use Prime
+PiRig schedules route to Pi's manager and model catalog. They do not use the legacy daemon
 heartbeat commands. Child-history inspection reports unavailable for Pi until
 a separate durable-membership adapter is verified.

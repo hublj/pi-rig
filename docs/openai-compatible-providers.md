@@ -6,7 +6,6 @@ Configure the endpoint in the harness you select in PiRig. The endpoint's model 
 
 **Settings → Providers → Add provider** edits the active harness's own models file, so no hand-editing is needed:
 
-- Prime: `~/.prime/agent/models.json`
 - Pi: `~/.pi/agent/models.json`
 - OMP: `~/.omp/agent/models.yml`
 
@@ -47,7 +46,7 @@ Verify the configuration in Pi before opening PiRig. Pi's `/model` command reloa
 4. Enable the provider and model if you previously hid them.
 5. Select the model in a new chat and send a short prompt.
 
-For OMP, PiRig reads `omp models --json` and writes provider entries to `~/.omp/agent/models.yml`; credential files for built-in providers stay owned by the OMP CLI. For Rust Prime Agent, configure the provider through that installed Prime release. PiRig asks Rust Prime for its available models instead of substituting the bundled TypeScript registry. A provider that the harness cannot authenticate may have no available models.
+For OMP, PiRig reads `omp models --json` and writes provider entries to `~/.omp/agent/models.yml`; credential files for built-in providers stay owned by the OMP CLI. A provider that the harness cannot authenticate may have no available models.
 
 Use the configuration documentation for the installed harness version. Do not copy one harness's credential file or custom-model schema into another harness's directory.
 

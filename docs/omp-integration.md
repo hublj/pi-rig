@@ -1,6 +1,6 @@
 # OMP integration
 
-PiRig runs OMP alongside Pi and Prime Agent. Each harness has its own granted
+PiRig runs OMP alongside Pi. Each harness has its own granted
 projects, session catalog, model visibility, and runtimes. Switching the active
 harness leaves work in the other harnesses running.
 
@@ -29,7 +29,7 @@ The default approval setting leaves OMP's own configuration in control.
 | `get_fork_messages` | `get_branch_messages` |
 | `set_service_tier` | `set_fast_mode` |
 
-Other supported commands pass through the shared command schema. Prime-only
+Other supported commands pass through the shared command schema. Legacy-only
 heartbeat and daemon commands are rejected. Approval questions use
 `extension_ui_request` and the existing questionnaire UI. Automatic compaction
 and manual compact results are normalized into the common transcript lifecycle.
@@ -66,13 +66,13 @@ project roots and shared `.agents/skills` roots. The complete
 [plugin catalog](../electron/main/plugins/catalog.ts) loads when requested.
 
 The browser extension [`omp-work-browser.ts`](../assets/extensions/omp-work-browser.ts)
-is shared by Prime, OMP, and Pi. The schedule, collaboration, and optional
+is shared by OMP and Pi. The schedule, collaboration, and optional
 Ask User extensions use the same per-runtime capability construction. Bearer
 claims stay in the child environment and are revoked when construction fails
 or the runtime ends. See the [security model](security.md).
 
 PiRig schedules use OMP's normal prompt lifecycle and its model catalog.
-They do not use Prime heartbeat RPC. Top-level peer messaging is described in
+They do not use the legacy daemon heartbeat RPC. Top-level peer messaging is described in
 [session collaboration](session-collaboration.md).
 
 Local stdio MCP configuration uses OMP's `mcp.json` schema. Network definitions
@@ -101,4 +101,4 @@ Roster refreshes query the running parent's released `get_subagents` command for
 
 History reads stay local and bounded, rather than calling the released `get_subagent_messages` implementation that reads the entire remaining file. Each request reads at most 1 MiB and renders at most 200 complete JSONL records through the existing transcript normalizer. Newest history loads first, older pages load on demand, and only the viewed child polls for appended records. A record exceeding the byte window is skipped with an explicit truncation flag. System prompt snapshots remain hidden; thinking summaries and tool calls/results already exposed in the transcript remain readable. A tool result across a page boundary renders independently so its output remains visible. Complete child history is available through paging within these limits.
 
-Prime and Pi return an explicit unavailable capability. Prime 0.10 has different durable child membership and transcript paths, so it requires its own verified adapter. This inspector neither subscribes to full OMP child event snapshots nor launches child runtimes to read history.
+Pi returns an explicit unavailable capability. This inspector neither subscribes to full OMP child event snapshots nor launches child runtimes to read history.

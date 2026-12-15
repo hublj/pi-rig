@@ -4,7 +4,7 @@
 - 日期：2026-12-14
 - 关联：ADR 0001、ADR 0003、ADR 0004、`docs/harness-protocols.md`
 
-> 一句话：契约是**适配层对壳的承诺**，不是内核的原生协议。壳只认契约，不认 OMP、Pi、Prime。
+> 一句话：契约是**适配层对壳的承诺**，不是内核的原生协议。壳只认契约，不认 OMP、Pi。
 
 ## 1. 契约边界
 
@@ -12,7 +12,7 @@
 UI / 壳
    ↕  KernelContract（归一化、版本化）
 KernelAdapter
-   ↕  OMP / Pi / Prime 原生 RPC、CLI、扩展钩子
+   ↕  OMP / Pi 原生 RPC、CLI、扩展钩子
 内核进程
 ```
 
@@ -26,7 +26,7 @@ KernelAdapter
 
 ## 2. 术语
 
-- **原生协议**：OMP/Pi/Prime 各自的 `--mode rpc`、JSONL over stdio、扩展 API。
+- **原生协议**：OMP/Pi 各自的 `--mode rpc`、JSONL over stdio、扩展 API。
 - **归一化契约**：本文件定义的、壳实际消费的接口。
 - **Adapter**：把某个内核的原生协议翻译成归一化契约的模块。
 - **Capability**：有名字的能力开关，例如 `turn.start`、`background.pid`。
@@ -85,9 +85,9 @@ Adapter 启动时向壳声明：
 | `state.get` | 能查询回合/会话状态 |
 | `stats.get` | 能查询会话统计 |
 | `events` | 能持续上报回合事件 |
-| `extension.hooks` | 支持扩展钩子；Rust Prime 等不支持 TypeScript 扩展的构建为 `false` |
+| `extension.hooks` | 支持扩展钩子；不支持 TypeScript 扩展的构建为 `false` |
 | `background.pid` | 后台命令能上报真实 PID；目前只有 Pi 的 shell 扩展具备 |
-| `daemon.subagents` | 支持 Prime daemon 子代理；壳当前不托管 daemon，默认 `false` |
+| `daemon.subagents` | 支持旧内核 daemon 子代理（该内核已移除）；壳当前不托管 daemon，默认 `false` |
 
 ## 5. 归一化命令
 
@@ -246,10 +246,10 @@ queued → running → verifying → passed | failed | uncertain | delivered
 ## 12. 已知例外
 
 - **会话文件读取**：历史仍依赖内核会话文件格式；格式变化时由 adapter/会话目录实现兼容读取，不能扩散到 UI。
-- **后台真实 PID**：目前只有 Pi 的 shell 扩展上报；OMP/Prime 没有上报点，只能按工具事件显示，停止回退到 abort。
-- **Prime daemon 子代理**：壳只连接已存在的 daemon，不负责启动；相关能力默认 `daemon.subagents=false`。
-- **Rust Prime**：不支持 TypeScript 扩展，`extension.hooks=false`；Python skill 仍可用。
-- **系统提示词读取**：OMP 的 `get_state` 带 `systemPrompt`，Pi/Prime 不带；三家都没有 `get_system_prompt`。需要前缀时只能走 `before_agent_start` 扩展钩子。
+- **后台真实 PID**：目前只有 Pi 的 shell 扩展上报；OMP 没有上报点，只能按工具事件显示，停止回退到 abort。
+- **旧内核 daemon 子代理（已移除）**：壳只连接已存在的 daemon，不负责启动；相关能力默认 `daemon.subagents=false`。
+- **旧内核（已移除）**：不支持 TypeScript 扩展，`extension.hooks=false`；Python skill 仍可用。
+- **系统提示词读取**：OMP 的 `get_state` 带 `systemPrompt`，Pi 不带；三家都没有 `get_system_prompt`。需要前缀时只能走 `before_agent_start` 扩展钩子。
 
 ## 13. 待定问题
 
