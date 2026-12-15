@@ -443,7 +443,7 @@ describe('OMP RPC command translation', () => {
     expect(response.data).toMatchObject({ received: 'get_branch_messages' })
   })
 
-  it('rejects Prime-only commands with a clear error before they reach the agent', async () => {
+  it('rejects legacy-only commands with a clear error before they reach the agent', async () => {
     const fake = fakeOmpAgent()
     const manager = ompManager(fake.executable)
     const runtime = await manager.start({ cwd: fake.cwd })
@@ -571,7 +571,7 @@ describe('OMP RPC event normalization', () => {
     expect(manager.list()[0]?.todoPhases).toEqual(todoPhases)
   })
 
-  it('restates OMP compaction end outcomes in Prime vocabulary', () => {
+  it('restates OMP compaction end outcomes in the shared vocabulary', () => {
     const state = { runtimeId: 'runtime', harness: 'omp' as const, cwd: '/project', isStreaming: false }
     const end = (fields: Record<string, unknown>) => OMP_RPC_ADAPTER.normalizeEvent({ type: 'auto_compaction_end', action: 'shake', aborted: false, willRetry: false, ...fields }, state)
 

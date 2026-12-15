@@ -63,7 +63,7 @@ describe('context-prefix reporter', () => {
     expect(byKind.get('tools')).toBeGreaterThan(0)
   })
 
-  it('splits a Prime prompt by its Markdown headings', async () => {
+  it('splits a harness prompt by its Markdown headings', async () => {
     const reporter = await loadReporter()
     const prompt = [
       'Base instructions.',

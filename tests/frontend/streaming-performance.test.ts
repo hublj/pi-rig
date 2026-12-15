@@ -171,7 +171,7 @@ describe('Activity batching', () => {
 
 afterEach(() => { vi.useRealTimers() })
 
-describe('batched Prime event reduction', () => {
+describe('batched event reduction', () => {
   it('anchors an accepted steer immediately, then marks the exact pickup boundary', () => {
     const steer = { id: 'queued-1', text: 'change direction', intent: 'steer' as const, timestamp: 2, parts: [{ type: 'text' as const, text: 'change direction' }] }
     const result = replayAgentEvents(transcript(), [

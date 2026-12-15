@@ -198,14 +198,14 @@ function createHermeticFixture(activeSession = false): { userData: string; home:
     dismissedProjectPaths: [],
   }))
 
-  const daemonExecutable = join(fixtureRoot, 'prime-agent-daemon-fixture.cjs')
+  const daemonExecutable = join(fixtureRoot, 'legacy-agent-daemon-fixture.cjs')
   writeFileSync(daemonExecutable, `#!/usr/bin/env node
 const fs = require('node:fs')
 const net = require('node:net')
 const socketPath = ${JSON.stringify(join(fixtureRoot, 'daemon.sock'))}
 try { fs.unlinkSync(socketPath) } catch {}
 const server = net.createServer((socket) => {
-  socket.write(JSON.stringify({ type: 'daemon_hello', protocol: { name: 'prime-agent.daemon', version: 7 }, serverCapabilities: ['session_input_admission'] }) + '\\n')
+  socket.write(JSON.stringify({ type: 'daemon_hello', protocol: { name: 'legacy-agent.daemon', version: 7 }, serverCapabilities: ['session_input_admission'] }) + '\\n')
   let buffer = ''
   socket.on('data', (chunk) => {
     buffer += chunk.toString('utf8')
@@ -223,7 +223,7 @@ const server = net.createServer((socket) => {
       const timestamp = new Date().toISOString()
       fs.appendFileSync(${JSON.stringify(sessionFile)}, [
         JSON.stringify({ type: 'message', id: 'fixture-external-user', parentId: 'fixture-goal-summary', timestamp, message: { role: 'user', content: envelope.command.message } }),
-        JSON.stringify({ type: 'message', id: 'fixture-external-assistant', parentId: 'fixture-external-user', timestamp, message: { role: 'assistant', content: 'The external Prime Agent received the queued reply.' } }),
+        JSON.stringify({ type: 'message', id: 'fixture-external-assistant', parentId: 'fixture-external-user', timestamp, message: { role: 'assistant', content: 'The external harness received the queued reply.' } }),
       ].join('\\n') + '\\n')
       socket.write(JSON.stringify({ id: envelope.id, type: 'response', command: 'follow_up', success: true, data: {} }) + '\\n')
     }
@@ -235,12 +235,12 @@ setTimeout(() => server.close(), 30_000).unref()
 `)
   chmodSync(daemonExecutable, 0o755)
 
-  const executable = join(fixtureRoot, 'prime-agent-fixture.cjs')
+  const executable = join(fixtureRoot, 'legacy-agent-fixture.cjs')
   writeFileSync(executable, `#!/usr/bin/env node
 const fs = require('node:fs')
 const readline = require('node:readline')
 const args = process.argv.slice(2)
-if (args.includes('--version')) { process.stdout.write('prime-agent 0.7.0\\n'); process.exit(0) }
+if (args.includes('--version')) { process.stdout.write('legacy-agent 0.7.0\\n'); process.exit(0) }
 if (args[0] === 'schedule') { process.stdout.write(JSON.stringify({ jobs: [] }) + '\\n'); process.exit(0) }
 const resumeIndex = args.indexOf('--resume')
 const sessionFile = resumeIndex >= 0 ? args[resumeIndex + 1] : ${JSON.stringify(realpathSync(sessionFile))}
@@ -254,7 +254,7 @@ if (args[0] === 'list') {
 if (args[0] === 'status') {
   const { spawn } = require('node:child_process')
   if (!fs.existsSync(${JSON.stringify(join(fixtureRoot, 'daemon.sock'))})) {
-    const child = spawn(process.execPath, [${JSON.stringify(join(fixtureRoot, 'prime-agent-daemon-fixture.cjs'))}], { detached: true, stdio: 'ignore' })
+    const child = spawn(process.execPath, [${JSON.stringify(join(fixtureRoot, 'legacy-agent-daemon-fixture.cjs'))}], { detached: true, stdio: 'ignore' })
     child.unref()
     const wait = new Int32Array(new SharedArrayBuffer(4))
     const deadline = Date.now() + 3_000
@@ -264,8 +264,8 @@ if (args[0] === 'status') {
   process.stdout.write(JSON.stringify([{ isDefault: true, status: 'current', socketPath: ${JSON.stringify(join(fixtureRoot, 'daemon.sock'))} }]) + '\\n')
   process.exit(0)
 }
-fs.writeFileSync(${JSON.stringify(join(fixtureRoot, 'prime-runtime.pid'))}, String(process.pid))
-fs.writeFileSync(${JSON.stringify(join(fixtureRoot, 'prime-runtime-args.json'))}, JSON.stringify(args))
+fs.writeFileSync(${JSON.stringify(join(fixtureRoot, 'legacy-runtime.pid'))}, String(process.pid))
+fs.writeFileSync(${JSON.stringify(join(fixtureRoot, 'legacy-runtime-args.json'))}, JSON.stringify(args))
 const send = (value) => process.stdout.write(JSON.stringify(value) + '\\n')
 let pendingPrompt
 let streaming = false
@@ -556,7 +556,7 @@ test.describe('PiRig desktop smoke', () => {
       || testInfo.title === 'reflects an external JSONL append without reselecting the live session'
     const liveInstall = testInfo.title === 'adds and connects to a harness installed while the app is open'
     const noHarnesses = testInfo.title === 'opens Harness settings from the no-harness recovery prompt'
-    const authenticatedMcp = testInfo.title === 'shows built-in Prime MCPs without inspecting or changing authorization'
+    const authenticatedMcp = testInfo.title === 'shows built-in OMP MCPs without inspecting or changing authorization'
     let startupError: unknown
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const fixture = createHermeticFixture(activeSession)
@@ -608,7 +608,7 @@ test.describe('PiRig desktop smoke', () => {
 
   test('steers the active turn with Ctrl+Enter', async () => {
     await page.locator('.session-row-wrap').filter({ hasText: 'Hermetic desktop fixture' }).locator('.session-row').click()
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('stay busy while I steer')
     await composer.press('Enter')
     await expect(page.getByRole('button', { name: 'Stop OMP' })).toBeVisible()
@@ -638,9 +638,9 @@ test.describe('PiRig desktop smoke', () => {
     await expect(composer).toHaveValue('')
   })
 
-  test('admits a queued prompt across the Prime terminal-event barrier', async () => {
+  test('admits a queued prompt across the active-harness terminal-event barrier', async () => {
     await page.locator('.session-row-wrap').filter({ hasText: 'Hermetic desktop fixture' }).locator('.session-row').click()
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('barrier turn')
     await composer.press('Enter')
     await expect.poll(() => existsSync(join(fixtureRoot, 'prompt-admission-barrier-started'))).toBe(true)
@@ -668,7 +668,7 @@ test.describe('PiRig desktop smoke', () => {
     await page.locator('.session-row-wrap').filter({ hasText: 'Hermetic desktop fixture' }).locator('.session-row').click()
     const dial = page.locator('.context-usage-dial')
     await expect(dial).toBeVisible()
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('Refresh context usage')
     await composer.press('Enter')
     await expect(dial).toHaveText('12')
@@ -846,15 +846,15 @@ test.describe('PiRig desktop smoke', () => {
 
     await openSettings()
     await page.getByRole('button', { name: 'Back to session' }).click()
-    await expect(page.getByRole('combobox', { name: 'Message Prime' })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })).toBeVisible()
 
     await openSettings()
     await page.locator('.sidebar__primary').getByRole('button', { name: /^New session/ }).click()
-    await expect(page.getByRole('combobox', { name: 'Message Prime' })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })).toBeVisible()
 
     await openSettings()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('combobox', { name: 'Message Prime' })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })).toBeVisible()
 
     await openSettings()
     if (process.platform === 'darwin') {
@@ -862,7 +862,7 @@ test.describe('PiRig desktop smoke', () => {
       await expect(page.locator('.settings-page')).toBeVisible()
     }
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+w' : 'Control+w')
-    await expect(page.getByRole('combobox', { name: 'Message Prime' })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })).toBeVisible()
   })
 
   test('reopens settings and accesses checkout after compact navigation', async () => {
@@ -922,7 +922,7 @@ test.describe('PiRig desktop smoke', () => {
     expect(layout.shellTop).toBe(layout.initialShellTop)
   })
 
-  test('switches to OMP Rig and lists the OMP session catalog, then returns to Prime', async () => {
+  test('switches to OMP Rig and lists the OMP session catalog, then returns to OMP', async () => {
     await page.getByRole('button', { name: 'PiRig — switch harness' }).click()
     await page.getByRole('menuitemradio', { name: /OMP Rig/ }).click()
     const ompBrand = page.getByRole('button', { name: 'OMP Rig — switch harness' })
@@ -955,7 +955,7 @@ test.describe('PiRig desktop smoke', () => {
     expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth)
   })
 
-  test('switches to Pi Rig and lists the pi session catalog, then returns to Prime', async () => {
+  test('switches to Pi Rig and lists the pi session catalog, then returns to OMP', async () => {
     await page.getByRole('button', { name: 'PiRig — switch harness' }).click()
     await page.getByRole('menuitemradio', { name: /Pi Rig/ }).click()
     const piBrand = page.getByRole('button', { name: 'Pi Rig — switch harness' })
@@ -1332,7 +1332,7 @@ test.describe('PiRig desktop smoke', () => {
   })
 
   test('defers a reply to a session that is active outside PiRig', async () => {
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('Queue this follow-up from PiRig')
     await composer.press('Enter')
 
@@ -1341,7 +1341,7 @@ test.describe('PiRig desktop smoke', () => {
     await expect(queuedMessages).toContainText('Queue this follow-up from PiRig')
     expect(existsSync(join(fixtureRoot, 'follow-up-args.json'))).toBe(false)
     expect(existsSync(join(fixtureRoot, 'follow-up-ack.json'))).toBe(false)
-    await expect(page.locator('.transcript').getByText('The external Prime Agent received the queued reply.')).toHaveCount(0)
+    await expect(page.locator('.transcript').getByText('The external harness received the queued reply.')).toHaveCount(0)
     await expect(page.getByText(/Prime Agent RPC exited|Request failed/)).toHaveCount(0)
 
     await page.locator('.sidebar__footer button').filter({ hasText: 'Settings' }).click()
@@ -1398,11 +1398,11 @@ test.describe('PiRig desktop smoke', () => {
 
     await expect(projectRow).toHaveClass(/is-selected/)
     await expect(page.locator('.session-row-wrap.is-selected')).toHaveCount(0)
-    await expect(page.getByRole('combobox', { name: 'Message Prime' })).toHaveValue('')
+    await expect(page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })).toHaveValue('')
   })
 
   test('keeps wrapped editing native and aligned through classic scrollbar overflow', async () => {
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await page.addStyleTag({ content: `
       .composer-input > textarea { overflow-y: scroll !important; }
       .composer-input > textarea::-webkit-scrollbar { width: 28px; }
@@ -1473,7 +1473,7 @@ test.describe('PiRig desktop smoke', () => {
     await sessionMenu.getByRole('button', { name: 'Copy session UUID' }).click()
     await expect.poll(() => page.evaluate(() => (window as Window & { __copiedSessionId?: string }).__copiedSessionId)).toBe('fixture-session')
 
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('Coordinate with @Ownership')
     const reference = page.getByRole('option', { name: /@Ownership peer fixture/ })
     await expect(reference).toBeVisible()
@@ -1779,7 +1779,7 @@ test.describe('PiRig desktop smoke', () => {
 
   test('supports keyboard navigation for composer suggestions', async () => {
     await page.getByRole('button', { name: /^New session/ }).first().click()
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('/')
     const options = page.locator('.composer-menu').getByRole('option')
     await expect(options).toHaveCount(5)
@@ -1790,12 +1790,12 @@ test.describe('PiRig desktop smoke', () => {
     await expect(composer).toHaveValue('/plan ')
     await expect(composer).toHaveAttribute('aria-expanded', 'false')
     await page.getByRole('button', { name: /^New session/ }).first().click()
-    await expect(page.getByRole('combobox', { name: 'Message Prime' })).toHaveValue('')
+    await expect(page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })).toHaveValue('')
   })
 
   test('routes the Prime MCP slash command to Capabilities without starting an agent turn', async () => {
     await page.getByRole('button', { name: /^New session/ }).first().click()
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('/mcp')
     await expect(page.locator('.composer-menu').getByRole('option', { name: /\/mcp View MCP integrations/ })).toBeVisible()
     await page.getByRole('button', { name: 'Send message' }).click()
@@ -1805,7 +1805,7 @@ test.describe('PiRig desktop smoke', () => {
     expect(existsSync(join(fixtureRoot, 'prompt-args.json'))).toBe(false)
   })
 
-  test('shows built-in Prime MCPs without inspecting or changing authorization', async () => {
+  test('shows built-in OMP MCPs without inspecting or changing authorization', async () => {
     await page.getByRole('button', { name: 'Capabilities', exact: true }).click()
     const notion = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Notion', exact: true }) })
     await expect(notion).toContainText('Configuration and authorization are managed directly in Prime Agent')
@@ -1825,7 +1825,7 @@ test.describe('PiRig desktop smoke', () => {
 
   test('round-trips a grouped Prime ask_user questionnaire', async () => {
     await page.evaluate(() => window.pirig!.settings.update({ askUserEnabled: true }))
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('Ask me two questions')
     await composer.press('Enter')
 
@@ -1869,7 +1869,7 @@ test.describe('PiRig desktop smoke', () => {
       type: 'prompt',
       message: 'Ask me two questions',
     })
-    const runtimeArgs = JSON.parse(readFileSync(join(fixtureRoot, 'prime-runtime-args.json'), 'utf8')) as string[]
+    const runtimeArgs = JSON.parse(readFileSync(join(fixtureRoot, 'legacy-runtime-args.json'), 'utf8')) as string[]
     expect(runtimeArgs).toContain(join(process.cwd(), 'assets', 'extensions', 'omp-work-ask-user.ts'))
     const worked = page.locator('.work-disclosure__button')
     await expect(worked).toContainText(/^Worked for /)
@@ -2391,7 +2391,7 @@ test.describe('PiRig desktop smoke', () => {
     await expect(page.getByLabel(/Inspect selected text from/)).toHaveCount(0)
     await selectOutput()
 
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('Explain the terminal output')
     await composer.press('Enter')
     await expect.poll(() => existsSync(join(fixtureRoot, 'prompt-args.json'))).toBe(true)
@@ -2485,7 +2485,7 @@ test.describe('PiRig desktop smoke', () => {
 
   test('asks before closing and quits after confirmation while an agent runs', async () => {
     await page.locator('.session-row-wrap').filter({ hasText: 'Hermetic desktop fixture' }).locator('.session-row').click()
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('stay busy while I close the window')
     await composer.press('Enter')
     await expect(page.getByRole('button', { name: 'Stop OMP' })).toBeVisible()
@@ -2533,11 +2533,11 @@ test.describe('PiRig desktop smoke', () => {
     await expect.poll(() => app!.evaluate(() => typeof (globalThis as { __trayQuit?: unknown }).__trayQuit)).toBe('function')
 
     await page.locator('.session-row-wrap').filter({ hasText: 'Hermetic desktop fixture' }).locator('.session-row').click()
-    const composer = page.getByRole('combobox', { name: 'Message Prime' })
+    const composer = page.getByRole('combobox', { name: /^Message (OMP|Pi)$/ })
     await composer.fill('stay busy while I background the window')
     await composer.press('Enter')
     await expect(page.getByRole('button', { name: 'Stop OMP' })).toBeVisible()
-    const runtimePidPath = join(fixtureRoot, 'prime-runtime.pid')
+    const runtimePidPath = join(fixtureRoot, 'legacy-runtime.pid')
     await expect.poll(() => existsSync(runtimePidPath)).toBe(true)
     const runtimePid = Number(readFileSync(runtimePidPath, 'utf8'))
     expect(runtimePid).toBeGreaterThan(0)

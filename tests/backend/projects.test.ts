@@ -901,20 +901,20 @@ describe('ProjectService file listing', () => {
 describe('ProjectService harness scoping', () => {
   it('repairs remounted project grants for both harnesses without crossing scopes', async () => {
     const { root, store } = setup()
-    const primeService = new ProjectService(store, () => null, 'pi')
+    const piService = new ProjectService(store, () => null, 'pi')
     const ompRoot = `${root}-omp`
     mkdirSync(ompRoot)
     const ompService = new ProjectService(store, () => null, 'omp')
-    const primeCurrent = identity(root)
+    const piCurrent = identity(root)
     const ompCurrent = identity(ompRoot)
-    expect(primeCurrent.birthtimeNs).toBeDefined()
+    expect(piCurrent.birthtimeNs).toBeDefined()
     expect(ompCurrent.birthtimeNs).toBeDefined()
     const now = new Date().toISOString()
     await store.update((state) => { state.projects.push(
       {
-        id: 'prime-remount', harness: 'pi', name: 'Prime', path: root, folders: [root], primaryFolder: root,
+        id: 'pi-remount', harness: 'pi', name: 'Pi Project', path: root, folders: [root], primaryFolder: root,
         pinned: false, createdAt: now, lastOpenedAt: now,
-        folderIdentities: { [realpathSync(root)]: { ...primeCurrent, dev: (BigInt(primeCurrent.dev) + 1n).toString() } },
+        folderIdentities: { [realpathSync(root)]: { ...piCurrent, dev: (BigInt(piCurrent.dev) + 1n).toString() } },
       },
       {
         id: 'omp-remount', harness: 'omp', name: 'OMP', path: ompRoot, folders: [ompRoot], primaryFolder: ompRoot,
@@ -923,108 +923,106 @@ describe('ProjectService harness scoping', () => {
       },
     ) })
 
-    await expect(primeService.authorizeCwd(root)).resolves.toBe(realpathSync(root))
+    await expect(piService.authorizeCwd(root)).resolves.toBe(realpathSync(root))
     await expect(ompService.authorizeCwd(ompRoot)).resolves.toBe(realpathSync(ompRoot))
-    await expect(primeService.authorizeCwd(ompRoot)).rejects.toThrow(/Pi Rig/)
+    await expect(piService.authorizeCwd(ompRoot)).rejects.toThrow(/Pi Rig/)
     await expect(ompService.authorizeCwd(root)).rejects.toThrow(/OMP Rig/)
-    expect(store.snapshot().projects.find((project) => project.id === 'prime-remount')?.folderIdentities?.[realpathSync(root)]).toEqual(primeCurrent)
+    expect(store.snapshot().projects.find((project) => project.id === 'pi-remount')?.folderIdentities?.[realpathSync(root)]).toEqual(piCurrent)
     expect(store.snapshot().projects.find((project) => project.id === 'omp-remount')?.folderIdentities?.[realpathSync(ompRoot)]).toEqual(ompCurrent)
   })
 
   it('never authorizes a cwd through the other harness\'s grants', async () => {
     const { root, store } = setup()
-    const primeService = new ProjectService(store, () => null, 'pi')
+    const piService = new ProjectService(store, () => null, 'pi')
     const ompRoot = `${root}-omp`
     mkdirSync(ompRoot)
     const ompService = new ProjectService(store, () => null, 'omp')
     const now = new Date().toISOString()
     await store.update((state) => { state.projects.push(
-      { id: 'prime-project', harness: 'pi', name: 'Prime', path: root, folders: [root], primaryFolder: root, pinned: false, createdAt: now, lastOpenedAt: now, folderIdentities: identities(root) },
+      { id: 'pi-project', harness: 'pi', name: 'Pi Project', path: root, folders: [root], primaryFolder: root, pinned: false, createdAt: now, lastOpenedAt: now, folderIdentities: identities(root) },
       { id: 'omp-project', harness: 'omp', name: 'OMP', path: ompRoot, folders: [ompRoot], primaryFolder: ompRoot, pinned: false, createdAt: now, lastOpenedAt: now, folderIdentities: identities(ompRoot) },
     ) })
 
-    await expect(primeService.authorizeCwd(root)).resolves.toBe(realpathSync(root))
-    await expect(primeService.authorizeCwd(ompRoot)).rejects.toThrow(/not inside an added Pi Rig project/)
+    await expect(piService.authorizeCwd(root)).resolves.toBe(realpathSync(root))
+    await expect(piService.authorizeCwd(ompRoot)).rejects.toThrow(/not inside an added Pi Rig project/)
     await expect(ompService.authorizeCwd(ompRoot)).resolves.toBe(realpathSync(ompRoot))
     await expect(ompService.authorizeCwd(root)).rejects.toThrow(/unsafe broad.*remove it and add a narrower project folder|not inside an added OMP Rig project/i)
   })
 
   it('lists, tags, and removes only its own harness\'s records against the shared store', async () => {
     const { root, store } = setup()
-    const primeService = new ProjectService(store, () => null, 'pi')
+    const piService = new ProjectService(store, () => null, 'pi')
     const ompRoot = `${root}-omp`
     mkdirSync(ompRoot)
     const ompService = new ProjectService(store, () => null, 'omp')
     ompService.bindProviders({ sessions: async () => [], branch: async () => undefined })
     const now = new Date().toISOString()
     await store.update((state) => { state.projects.push(
-      { id: 'prime-project', harness: 'pi', name: 'Prime', path: root, folders: [root], primaryFolder: root, pinned: false, createdAt: now, lastOpenedAt: now, folderIdentities: identities(root) },
+      { id: 'pi-project', harness: 'pi', name: 'Pi Project', path: root, folders: [root], primaryFolder: root, pinned: false, createdAt: now, lastOpenedAt: now, folderIdentities: identities(root) },
       { id: 'omp-project', harness: 'omp', name: 'OMP', path: ompRoot, folders: [ompRoot], primaryFolder: ompRoot, pinned: false, createdAt: now, lastOpenedAt: now, folderIdentities: identities(ompRoot) },
     ) })
 
-    expect((await primeService.list()).map((record) => `${record.harness}:${record.id}`)).toEqual(['pi:prime-project'])
+    expect((await piService.list()).map((record) => `${record.harness}:${record.id}`)).toEqual(['pi:pi-project'])
     expect((await ompService.list()).map((record) => `${record.harness}:${record.id}`)).toEqual(['omp:omp-project'])
 
     // Removing through the wrong harness's service is a no-op that leaves the grant intact.
-    await expect(primeService.remove('omp-project')).resolves.toBe(false)
-    await expect(primeService.touch('omp-project')).resolves.toBe(false)
-    await expect(primeService.setPinned('omp-project', true)).resolves.toBe(false)
-    expect(store.snapshot().projects.map((project) => project.id).sort()).toEqual(['omp-project', 'prime-project'])
+    await expect(piService.remove('omp-project')).resolves.toBe(false)
+    await expect(piService.touch('omp-project')).resolves.toBe(false)
+    await expect(piService.setPinned('omp-project', true)).resolves.toBe(false)
+    expect(store.snapshot().projects.map((project) => project.id).sort()).toEqual(['omp-project', 'pi-project'])
     await expect(ompService.authorizeCwd(ompRoot)).resolves.toBe(realpathSync(ompRoot))
 
     await expect(ompService.remove('omp-project')).resolves.toBe(true)
-    expect(store.snapshot().projects.map((project) => project.id)).toEqual(['prime-project'])
-    await expect(primeService.authorizeCwd(root)).resolves.toBe(realpathSync(root))
+    expect(store.snapshot().projects.map((project) => project.id)).toEqual(['pi-project'])
+    await expect(piService.authorizeCwd(root)).resolves.toBe(realpathSync(root))
   })
 
   it('pins and unpins its own projects while keeping other harnesses isolated', async () => {
     const { root, store } = setup()
-    const primeService = new ProjectService(store, () => null, 'pi')
+    const piService = new ProjectService(store, () => null, 'pi')
     const ompRoot = `${root}-omp`
     mkdirSync(ompRoot)
     const ompService = new ProjectService(store, () => null, 'omp')
     const now = new Date().toISOString()
     await store.update((state) => { state.projects.push(
-      { id: 'prime-project', harness: 'pi', name: 'Prime', path: root, folders: [root], primaryFolder: root, pinned: false, createdAt: now, lastOpenedAt: now, folderIdentities: identities(root) },
+      { id: 'pi-project', harness: 'pi', name: 'Pi Project', path: root, folders: [root], primaryFolder: root, pinned: false, createdAt: now, lastOpenedAt: now, folderIdentities: identities(root) },
       { id: 'omp-project', harness: 'omp', name: 'OMP', path: ompRoot, folders: [ompRoot], primaryFolder: ompRoot, pinned: false, createdAt: now, lastOpenedAt: now, folderIdentities: identities(ompRoot) },
     ) })
-    primeService.bindProviders({ sessions: async () => [], branch: async () => undefined })
+    piService.bindProviders({ sessions: async () => [], branch: async () => undefined })
 
-    await expect(primeService.setPinned('prime-project', true)).resolves.toBe(true)
-    expect(store.snapshot().projects.find((project) => project.id === 'prime-project')?.pinned).toBe(true)
-    expect((await primeService.list()).map((project) => project.id)).toEqual(['prime-project'])
-    await expect(primeService.setPinned('prime-project', false)).resolves.toBe(true)
-    expect(store.snapshot().projects.find((project) => project.id === 'prime-project')?.pinned).toBe(false)
-    await expect(primeService.setPinned('missing', true)).resolves.toBe(false)
-    await expect(primeService.setPinned('omp-project', true)).resolves.toBe(false)
+    await expect(piService.setPinned('pi-project', true)).resolves.toBe(true)
+    expect(store.snapshot().projects.find((project) => project.id === 'pi-project')?.pinned).toBe(true)
+    expect((await piService.list()).map((project) => project.id)).toEqual(['pi-project'])
+    await expect(piService.setPinned('pi-project', false)).resolves.toBe(true)
+    expect(store.snapshot().projects.find((project) => project.id === 'pi-project')?.pinned).toBe(false)
+    await expect(piService.setPinned('missing', true)).resolves.toBe(false)
+    await expect(piService.setPinned('omp-project', true)).resolves.toBe(false)
     expect(store.snapshot().projects.find((project) => project.id === 'omp-project')?.pinned).toBe(false)
     expect(await ompService.list()).toHaveLength(1)
   })
 
   it('revokes session-derived read-only authorization across sibling harnesses when dismissed on one harness', async () => {
-    const { root, service: primeService, store } = setup()
+    const { root, service: setupPiService, store } = setup()
     const ompService = new ProjectService(store, () => null, 'omp')
     const piService = new ProjectService(store, () => null, 'pi')
     writeFileSync(join(root, 'file.txt'), 'content')
 
     const sessions = [session('session-1', root, '2026-03-01T00:00:00.000Z', '2026-03-02T00:00:00.000Z')]
-    primeService.bindProviders({ sessions: async () => sessions, branch: async () => undefined })
-    ompService.bindProviders({ sessions: async () => sessions, branch: async () => undefined })
+    setupPiService.bindProviders({ sessions: async () => sessions, branch: async () => undefined })
     piService.bindProviders({ sessions: async () => sessions, branch: async () => undefined })
+    ompService.bindProviders({ sessions: async () => sessions, branch: async () => undefined })
 
-    const [primeRecord] = await primeService.list()
-    const [ompRecord] = await ompService.list()
     const [piRecord] = await piService.list()
-    expect(primeRecord.inferred).toBe(true)
-    expect(ompRecord.inferred).toBe(true)
+    const [ompRecord] = await ompService.list()
     expect(piRecord.inferred).toBe(true)
+    expect(ompRecord.inferred).toBe(true)
 
-    expect(await primeService.listFiles(root)).toEqual({ entries: [{ path: 'file.txt', type: 'file' }], skipped: 0, truncated: false })
+    expect(await piService.listFiles(root)).toEqual({ entries: [{ path: 'file.txt', type: 'file' }], skipped: 0, truncated: false })
     expect(await ompService.listFiles(root)).toEqual({ entries: [{ path: 'file.txt', type: 'file' }], skipped: 0, truncated: false })
     expect(await piService.listFiles(root)).toEqual({ entries: [{ path: 'file.txt', type: 'file' }], skipped: 0, truncated: false })
 
     // Prime dismisses the inferred project -> shared dismissedProjectPaths is updated
-    expect(await primeService.remove(primeRecord.id)).toBe(true)
+    expect(await piService.remove(piRecord.id)).toBe(true)
 
     // OMP and Pi must immediately reject without needing an explicit list() call
     await expect(ompService.listFiles(root)).rejects.toThrow(/unsafe broad.*remove it and add a narrower project folder|not inside an added OMP Rig project/i)
@@ -1035,7 +1033,7 @@ describe('ProjectService harness scoping', () => {
 
   it('does not revoke an independent persisted grant on a sibling harness when an inferred project is removed', async () => {
     const { root, store } = setup()
-    const primeService = new ProjectService(store, () => null, 'pi')
+    const piService = new ProjectService(store, () => null, 'pi')
     const ompRoot = `${root}-omp`
     mkdirSync(ompRoot)
     const ompService = new ProjectService(store, () => null, 'omp')
@@ -1049,16 +1047,16 @@ describe('ProjectService harness scoping', () => {
       })
     })
 
-    primeService.bindProviders({
-      sessions: async () => [{ ...session('prime-inferred-session', root, '2026-03-01T00:00:00.000Z', '2026-03-02T00:00:00.000Z'), harness: 'pi' }],
+    piService.bindProviders({
+      sessions: async () => [{ ...session('pi-inferred-session', root, '2026-03-01T00:00:00.000Z', '2026-03-02T00:00:00.000Z'), harness: 'pi' }],
       branch: async () => undefined,
     })
     writeFileSync(join(root, 'prime-inferred-session.jsonl'), '')
 
-    const [inferred] = await primeService.list()
+    const [inferred] = await piService.list()
     expect(inferred.inferred).toBe(true)
 
-    expect(await primeService.remove(inferred.id)).toBe(true)
+    expect(await piService.remove(inferred.id)).toBe(true)
     await expect(ompService.authorizeCwd(ompRoot)).resolves.toBe(realpathSync(ompRoot))
     await expect(ompService.authorizeReadOnlyCwd(ompRoot)).resolves.toBe(realpathSync(ompRoot))
   })

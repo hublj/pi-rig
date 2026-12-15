@@ -165,11 +165,11 @@ describe('Pi model catalog service', () => {
     expect(await service.capabilities(undefined, 'gemini-2.5-pro')).toBeUndefined()
   })
 
-  it('passes the user environment to its probe without the Rust Prime opt-out', async () => {
-    vi.stubEnv('PRIME_AGENT_TELEMETRY', '1')
+  it('passes the user environment to its probe without the legacy Rust build opt-out', async () => {
+    vi.stubEnv('LEGACY_AGENT_TELEMETRY', '1')
     try {
       const service = new PiModelCatalogService(fakePi(`
-const model = { ...${JSON.stringify(sampleCatalog.models[0])}, id: 'env-' + (process.env.PRIME_AGENT_TELEMETRY ?? 'unset') }
+const model = { ...${JSON.stringify(sampleCatalog.models[0])}, id: 'env-' + (process.env.LEGACY_AGENT_TELEMETRY ?? 'unset') }
 process.stdout.write(JSON.stringify({ type: 'response', id: '1', command: 'get_available_models', success: true, data: { models: [model] } }) + '\\n')
 `))
       expect((await service.catalog(true)).models.map((model) => model.id)).toEqual(['env-1'])

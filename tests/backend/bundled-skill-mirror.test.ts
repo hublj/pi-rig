@@ -67,7 +67,7 @@ describe('mirrorBundledSkill', () => {
     const root = mirrorRoot()
     const mirrored = await mirrorBundledSkill(source, root)
     const before = statSync(join(mirrored, 'SKILL.md')).ino
-    // Python writes bytecode into the mirror once Prime imports it, and the bundle may carry
+    // Python writes bytecode into the mirror once the harness imports it, and the bundle may carry
     // bytecode from an older release; neither counts as a content change.
     write(pycache(mirrored), 'kernel bytecode')
     write(pycache(source), 'stale bytecode')

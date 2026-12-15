@@ -13,7 +13,7 @@ const gifData = Buffer.from('GIF89a....', 'ascii').toString('base64')
 const webpData = Buffer.concat([Buffer.from('RIFF', 'ascii'), Buffer.from([0, 0, 0, 0]), Buffer.from('WEBP', 'ascii')]).toString('base64')
 
 describe('isThinkingLevel', () => {
-  it('accepts Prime thinking levels and rejects anything else', () => {
+  it('accepts the shared thinking levels and rejects anything else', () => {
     expect(isThinkingLevel('medium')).toBe(true)
     expect(isThinkingLevel('max')).toBe(true)
     expect(isThinkingLevel('auto')).toBe(false)

@@ -214,7 +214,7 @@ describe('prompt admission versus background transcript reads', () => {
     ])
   })
 
-  it('settles a Rust Prime steer from the synthetic pickup and keeps both answers apart', () => {
+  it('settles a legacy Rust build steer from the synthetic pickup and keeps both answers apart', () => {
     let flushFrame: FrameRequestCallback | undefined
     vi.stubGlobal('requestAnimationFrame', vi.fn((callback: FrameRequestCallback) => { flushFrame = callback; return 1 }))
     vi.stubGlobal('cancelAnimationFrame', vi.fn())
@@ -251,7 +251,7 @@ describe('prompt admission versus background transcript reads', () => {
       for (const event of sequence) deliver({ runtimeId: 'runtime', event })
     })
 
-    // The order the main process forwards a Rust Prime steer in: get_state
+    // The order the main process forwards a legacy Rust build steer in: get_state
     // reports the queued steer, and the synthetic pickup precedes the user
     // message_start that delivers it.
     send({ type: 'agent_start' }, { type: 'turn_start' }, { type: 'message_start', message: user('go') }, text('first '))

@@ -127,10 +127,10 @@ describe('persisted project parsing', () => {
     }
     const { projects } = loadState({
       version,
-      projects: [project, { ...project, id: 'unknown-project', harness: 'future-harness' }, { ...project, id: 'prime-project', harness: 'omp' }],
+      projects: [project, { ...project, id: 'unknown-project', harness: 'future-harness' }, { ...project, id: 'pi-project', harness: 'omp' }],
     })
 
-    expect(projects.map(({ id, harness }) => ({ id, harness }))).toEqual([{ id: 'prime-project', harness: 'omp' }])
+    expect(projects.map(({ id, harness }) => ({ id, harness }))).toEqual([{ id: 'pi-project', harness: 'omp' }])
   })
   it('bounds project scripts and preserves setup execution state', () => {
     const project = {

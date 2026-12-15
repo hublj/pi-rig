@@ -378,8 +378,8 @@ describe('PluginService discovery', () => {
     mkdirSync(agentDir, { recursive: true })
     mkdirSync(packageRoot)
     writeFileSync(join(packageRoot, 'package.json'), JSON.stringify({
-      name: 'Prime Supabase',
-      description: 'Connect Prime Agent to Supabase.',
+      name: 'Supabase Link',
+      description: 'Connect the agent to Supabase.',
       pirig: { mcpServers: ['supabase'] },
     }))
     writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({
@@ -393,7 +393,7 @@ describe('PluginService discovery', () => {
     const catalog = await service.list()
 
     expect(catalog.skills).toContainEqual(expect.objectContaining({ name: 'supabase', kind: 'mcp' }))
-    expect(catalog.skills).not.toContainEqual(expect.objectContaining({ name: 'Prime Supabase', kind: 'package' }))
+    expect(catalog.skills).not.toContainEqual(expect.objectContaining({ name: 'Supabase Link', kind: 'package' }))
   })
 
   it('uses a normalized slug instead of exposing a package path when metadata is unavailable', async () => {
@@ -1069,7 +1069,7 @@ describe('PluginService MCP connections', () => {
   it('removes only the MCP definition when an associated package source is forged into the request', async () => {
     const root = temp()
     const agentDir = join(root, 'agent')
-    const executable = join(root, 'prime-agent.cjs')
+    const executable = join(root, 'omp-agent.cjs')
     const capture = join(root, 'argv.json')
     mkdirSync(agentDir)
     writeFileSync(join(agentDir, 'mcp.json'), JSON.stringify({ mcpServers: {
@@ -1080,7 +1080,7 @@ describe('PluginService MCP connections', () => {
     const service = new PluginService(executable, async (path) => resolve(path), { agentDir })
 
     await expect(service.mutateCapability({
-      kind: 'mcp', action: 'remove', name: 'docs', source: 'npm:prime-docs', scope: 'user',
+      kind: 'mcp', action: 'remove', name: 'docs', source: 'npm:docs', scope: 'user',
     })).resolves.toMatchObject({ ok: true })
 
     expect(existsSync(capture)).toBe(false)
@@ -1442,7 +1442,7 @@ describe('PluginService MCP connections', () => {
     const agentDir = join(root, '.omp', 'agent')
     const project = join(root, 'project')
     const extension = join(root, 'review.ts')
-    const executable = join(root, 'prime-agent.cjs')
+    const executable = join(root, 'omp-agent.cjs')
     const capture = join(root, 'extension-argv.json')
     mkdirSync(agentDir, { recursive: true })
     mkdirSync(project)

@@ -25,10 +25,10 @@ const EXPECTED_URL = 'pirig://app/'
 // Child observation lstats the parent session for its identity, so the fixture
 // paths must exist on disk on every platform, not just look like Unix homes.
 const sessionFixtureRoot = mkdtempSync(join(tmpdir(), 'pirig-omp-ipc-sessions-'))
-const PRIME_SESSION = join(sessionFixtureRoot, 'prime-session.jsonl')
+const LEGACY_SESSION = join(sessionFixtureRoot, 'legacy-session.jsonl')
 const OMP_SESSION = join(sessionFixtureRoot, 'omp-session.jsonl')
 const PI_SESSION = join(sessionFixtureRoot, 'pi-session.jsonl')
-for (const file of [PRIME_SESSION, OMP_SESSION, PI_SESSION]) writeFileSync(file, '')
+for (const file of [LEGACY_SESSION, OMP_SESSION, PI_SESSION]) writeFileSync(file, '')
 afterAll(() => rmSync(sessionFixtureRoot, { recursive: true, force: true }))
 const fixtureDirs: string[] = []
 
@@ -78,49 +78,49 @@ function buildServices() {
       providers: ['anthropic', 'openai'].map((id) => ({ id, enabled: providerEnabled(id) })),
     }
   }
-  const primeSessionGate = vi.fn(async (path: unknown) => {
-    if (path === PRIME_SESSION) return path
-    throw new TypeError('Session path is outside the Prime session directory')
+  const legacySessionGate = vi.fn(async (path: unknown) => {
+    if (path === LEGACY_SESSION) return path
+    throw new TypeError('Session path is outside the harness session directory')
   })
   const ompSessionGate = vi.fn(async (path: unknown) => {
     if (path === OMP_SESSION) return path
-    throw new TypeError('Session path is outside the Prime session directory')
+    throw new TypeError('Session path is outside the harness session directory')
   })
   const piSessionGate = vi.fn(async (path: unknown) => {
     if (path === PI_SESSION) return path
-    throw new TypeError('Session path is outside the Prime session directory')
+    throw new TypeError('Session path is outside the harness session directory')
   })
   return {
     meta: { version: '0.0.0-test' },
     refreshHarnesses: vi.fn(async () => ({ meta: { version: '0.0.0-refreshed' }, settings: settingsState })),
-    projects: { ...serviceStub(), list: vi.fn(async () => ['prime-projects']), grantInferred: vi.fn(async () => 'prime-grant') },
+    projects: { ...serviceStub(), list: vi.fn(async () => ['stub-projects']), grantInferred: vi.fn(async () => 'stub-grant') },
     checkouts: {
-      prime: { list: vi.fn(async () => 'prime-checkouts'), execute: vi.fn(async () => 'prime-checkout') },
+      prime: { list: vi.fn(async () => 'stub-checkouts'), execute: vi.fn(async () => 'stub-checkout') },
       omp: { list: vi.fn(async () => 'omp-checkouts'), execute: vi.fn(async () => 'omp-checkout') },
       pi: { list: vi.fn(async () => 'pi-checkouts'), execute: vi.fn(async () => 'pi-checkout') },
     },
     sessions: {
       ...serviceStub(),
       onDidChange: vi.fn(() => () => undefined),
-      requireSessionPath: primeSessionGate,
-      list: vi.fn(async () => ['prime-sessions']),
-      read: vi.fn(async () => ['prime-transcript']),
+      requireSessionPath: legacySessionGate,
+      list: vi.fn(async () => ['stub-sessions']),
+      read: vi.fn(async () => ['stub-transcript']),
       followUp: vi.fn(async () => true),
       rename: vi.fn(async () => true),
       archive: vi.fn(async () => true),
     },
     agents: {
       ...serviceStub(),
-      has: vi.fn((id: string) => id === 'prime-runtime'),
+      has: vi.fn((id: string) => id === 'stub-runtime'),
       start: vi.fn(async (options: unknown) => ({ started: 'omp', options })),
       command: vi.fn(async () => ({ ok: 'omp' })),
       stop: vi.fn(async () => true),
       requestRuntimeEnvironmentRefresh: vi.fn(async () => undefined),
-      list: vi.fn(() => [{ runtimeId: 'prime-runtime', harness: 'omp' }]),
+      list: vi.fn(() => [{ runtimeId: 'stub-runtime', harness: 'omp' }]),
     },
     terminals: { ...serviceStub(), killOwner: vi.fn(async () => undefined), killForSession: vi.fn(async () => undefined) },
     git: serviceStub(),
-    plugins: { ...serviceStub(), list: vi.fn(async () => 'prime-plugins'), install: vi.fn(async () => undefined), installExtension: vi.fn(async () => undefined), setMcpSupport: vi.fn(async () => undefined), connectMcp: vi.fn(async () => undefined), setMcpEnabled: vi.fn(async () => undefined), refresh: vi.fn(async () => 'prime-plugins') },
+    plugins: { ...serviceStub(), list: vi.fn(async () => 'stub-plugins'), install: vi.fn(async () => undefined), installExtension: vi.fn(async () => undefined), setMcpSupport: vi.fn(async () => undefined), connectMcp: vi.fn(async () => undefined), setMcpEnabled: vi.fn(async () => undefined), refresh: vi.fn(async () => 'stub-plugins') },
     providers: { ...serviceStub(), catalog: vi.fn(async (_force, disabled, disabledModels) => catalog('omp', disabled, disabledModels)), saveApiKey: vi.fn(async () => undefined) },
     settings: {
       ...serviceStub(),
@@ -283,8 +283,8 @@ describe('harness-aware IPC routing', () => {
     await expect(harness.invoke('agent:command', 'pi-runtime', { type: 'abort' })).resolves.toEqual({ ok: 'pi' })
     expect(harness.services.pi.agents.command).toHaveBeenCalledWith('pi-runtime', { type: 'abort' })
 
-    await expect(harness.invoke('agent:command', 'prime-runtime', { type: 'abort' })).resolves.toEqual({ ok: 'omp' })
-    expect(harness.services.omp.agents.command).toHaveBeenCalledWith('prime-runtime', { type: 'abort' })
+    await expect(harness.invoke('agent:command', 'stub-runtime', { type: 'abort' })).resolves.toEqual({ ok: 'omp' })
+    expect(harness.services.omp.agents.command).toHaveBeenCalledWith('stub-runtime', { type: 'abort' })
 
     // An id neither manager owns lands on the OMP manager, preserving its
     // exact requireRuntime error semantics.
@@ -367,7 +367,7 @@ describe('harness-aware IPC routing', () => {
     expect(harness.services.pi.sessions.read).toHaveBeenCalledWith(PI_SESSION)
 
     // A path neither root contains fails with the first root's own error.
-    await expect(async () => harness.invoke('sessions:read', '/etc/passwd')).rejects.toThrow('outside the Prime session directory')
+    await expect(async () => harness.invoke('sessions:read', '/etc/passwd')).rejects.toThrow('outside the harness session directory')
 
     await expect(harness.invoke('sessions:rename', OMP_SESSION, 'Title')).resolves.toBe(false)
     expect(harness.services.omp.sessions.rename).toHaveBeenCalledWith(OMP_SESSION, 'Title')
@@ -397,7 +397,7 @@ describe('harness-aware IPC routing', () => {
     expect(harness.services.pi.sessions.followUp).not.toHaveBeenCalled()
 
     // A path no harness root authorizes never reaches any follow-up path.
-    await expect(async () => harness.invoke('sessions:follow-up', PRIME_SESSION, 'hello', 'queue')).rejects.toThrow('outside')
+    await expect(async () => harness.invoke('sessions:follow-up', LEGACY_SESSION, 'hello', 'queue')).rejects.toThrow('outside')
     expect(harness.services.sessions.followUp).not.toHaveBeenCalled()
   })
 

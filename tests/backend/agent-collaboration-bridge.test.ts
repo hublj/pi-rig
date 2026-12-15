@@ -129,19 +129,19 @@ async function fixture(
       models: catalogModels.map((model) => ({ ...model, enabled: !disabledModels.has(model.key) })),
     })),
   }
-  const primeSessions = service(records, {
+  const ompSessions = service(records, {
     [target.filePath]: targetTranscript,
   })
   const targetRuntime: RuntimeInfo | undefined = live ? {
     runtimeId: 'runtime-target', harness: 'omp', sessionId: target.id, sessionFile: target.filePath, cwd: '/project', isStreaming: false,
   } : undefined
-  const primeManager = manager(targetRuntime, () => records.push(created))
+  const ompManager = manager(targetRuntime, () => records.push(created))
   const emptySessions = service([])
   const emptyManager = manager()
   const bridge = new AgentCollaborationBridge({
     extensionPath: '/app/extensions/omp-work-collaboration.ts',
-    sessions: { omp: primeSessions, pi: emptySessions },
-    agents: { omp: primeManager as unknown as AgentRpcManager, pi: emptyManager as unknown as AgentRpcManager },
+    sessions: { omp: ompSessions, pi: emptySessions },
+    agents: { omp: ompManager as unknown as AgentRpcManager, pi: emptyManager as unknown as AgentRpcManager },
     catalogs: {
       omp: catalog,
       pi: catalog,
@@ -160,7 +160,7 @@ async function fixture(
     })
     return { status: response.status, body: await response.json() as { ok: boolean; result?: Record<string, unknown> | Array<Record<string, unknown>>; error?: string } }
   }
-  return { bridge, call, environment, primeManager, primeSessions }
+  return { bridge, call, environment, ompManager, ompSessions }
 }
 
 describe('AgentCollaborationBridge', () => {
@@ -270,24 +270,24 @@ describe('AgentCollaborationBridge', () => {
   })
 
   it('queues against the runtime state after an asynchronous transcript read', async () => {
-    const { call, primeManager, primeSessions } = await fixture()
-    primeSessions.read.mockImplementationOnce(async () => {
-      primeManager.list.mockReturnValue([{ runtimeId: 'runtime-target', harness: 'omp', cwd: '/project', isStreaming: true }])
+    const { call, ompManager, ompSessions } = await fixture()
+    ompSessions.read.mockImplementationOnce(async () => {
+      ompManager.list.mockReturnValue([{ runtimeId: 'runtime-target', harness: 'omp', cwd: '/project', isStreaming: true }])
       return defaultTargetTranscript
     })
     const response = await call('send', { target_session_id: target.id, message: 'Next task' })
     expect(response.body.result).toMatchObject({ delivered: true, queued: true })
-    expect(primeManager.command).toHaveBeenCalledWith('runtime-target', expect.objectContaining({ type: 'follow_up' }))
+    expect(ompManager.command).toHaveBeenCalledWith('runtime-target', expect.objectContaining({ type: 'follow_up' }))
   })
 
   it('delivers attributed messages to a live target and returns a wait cursor', async () => {
-    const { call, primeManager } = await fixture()
+    const { call, ompManager } = await fixture()
     const sent = await call('send', { target_session_id: target.id, message: 'Please claim src/api.ts.' })
     expect(sent.status).toBe(200)
     expect(sent.body.result).toMatchObject({ delivered: true, target_session_id: target.id, queued: false })
     expect(sent.body.result).toHaveProperty('cursor_before')
-    expect(primeManager.command).toHaveBeenCalledWith('runtime-target', expect.objectContaining({ type: 'prompt' }))
-    const delivered = (primeManager.command.mock.calls[0] as unknown as [string, { message: string }])[1]
+    expect(ompManager.command).toHaveBeenCalledWith('runtime-target', expect.objectContaining({ type: 'prompt' }))
+    const delivered = (ompManager.command.mock.calls[0] as unknown as [string, { message: string }])[1]
     expect(delivered.message).toContain(`"from_session_id":"${source.id}"`)
     expect(delivered.message).toContain('"reply_with":"pirig_session_send"')
     expect(delivered.message).not.toContain('"from_title"')
@@ -318,7 +318,7 @@ describe('AgentCollaborationBridge', () => {
     }
     const secretModel: AgentModelDescriptor = { ...solModel, key: 'openai-codex/secret-internal', id: 'secret-internal', name: 'Secret Internal', available: false }
     const hiddenModel: AgentModelDescriptor = { ...solModel, key: 'openai-codex/desktop-hidden', id: 'desktop-hidden', name: 'Desktop Hidden' }
-    const { bridge, call, primeManager } = await fixture(true, defaultTargetTranscript, undefined, {
+    const { bridge, call, ompManager } = await fixture(true, defaultTargetTranscript, undefined, {
       models: [solModel, secretModel, hiddenModel],
       disabledModels: ['openai-codex/desktop-hidden'],
     })
@@ -346,14 +346,14 @@ describe('AgentCollaborationBridge', () => {
       reasoning: 'max',
       fast_mode: { requested: true, enabled: true, available: true },
     })
-    expect(primeManager.start).toHaveBeenCalledWith({
+    expect(ompManager.start).toHaveBeenCalledWith({
       cwd: '/project', model: 'openai-codex/gpt-5.6-sol', thinking: 'max', fast: true,
     })
-    expect(primeManager.command).toHaveBeenNthCalledWith(1, 'runtime-created', {
+    expect(ompManager.command).toHaveBeenNthCalledWith(1, 'runtime-created', {
       type: 'prompt', message: 'Review the model integration.', streamingBehavior: 'followUp',
     })
-    expect(primeManager.command).toHaveBeenCalledWith('runtime-created', { type: 'set_session_name', name: 'Model reviewer' })
-    expect(primeManager.command).toHaveBeenCalledWith('runtime-created', { type: 'get_state' })
+    expect(ompManager.command).toHaveBeenCalledWith('runtime-created', { type: 'set_session_name', name: 'Model reviewer' })
+    expect(ompManager.command).toHaveBeenCalledWith('runtime-created', { type: 'get_state' })
     const createdList = await call('list', {}, createdEnvironment.PIRIG_COLLABORATION_TOKEN)
     expect(createdList.status).toBe(200)
     expect(createdList.body.result).toEqual(expect.arrayContaining([expect.objectContaining({ id: target.id })]))
@@ -382,7 +382,7 @@ describe('AgentCollaborationBridge', () => {
       key: '127/1/sensenova-6.8-flash-lite', provider: '127', id: '1/sensenova-6.8-flash-lite', name: 'SenseNova 6.8 Flash Lite',
       reasoning: false, input: ['text'], contextWindow: 128_000, maxTokens: 8_192, availableThinkingLevels: ['off'], fastModeSupported: false, available: true,
     }
-    const { call, primeManager } = await fixture(true, defaultTargetTranscript, undefined, {
+    const { call, ompManager } = await fixture(true, defaultTargetTranscript, undefined, {
       models: [parentModel],
       source: { ...source, model: parentModel.id, provider: parentModel.provider },
     })
@@ -391,7 +391,7 @@ describe('AgentCollaborationBridge', () => {
 
     expect(response.status).toBe(200)
     expect(response.body.result).toMatchObject({ created: true, model: { key: parentModel.key } })
-    expect(primeManager.start).toHaveBeenCalledWith({ cwd: '/project', model: parentModel.key })
+    expect(ompManager.start).toHaveBeenCalledWith({ cwd: '/project', model: parentModel.key })
   })
 
   it('falls back to the harness last selected model when the parent records none', async () => {
@@ -399,7 +399,7 @@ describe('AgentCollaborationBridge', () => {
       key: '127/1/sensenova-6.8-flash-lite', provider: '127', id: '1/sensenova-6.8-flash-lite', name: 'SenseNova 6.8 Flash Lite',
       reasoning: false, input: ['text'], contextWindow: 128_000, maxTokens: 8_192, availableThinkingLevels: ['off'], fastModeSupported: false, available: true,
     }
-    const { call, primeManager } = await fixture(true, defaultTargetTranscript, undefined, {
+    const { call, ompManager } = await fixture(true, defaultTargetTranscript, undefined, {
       models: [remembered],
       lastSelectedModel: remembered.key,
     })
@@ -407,28 +407,28 @@ describe('AgentCollaborationBridge', () => {
     const response = await call('create', { prompt: 'Probe the runtime.' })
 
     expect(response.status).toBe(200)
-    expect(primeManager.start).toHaveBeenCalledWith({ cwd: '/project', model: remembered.key })
+    expect(ompManager.start).toHaveBeenCalledWith({ cwd: '/project', model: remembered.key })
   })
 
   it('rejects an MCP auth creation prompt before starting a peer runtime', async () => {
-    const { call, primeManager } = await fixture()
+    const { call, ompManager } = await fixture()
 
     const response = await call('create', { prompt: '/mcp reauth notion' })
 
     expect(response.status).toBe(400)
     expect(response.body.error).toContain('Network MCP authentication is managed outside PiRig')
-    expect(primeManager.start).not.toHaveBeenCalled()
+    expect(ompManager.start).not.toHaveBeenCalled()
   })
 
   it('rejects an MCP auth delivery before waking or queuing a peer runtime', async () => {
-    const { call, primeManager } = await fixture(false)
+    const { call, ompManager } = await fixture(false)
 
     const response = await call('send', { target_session_id: target.id, message: '/mcp reauth notion' })
 
     expect(response.status).toBe(400)
     expect(response.body.error).toContain('Network MCP authentication is managed outside PiRig')
-    expect(primeManager.start).not.toHaveBeenCalled()
-    expect(primeManager.command).not.toHaveBeenCalled()
+    expect(ompManager.start).not.toHaveBeenCalled()
+    expect(ompManager.command).not.toHaveBeenCalled()
   })
 
   it('cancels disconnected waits immediately and releases their target admission', async () => {
@@ -447,41 +447,41 @@ describe('AgentCollaborationBridge', () => {
   })
 
   it('starts normally and reports unavailable when fast mode is requested without model support', async () => {
-    const { call, primeManager } = await fixture()
+    const { call, ompManager } = await fixture()
     const response = await call('create', { prompt: 'Review the fallback.', fast: true })
     expect(response.status).toBe(200)
     expect(response.body.result).toMatchObject({
       created: true,
       fast_mode: { requested: true, enabled: false, available: false },
     })
-    expect(primeManager.start).toHaveBeenCalledWith({ cwd: '/project', fast: true })
+    expect(ompManager.start).toHaveBeenCalledWith({ cwd: '/project', fast: true })
   })
 
   it('serializes concurrent deliveries to the same target', async () => {
-    const { call, primeManager, primeSessions } = await fixture()
+    const { call, ompManager, ompSessions } = await fixture()
     let releaseFirst!: () => void
-    primeManager.command
+    ompManager.command
       .mockImplementationOnce(() => new Promise((resolveCommand) => { releaseFirst = () => resolveCommand({ ok: true }) }))
       .mockResolvedValue({ ok: true })
     const first = call('send', { target_session_id: target.id, message: 'First' })
-    await vi.waitFor(() => expect(primeManager.command).toHaveBeenCalledTimes(1))
-    const catalogCalls = primeSessions.list.mock.calls.length
+    await vi.waitFor(() => expect(ompManager.command).toHaveBeenCalledTimes(1))
+    const catalogCalls = ompSessions.list.mock.calls.length
     const second = call('send', { target_session_id: target.id, message: 'Second' })
-    await vi.waitFor(() => expect(primeSessions.list.mock.calls.length).toBeGreaterThan(catalogCalls))
-    expect(primeManager.command).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(ompSessions.list.mock.calls.length).toBeGreaterThan(catalogCalls))
+    expect(ompManager.command).toHaveBeenCalledTimes(1)
     releaseFirst()
     await expect(Promise.all([first, second])).resolves.toEqual([
       expect.objectContaining({ status: 200 }), expect.objectContaining({ status: 200 }),
     ])
-    expect(primeManager.command).toHaveBeenCalledTimes(2)
+    expect(ompManager.command).toHaveBeenCalledTimes(2)
   })
 
   it('allows only one active wait per target and bounds idle transcript polling', async () => {
     const clock = new FakeCollaborationWaitClock()
-    const { call, primeSessions } = await fixture(true, defaultTargetTranscript, clock)
+    const { call, ompSessions } = await fixture(true, defaultTargetTranscript, clock)
     const read = await call('read', { target_session_id: target.id })
     const cursor = (read.body.result as Record<string, unknown>).cursor
-    const readsBefore = primeSessions.read.mock.calls.length
+    const readsBefore = ompSessions.read.mock.calls.length
     const first = call('wait', { target_session_id: target.id, after_cursor: cursor, timeout_ms: 150 })
     const timer = await clock.takeNextTimer()
     const duplicate = await call('wait', { target_session_id: target.id, after_cursor: cursor, timeout_ms: 150 })
@@ -490,33 +490,33 @@ describe('AgentCollaborationBridge', () => {
     clock.fireAt(timer, timer.dueAt)
     const completed = await first
     expect(completed.body.result).toMatchObject({ timed_out: true })
-    expect(primeSessions.read.mock.calls.length - readsBefore).toBeLessThanOrEqual(2)
+    expect(ompSessions.read.mock.calls.length - readsBefore).toBeLessThanOrEqual(2)
   })
 
   it('re-arms an early timeout wake without polling the transcript early', async () => {
     const clock = new FakeCollaborationWaitClock()
-    const { call, primeSessions } = await fixture(true, defaultTargetTranscript, clock)
+    const { call, ompSessions } = await fixture(true, defaultTargetTranscript, clock)
     const read = await call('read', { target_session_id: target.id })
     const cursor = (read.body.result as Record<string, unknown>).cursor
-    const readsBefore = primeSessions.read.mock.calls.length
+    const readsBefore = ompSessions.read.mock.calls.length
     const waiting = call('wait', { target_session_id: target.id, after_cursor: cursor, timeout_ms: 150 })
 
     const firstTimer = await clock.takeNextTimer()
     expect(firstTimer).toMatchObject({ requestedAt: 10_000, delayMs: 150, dueAt: 10_150 })
     expect(firstTimer.unref).toHaveBeenCalledOnce()
-    expect(primeSessions.read.mock.calls.length - readsBefore).toBe(1)
+    expect(ompSessions.read.mock.calls.length - readsBefore).toBe(1)
 
     clock.fireAt(firstTimer, firstTimer.dueAt - 25)
     const replacementTimer = await clock.takeNextTimer()
     expect(replacementTimer).toMatchObject({ requestedAt: 10_125, delayMs: 25, dueAt: 10_150 })
     expect(replacementTimer.unref).toHaveBeenCalledOnce()
-    expect(primeSessions.read.mock.calls.length - readsBefore).toBe(1)
+    expect(ompSessions.read.mock.calls.length - readsBefore).toBe(1)
 
     clock.fireAt(replacementTimer, replacementTimer.dueAt)
     const completed = await waiting
     expect(completed.body.result).toMatchObject({ timed_out: true })
     expect(clock.now()).toBe(10_150)
-    expect(primeSessions.read.mock.calls.length - readsBefore).toBe(2)
+    expect(ompSessions.read.mock.calls.length - readsBefore).toBe(2)
   })
 
   it('reports a transcript change found by the final deadline snapshot', async () => {
@@ -525,9 +525,9 @@ describe('AgentCollaborationBridge', () => {
       { id: 'a2', role: 'assistant', parts: [{ type: 'text', text: 'The deadline update is ready.' }] },
     ]
     const clock = new FakeCollaborationWaitClock()
-    const { call, primeSessions } = await fixture(true, defaultTargetTranscript, clock)
+    const { call, ompSessions } = await fixture(true, defaultTargetTranscript, clock)
     let reads = 0
-    primeSessions.read.mockImplementation(async () => {
+    ompSessions.read.mockImplementation(async () => {
       reads += 1
       return reads >= 3 ? changedTranscript : defaultTargetTranscript
     })

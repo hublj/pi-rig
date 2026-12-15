@@ -127,7 +127,7 @@ describe('omp-work-browser extension', () => {
     expect(tools).toHaveLength(0)
   })
 
-  it('registers the same tool surface as the Prime Agent extension', async () => {
+  it('registers the same tool surface as the original extension', async () => {
     const { tools } = await fixture()
     expect(tools.map((candidate) => candidate.name)).toEqual([
       'terminal_read',

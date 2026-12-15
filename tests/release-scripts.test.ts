@@ -1533,7 +1533,7 @@ describe('post-package verification helpers', () => {
       macIconChunks.set(type, macIcon.subarray(offset + 8, offset + size))
       offset += size
     }
-    // The previous checked-in ICNS silently contained Prime artwork. Anchor
+    // The previous checked-in ICNS silently contained legacy artwork. Anchor
     // its full-size layer to PiRig's canonical PNG and retain small layers.
     expect(macIconChunks.get('ic10')).toEqual(readFileSync('assets/icon.png'))
     expect(macIconChunks.has('ic04')).toBe(true)
@@ -2034,7 +2034,7 @@ describe('vendored supply-chain pins', () => {
     )
 
     // The lockfile sha512 hashes are the supply-chain integrity boundary for
-    // the vendored Prime Agent tarballs. A regenerated lockfile silently
+    // the vendored agent tarballs. A regenerated lockfile silently
     // re-anchors them to whatever bytes are present; this pin file makes that
     // a deliberate, reviewed change. To upgrade Prime Agent on purpose:
     // verify the new base tarballs, replace them in vendor/, regenerate the

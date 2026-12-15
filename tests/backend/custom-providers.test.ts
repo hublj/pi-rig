@@ -182,7 +182,7 @@ describe('custom providers: OMP YAML file', () => {
     expect(piEntry.baseUrl).toBe('https://api.demo.test/v1')
   })
 
-  it('ignores a Prime directory left behind by a one-off install', async () => {
+  it('ignores a legacy harness directory left behind by a one-off install', async () => {
     const root = home()
     mkdirSync(join(root, '.pi', 'agent'), { recursive: true })
     mkdirSync(join(root, '.prime', 'agent'), { recursive: true })

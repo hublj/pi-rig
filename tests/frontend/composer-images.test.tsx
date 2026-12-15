@@ -756,7 +756,7 @@ describe('Composer suggestion keyboard behavior', () => {
     key(textarea, 'Enter')
     expect(textarea.value).toBe('/review ')
   })
-  it.each(['omp', 'pi'] as const)('omits Prime-only commands for %s', (harness) => {
+  it.each(['omp', 'pi'] as const)('omits legacy-only commands for %s', (harness) => {
     renderComposer(vi.fn(), true, false, 'queue', undefined, undefined, harness)
     input('/mcp')
     expect(container.querySelector('.composer-menu')).toBeNull()

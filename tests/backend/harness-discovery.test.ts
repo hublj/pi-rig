@@ -204,8 +204,8 @@ describe('HarnessDiscoveryService', () => {
   it.each([
     ['Pi', 'process.stdout.write("1.3.0\\n")', '1.3.0'],
     ['OMP', 'process.stdout.write("omp/18.12.3\\n")', '18.12.3'],
-    ['Rust Prime', 'process.stdout.write("0.10.0\\n")', '0.10.0'],
-    ['TypeScript Prime', 'process.stderr.write("0.7.0-gooeypi.1\\n")', '0.7.0-gooeypi.1'],
+    ['legacy Rust build', 'process.stdout.write("0.10.0\\n")', '0.10.0'],
+    ['legacy TypeScript build', 'process.stderr.write("0.7.0-gooeypi.1\\n")', '0.7.0-gooeypi.1'],
     ['a v-prefixed build', 'process.stdout.write("v2.0.0\\n")', '2.0.0'],
     ['a build without a version', 'process.stdout.write("development build\\n")', null],
   ])('reports the bare version %s prints', async (_label, body, version) => {

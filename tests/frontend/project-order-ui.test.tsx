@@ -34,7 +34,7 @@ const meta: AppMeta = {
   platform: 'linux',
   homeDir: '/home/test',
   harnesses: {
-    omp: { path: '/usr/bin/prime', version: 'test' },
+    omp: { path: '/usr/bin/omp', version: 'test' },
     pi: { path: null, version: null },
   },
 }

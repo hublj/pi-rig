@@ -51,7 +51,7 @@ describe('agent transport events', () => {
   })
 
   it('keeps the stream open when the desktop rate limiter drops events', () => {
-    const messages = applyAgentEvent([streamingMessage()], { type: 'transport_limit', kind: 'count', error: 'Prime Agent event rate exceeded the desktop limit' })
+    const messages = applyAgentEvent([streamingMessage()], { type: 'transport_limit', kind: 'count', error: 'harness event rate exceeded the desktop limit' })
 
     expect(messages[0].streaming).toBe(true)
     expect(messages.at(-1)?.role).toBe('assistant')

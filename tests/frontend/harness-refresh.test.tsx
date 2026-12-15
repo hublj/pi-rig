@@ -56,7 +56,7 @@ async function renderRefresh(
 
 describe('harness refresh', () => {
   it('re-detects harnesses inside the settings transaction and reloads the active catalog and capabilities', async () => {
-    const view = await renderRefresh({ meta: meta('/bin/prime-agent'), settings: { ...DEFAULT_SETTINGS, activeHarness: 'omp' } })
+    const view = await renderRefresh({ meta: meta('/bin/omp-agent'), settings: { ...DEFAULT_SETTINGS, activeHarness: 'omp' } })
 
     await view.refresh()
 
@@ -68,7 +68,7 @@ describe('harness refresh', () => {
 
   it.each([
     ['the active harness is no longer installed', meta(null), 'omp'],
-    ['the main process selected another harness', meta('/bin/prime-agent'), 'pi'],
+    ['the main process selected another harness', meta('/bin/omp-agent'), 'pi'],
   ] as const)('leaves the catalog and capabilities alone when %s', async (_case, nextMeta, nextHarness) => {
     const view = await renderRefresh({ meta: nextMeta, settings: { ...DEFAULT_SETTINGS, activeHarness: nextHarness } })
 
@@ -80,7 +80,7 @@ describe('harness refresh', () => {
   })
 
   it('still reloads the capabilities when the catalog reload fails', async () => {
-    const view = await renderRefresh({ meta: meta('/bin/prime-agent'), settings: { ...DEFAULT_SETTINGS, activeHarness: 'omp' } })
+    const view = await renderRefresh({ meta: meta('/bin/omp-agent'), settings: { ...DEFAULT_SETTINGS, activeHarness: 'omp' } })
     const failure = new Error('catalog probe failed')
     view.refreshProviders.mockRejectedValueOnce(failure)
 
@@ -90,7 +90,7 @@ describe('harness refresh', () => {
 
   it('reruns the same refresh when the main process re-detects the harnesses, until unmount', async () => {
     const main = signalBridge()
-    const view = await renderRefresh({ meta: meta('/bin/prime-agent'), settings: { ...DEFAULT_SETTINGS, activeHarness: 'omp' } }, 'omp', { bridge: main.bridge })
+    const view = await renderRefresh({ meta: meta('/bin/omp-agent'), settings: { ...DEFAULT_SETTINGS, activeHarness: 'omp' } }, 'omp', { bridge: main.bridge })
     expect(view.refreshHarnesses).not.toHaveBeenCalled()
 
     await main.signal()

@@ -536,7 +536,7 @@ describe('bootstrap critical path', () => {
           list: async () => [runtime],
           onEvent: (callback: typeof agentEvent) => { agentEvent = callback; return () => undefined },
         },
-        app: { getMeta: async () => ({ version: '1', platform: 'darwin', arch: 'arm64', primeAvailable: true }) },
+        app: { getMeta: async () => ({ version: '1', platform: 'darwin', arch: 'arm64' }) },
         schedules: { list: async () => [] },
       } as unknown as PiRigApi
       const runtimeIdRef = { current: runtime.runtimeId as string | null }
@@ -626,7 +626,7 @@ describe('bootstrap critical path', () => {
       projects: { list: async () => [project] },
       sessions: { list: async () => [session], onChanged: () => () => undefined },
       agent: { list: () => runtimes.promise },
-      app: { getMeta: async () => ({ version: '1', platform: 'darwin', arch: 'arm64', primeAvailable: true }) },
+      app: { getMeta: async () => ({ version: '1', platform: 'darwin', arch: 'arm64' }) },
       schedules: { list: async () => [] },
     } as unknown as PiRigApi
     const workspaceRef = { current: { generation: 0 } as { generation: number; project?: ProjectRecord; session?: SessionRecord; cwd?: string; sessionFile?: string } }
@@ -669,7 +669,7 @@ describe('bootstrap critical path', () => {
       projects: { list: async () => [project] },
       sessions: { list: async () => [session], onChanged: () => () => undefined },
       agent: { list: () => runtimes.promise },
-      app: { getMeta: async () => ({ version: '1', platform: 'darwin', arch: 'arm64', primeAvailable: true }) },
+      app: { getMeta: async () => ({ version: '1', platform: 'darwin', arch: 'arm64' }) },
       schedules: { list: async () => [] },
     } as unknown as PiRigApi
     const runtimeSessionsRef = { current: new Map<string, string>() }

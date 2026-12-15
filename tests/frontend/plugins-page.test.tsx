@@ -163,7 +163,7 @@ describe('PluginsPage bundled capability controls', () => {
     const mutateCapability = vi.fn(async () => ({ ok: true, output: '' }))
     const docs: SkillRecord = {
       id: 'mcp:user:docs', name: 'team docs', description: 'HTTP MCP.', kind: 'mcp', location: 'user', enabled: true,
-      associatedPackageSource: 'npm:prime-docs', availability: { available: false, detail: 'Network MCP servers are managed outside PiRig.' },
+      associatedPackageSource: 'npm:docs', availability: { available: false, detail: 'Network MCP servers are managed outside PiRig.' },
       definitionKey: 'team/docs',
     } as SkillRecord & { definitionKey: string }
     await act(async () => {

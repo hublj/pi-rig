@@ -35,7 +35,7 @@ describe('RepositoryUseGate', () => {
   it('names mixed workspace owners blocking branch checkout', async () => {
     const gate = new RepositoryUseGate()
     const terminal = await gate.beginWorkspaceUse('/repo', { kind: 'terminal', terminalId: 'terminal-1' })
-    const prime = await gate.beginWorkspaceUse('/repo', { kind: 'agent', harness: 'pi', runtimeId: 'prime-runtime' })
+    const prime = await gate.beginWorkspaceUse('/repo', { kind: 'agent', harness: 'pi', runtimeId: 'stub-runtime' })
     const omp = await gate.beginWorkspaceUse('/repo', { kind: 'agent', harness: 'omp', runtimeId: 'omp-runtime' })
 
     await expect(gate.runBranchCheckout('/repo', async () => 'changed')).rejects.toMatchObject({

@@ -34,8 +34,8 @@ describe('withModelVisibility', () => {
 describe('harnessVisibility', () => {
   const settings: AppSettings = {
     ...defaultSettings(),
-    disabledProviders: ['prime-provider'],
-    disabledModels: ['prime-provider/model'],
+    disabledProviders: ['sample-provider'],
+    disabledModels: ['sample-provider/model'],
     ompDisabledProviders: ['omp-provider'],
     ompDisabledModels: ['omp-provider/model'],
     piDisabledProviders: ['pi-provider'],
@@ -67,7 +67,7 @@ describe('harnessVisibility', () => {
     const hidden = { ...settings, piDisabledModels: ['openai/beta'] }
     const pi = harnessVisibility(hidden, 'pi')
     expect(withModelVisibility(catalog, pi.disabledProviders, pi.disabledModels).models.map((model) => model.enabled)).toEqual([true, false])
-    const prime = harnessVisibility(hidden, 'omp')
-    expect(withModelVisibility(catalog, prime.disabledProviders, prime.disabledModels).models.map((model) => model.enabled)).toEqual([true, true])
+    const ompVisibility = harnessVisibility(hidden, 'omp')
+    expect(withModelVisibility(catalog, ompVisibility.disabledProviders, ompVisibility.disabledModels).models.map((model) => model.enabled)).toEqual([true, true])
   })
 })

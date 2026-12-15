@@ -299,7 +299,7 @@ describe('firstAccepted', () => {
   })
 
   it('rethrows the first error, not the last, when every attempt fails', async () => {
-    const primary = new TypeError('outside the Prime session directory')
+    const primary = new TypeError('outside the harness session directory')
     await expect(firstAccepted([
       () => { throw primary },
       async () => { throw new Error('outside the OMP session directory') },
@@ -323,7 +323,7 @@ describe('isOneOf', () => {
   })
 
   it('rejects non-members, near misses and non-string values', () => {
-    for (const value of ['Prime', 'prime ', '', 'zh', undefined, null, 0, {}, ['omp']]) {
+    for (const value of ['Pi Project', 'prime ', '', 'zh', undefined, null, 0, {}, ['omp']]) {
       expect(isOneOf(HARNESS_IDS, value), String(value)).toBe(false)
     }
   })
