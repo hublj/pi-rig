@@ -50,6 +50,7 @@
   padding: 10px 0 14px;
   border-radius: 12px; container-type: inline-size;
   background: var(--child-agents-surface);
+  backdrop-filter: blur(var(--app-glass-blur, 0px)) saturate(1.06);
   animation: child-agents-in 220ms ease-out both;
 }
 @keyframes child-agents-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

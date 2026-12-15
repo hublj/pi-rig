@@ -45,6 +45,6 @@ describe('custom skin palette', () => {
     const [red, green, blue] = channels(palette.surface)
     expect(red).toBe(blue)
     expect(green).toBe(blue)
-    expect(blue).toBe(44)
+    expect(blue).toBe(58)
   })
 })

@@ -70,10 +70,12 @@ function applyPalette(palette: CustomSkinPalette): void {
     '--accent': palette.accent,
     '--accent-soft': palette.accentSoft,
     '--focus': palette.accent,
-    '--region-sidebar-bg': rgba(palette.sidebar, 0.62),
-    '--region-main-bg': rgba(palette.canvas, 0.55),
-    '--region-inspector-bg': rgba(palette.canvas, 0.68),
-    '--region-titlebar-bg': rgba(palette.canvas, 0.86),
+    // Region washes stay thin so the wallpaper reads through pages and panels;
+    // the frost on bubbles and the composer keeps text legible at these alphas.
+    '--region-sidebar-bg': rgba(palette.sidebar, 0.55),
+    '--region-main-bg': rgba(palette.canvas, 0.42),
+    '--region-inspector-bg': rgba(palette.canvas, 0.52),
+    '--region-titlebar-bg': rgba(palette.canvas, 0.7),
     '--app-shell-bg': 'transparent',
     '--app-skin-scrim': `linear-gradient(180deg, ${rgba(palette.canvas, 0.08)}, ${rgba(palette.canvas, 0.34)})`,
     '--app-glass-blur': '18px',
