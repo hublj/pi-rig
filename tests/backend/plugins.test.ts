@@ -186,10 +186,10 @@ describe('PluginService discovery', () => {
 
   it('does not report a shared user settings tree as both user and project', async () => {
     const root = temp()
-    const agentDir = join(root, '.prime', 'agent')
+    const agentDir = join(root, '.omp', 'agent')
     mkdirSync(agentDir, { recursive: true })
-    writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({
-      packages: ['local-package'],
+    writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({ packages: ['local-package'] }))
+    writeFileSync(join(agentDir, 'mcp.json'), JSON.stringify({
       mcpServers: { 'local-server': { type: 'stdio', command: 'local-command' } },
     }))
     const service = new PluginService(null, async (path) => realpathSync(path), { agentDir })
@@ -204,42 +204,45 @@ describe('PluginService discovery', () => {
     expect(mcpRecords[0]).toMatchObject({ location: 'user' })
   })
 
-  it('keeps every user and project Prime MCP definition visible but unavailable', async () => {
+  it('surfaces native stdio and remote MCP definitions while dropping unsupported shapes', async () => {
     const root = temp()
     const agentDir = join(root, 'agent')
     const project = join(root, 'project')
-    const projectAgentDir = join(project, '.prime', 'agent')
+    const projectAgentDir = join(project, '.omp')
     mkdirSync(agentDir)
     mkdirSync(projectAgentDir, { recursive: true })
-    writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({ mcpServers: {
+    writeFileSync(join(agentDir, 'mcp.json'), JSON.stringify({ mcpServers: {
       'command-only': { command: 'npx', args: ['server'] },
+      'remote-net': { type: 'http', url: 'https://mcp.example.com/mcp' },
       'legacy-scalar': 'legacy-owned-value',
     } }))
-    writeFileSync(join(projectAgentDir, 'settings.json'), JSON.stringify({ mcpServers: {
+    writeFileSync(join(projectAgentDir, 'mcp.json'), JSON.stringify({ mcpServers: {
       'future-shape': { transport: 'future', endpoint: 42 },
       'null-shape': null,
+      'project-net': { type: 'sse', url: 'https://project.example/mcp' },
     } }))
     const service = new PluginService(null, async (path) => realpathSync(path), { agentDir })
 
     const records = (await service.list(project)).skills.filter((item) => item.kind === 'mcp')
 
-    for (const [name, location] of [
-      ['command-only', 'user'], ['legacy-scalar', 'user'],
-      ['future-shape', 'project'], ['null-shape', 'project'],
-    ] as const) {
+    expect(records).toContainEqual(expect.objectContaining({ name: 'command-only', location: 'user', enabled: true }))
+    expect(records.find((item) => item.name === 'command-only')).not.toHaveProperty('availability')
+    for (const [name, location] of [['remote-net', 'user'], ['project-net', 'project']] as const) {
       expect(records).toContainEqual(expect.objectContaining({
-        name, location, availability: { available: false, detail: expect.stringContaining('managed outside PiRig') },
+        name, location, availability: { available: false, detail: expect.stringContaining('outside PiRig') },
       }))
     }
-    expect(records.find((item) => item.name === 'legacy-scalar')?.description).not.toContain('legacy-owned-value')
-    expect(records.find((item) => item.name === 'command-only')?.description).toContain('Managed outside PiRig')
+    for (const name of ['legacy-scalar', 'future-shape', 'null-shape']) {
+      expect(records.find((item) => item.name === name)).toBeUndefined()
+    }
+    expect(records.find((item) => item.name === 'command-only')?.description).toContain('Local stdio')
 
-    await expect(service.mutateCapability({ kind: 'mcp', action: 'remove', name: 'legacy-scalar', scope: 'user' }))
+    await expect(service.mutateCapability({ kind: 'mcp', action: 'remove', name: 'remote-net', scope: 'user' }))
       .resolves.toMatchObject({ ok: true })
-    await expect(service.mutateCapability({ kind: 'mcp', action: 'remove', name: 'null-shape', scope: 'project', projectPath: project }))
+    await expect(service.mutateCapability({ kind: 'mcp', action: 'remove', name: 'project-net', scope: 'project', projectPath: project }))
       .resolves.toMatchObject({ ok: true })
-    expect(JSON.parse(readFileSync(join(agentDir, 'settings.json'), 'utf8')).mcpServers).not.toHaveProperty('legacy-scalar')
-    expect(JSON.parse(readFileSync(join(projectAgentDir, 'settings.json'), 'utf8')).mcpServers).not.toHaveProperty('null-shape')
+    expect(JSON.parse(readFileSync(join(agentDir, 'mcp.json'), 'utf8')).mcpServers).not.toHaveProperty('remote-net')
+    expect(JSON.parse(readFileSync(join(projectAgentDir, 'mcp.json'), 'utf8')).mcpServers).not.toHaveProperty('project-net')
   })
 
   it.each(['omp', 'omp', 'pi'] as const)('does not let saturated %s package discovery hide user or project MCP rows', async (harness) => {
@@ -251,22 +254,16 @@ describe('PluginService discovery', () => {
     mkdirSync(projectAgentDir, { recursive: true })
     const packages = Array.from({ length: 2_500 }, (_, index) => `npm:catalog-saturation-${index}`)
     if (harness === 'pi') packages[0] = 'npm:pi-mcp-adapter'
-    const userSettings = harness === 'omp'
-      ? { packages, mcpServers: { 'user-must-be-visible': null } }
-      : { packages }
-    const projectSettings = harness === 'omp'
-      ? { packages, mcpServers: { 'project-must-be-visible': null } }
-      : { packages }
+    const userSettings = { packages }
+    const projectSettings = { packages }
     writeFileSync(join(agentDir, 'settings.json'), JSON.stringify(userSettings))
     writeFileSync(join(projectAgentDir, 'settings.json'), JSON.stringify(projectSettings))
-    if (harness !== 'omp') {
-      writeFileSync(join(agentDir, 'mcp.json'), JSON.stringify({ mcpServers: {
-        'user-must-be-visible': { type: 'http', url: 'https://user.example/mcp' },
-      } }))
-      writeFileSync(join(projectAgentDir, 'mcp.json'), JSON.stringify({ mcpServers: {
-        'project-must-be-visible': { type: 'http', url: 'https://project.example/mcp' },
-      } }))
-    }
+    writeFileSync(join(agentDir, 'mcp.json'), JSON.stringify({ mcpServers: {
+      'user-must-be-visible': { type: 'http', url: 'https://user.example/mcp' },
+    } }))
+    writeFileSync(join(projectAgentDir, 'mcp.json'), JSON.stringify({ mcpServers: {
+      'project-must-be-visible': { type: 'http', url: 'https://project.example/mcp' },
+    } }))
     const service = new PluginService(null, async (path) => realpathSync(path), { agentDir, harness })
 
     const records = (await service.list(project)).skills.filter((item) => item.kind === 'mcp')
@@ -289,9 +286,9 @@ describe('PluginService discovery', () => {
     if (harness === 'pi') writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({ packages: ['npm:pi-mcp-adapter'] }))
     const mcpServers = Object.fromEntries(Array.from({ length: 2_501 }, (_, index) => [
       `server-${index}`,
-      harness === 'omp' ? null : { type: 'http', url: 'https://mcp.example/server' },
+      { type: 'http', url: 'https://mcp.example/server' },
     ]))
-    const filename = harness === 'omp' ? 'settings.json' : 'mcp.json'
+    const filename = 'mcp.json'
     const settingsPath = scope === 'user' ? join(agentDir, filename) : join(projectAgentDir, filename)
     writeFileSync(settingsPath, JSON.stringify({ mcpServers }))
     const service = new PluginService(null, async (path) => realpathSync(path), { agentDir, harness })
@@ -342,10 +339,10 @@ describe('PluginService discovery', () => {
     Object.defineProperty(definitions, '__proto__', {
       value: { type: 'http', url: 'https://prototype.example/mcp' }, enumerable: true, configurable: true, writable: true,
     })
-    definitions['control\u0001key'] = null
-    definitions[longKey] = 'legacy'
-    definitions[oversizedKey] = 'direct-harness-cleanup-required'
-    writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({ mcpServers: definitions }))
+    definitions['control\u0001key'] = { type: 'http', url: 'https://control.example/mcp' }
+    definitions[longKey] = { type: 'http', url: 'https://long.example/mcp' }
+    definitions[oversizedKey] = { type: 'http', url: 'https://oversized.example/mcp' }
+    writeFileSync(join(agentDir, 'mcp.json'), JSON.stringify({ mcpServers: definitions }))
     const service = new PluginService(null, async (path) => resolve(path), { agentDir })
 
     const records = (await service.list()).skills.filter((item) => item.kind === 'mcp' && item.location === 'user')
@@ -368,15 +365,15 @@ describe('PluginService discovery', () => {
     await expect(service.mutateCapability({
       kind: 'mcp', action: 'remove', name: 'oversized', definitionKey: oversizedKey, scope: 'user',
     } as never)).rejects.toThrow('exceeds the supported removal limit')
-    await expect(removeMcpDefinition(join(agentDir, 'settings.json'), {
+    await expect(removeMcpDefinition(join(agentDir, 'mcp.json'), {
       name: 'oversized', definitionKey: oversizedKey,
     })).rejects.toThrow('exceeds the supported removal limit')
-    expect(Object.keys(JSON.parse(readFileSync(join(agentDir, 'settings.json'), 'utf8')).mcpServers)).toEqual([oversizedKey])
+    expect(Object.keys(JSON.parse(readFileSync(join(agentDir, 'mcp.json'), 'utf8')).mcpServers)).toEqual([oversizedKey])
   })
 
   it('uses package manifest metadata and collapses an associated MCP bridge row', async () => {
     const root = temp()
-    const agentDir = join(root, '.prime', 'agent')
+    const agentDir = join(root, '.omp', 'agent')
     const packageRoot = join(root, 'supabase-bridge')
     mkdirSync(agentDir, { recursive: true })
     mkdirSync(packageRoot)
@@ -387,6 +384,8 @@ describe('PluginService discovery', () => {
     }))
     writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({
       packages: [packageRoot],
+    }))
+    writeFileSync(join(agentDir, 'mcp.json'), JSON.stringify({
       mcpServers: { supabase: { type: 'http', url: 'https://mcp.supabase.com/mcp' } },
     }))
     const service = new PluginService(null, async (path) => resolve(path), { agentDir })
@@ -399,7 +398,7 @@ describe('PluginService discovery', () => {
 
   it('uses a normalized slug instead of exposing a package path when metadata is unavailable', async () => {
     const root = temp()
-    const agentDir = join(root, '.prime', 'agent')
+    const agentDir = join(root, '.omp', 'agent')
     const packageRoot = join(root, 'My Package')
     mkdirSync(agentDir, { recursive: true })
     mkdirSync(packageRoot)
@@ -566,7 +565,7 @@ describe('PluginService discovery', () => {
     const root = temp()
     const agentDir = join(root, 'agent')
     const project = join(root, 'project')
-    const projectAgentDir = join(project, '.prime', 'agent')
+    const projectAgentDir = join(project, '.omp')
     const skillDir = join(agentDir, 'skills', 'local')
     mkdirSync(skillDir, { recursive: true }); mkdirSync(projectAgentDir, { recursive: true })
     writeFileSync(join(skillDir, 'SKILL.md'), '---\nname: local\n---\nLocal skill')
@@ -578,7 +577,7 @@ describe('PluginService discovery', () => {
 
     expect(catalog.warnings).toEqual([
       { scope: 'user', path: join(agentDir, 'settings.json'), message: 'settings.json invalid — plugins hidden' },
-      { scope: 'project', path: join(realpathSync(project), '.prime', 'agent', 'settings.json'), message: 'settings.json invalid — plugins hidden' },
+      { scope: 'project', path: join(realpathSync(project), '.omp', 'settings.json'), message: 'settings.json invalid — plugins hidden' },
     ])
     expect(catalog.skills).toContainEqual(expect.objectContaining({ name: 'local', kind: 'skill' }))
   })
@@ -587,7 +586,7 @@ describe('PluginService discovery', () => {
     const root = temp()
     const agentDir = join(root, 'agent')
     const project = join(root, 'project')
-    const projectAgentDir = join(project, '.prime', 'agent')
+    const projectAgentDir = join(project, '.omp')
     const userPrompt = join(root, 'agent', 'user-prompt.md')
     const projectPrompt = join(project, 'project-prompt.md')
     mkdirSync(agentDir); mkdirSync(projectAgentDir, { recursive: true })
@@ -608,7 +607,7 @@ describe('PluginService discovery', () => {
     const root = temp()
     const agentDir = join(root, 'agent')
     const project = join(root, 'project')
-    const projectAgentDir = join(project, '.prime', 'agent')
+    const projectAgentDir = join(project, '.omp')
     const projectPrompt = join(project, 'project-prompt.md')
     mkdirSync(agentDir); mkdirSync(projectAgentDir, { recursive: true })
     writeFileSync(projectPrompt, '# Project prompt')
@@ -632,7 +631,7 @@ describe('PluginService discovery', () => {
     expect(service.authorizeReveal(projectPrompt)).toBe(realpathSync(projectPrompt))
 
     expect(await projectsService.remove('project')).toBe(true)
-    await expect(service.list(project)).rejects.toThrow(/not inside an added PiRig project/)
+    await expect(service.list(project)).rejects.toThrow(/not inside an added .* project/)
     expect(() => service.authorizeReveal(projectPrompt)).toThrow('plugin path was not discovered')
   })
 
@@ -701,7 +700,7 @@ describe('PluginService discovery', () => {
     const root = temp()
     const agentDir = join(root, 'agent')
     const project = join(root, 'project')
-    const projectAgentDir = join(project, '.prime', 'agent')
+    const projectAgentDir = join(project, '.omp')
     const notes = join(project, 'notes')
     const outside = join(root, 'outside.md')
     mkdirSync(agentDir); mkdirSync(projectAgentDir, { recursive: true }); mkdirSync(notes)
@@ -742,7 +741,7 @@ describe('PluginService MCP connections', () => {
     writeFileSync(settingsPath, original)
 
     await expect(updateMcpState(settingsPath, { name: 'local', scope: 'user', enabled: false }))
-      .resolves.toMatchObject({ ok: false, reason: 'blocked', output: expect.stringContaining('Prime Agent MCP servers are managed outside PiRig') })
+      .resolves.toMatchObject({ ok: false, reason: 'blocked', output: expect.stringContaining('MCP management requires an OMP or Pi harness') })
     expect(readFileSync(settingsPath, 'utf8')).toBe(original)
   })
 
@@ -980,7 +979,7 @@ describe('PluginService MCP connections', () => {
     const agentDir = join(root, 'agent')
     mkdirSync(agentDir)
     if (harness === 'pi') writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({ packages: ['npm:pi-mcp-adapter'] }))
-    const settingsPath = join(agentDir, harness === 'omp' ? 'settings.json' : 'mcp.json')
+    const settingsPath = join(agentDir, 'mcp.json')
     writeFileSync(settingsPath, JSON.stringify({ mcpServers: { remote: definition } }))
     const service = new PluginService(null, async (path) => resolve(path), { agentDir, harness })
 
@@ -1007,7 +1006,7 @@ describe('PluginService MCP connections', () => {
     const root = temp()
     const agentDir = join(root, 'agent')
     mkdirSync(agentDir)
-    writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({ mcpServers: {
+    writeFileSync(join(agentDir, 'mcp.json'), JSON.stringify({ mcpServers: {
       remote: { type: 'http', url: 'https://mcp.example/mcp', oauth: true, enabled: true },
       keep: { type: 'http', url: 'https://keep.example/mcp', enabled: true },
     } }))
@@ -1015,12 +1014,12 @@ describe('PluginService MCP connections', () => {
 
     await expect(service.mutateCapability({ kind: 'mcp', action: 'remove', name: 'remote', scope: 'user' }))
       .resolves.toMatchObject({ ok: true })
-    expect(JSON.parse(readFileSync(join(agentDir, 'settings.json'), 'utf8')).mcpServers).toEqual({
+    expect(JSON.parse(readFileSync(join(agentDir, 'mcp.json'), 'utf8')).mcpServers).toEqual({
       keep: { type: 'http', url: 'https://keep.example/mcp', enabled: true },
     })
   })
 
-  it('does not offer a writable MCP transport for Prime Agent', async () => {
+  it('rejects network MCP transports while managing local stdio definitions for OMP', async () => {
     const root = temp()
     const agentDir = join(root, 'agent')
     mkdirSync(agentDir)
@@ -1029,7 +1028,8 @@ describe('PluginService MCP connections', () => {
     await expect(service.connectMcp({ name: 'remote', scope: 'user', type: 'http', url: 'https://mcp.example/mcp' }))
       .rejects.toThrow('managed outside PiRig')
     await expect(service.connectMcp({ name: 'local', scope: 'user', type: 'stdio', command: 'npx' }))
-      .rejects.toThrow('only manages local stdio MCP definitions for OMP and Pi')
+      .resolves.toMatchObject({ ok: true })
+    expect(JSON.parse(readFileSync(join(agentDir, 'mcp.json'), 'utf8')).mcpServers.local).toMatchObject({ command: 'npx', enabled: true })
     expect(existsSync(join(agentDir, 'settings.json'))).toBe(false)
   })
 
@@ -1054,7 +1054,7 @@ describe('PluginService MCP connections', () => {
     const root = temp()
     const agentDir = join(root, 'agent')
     mkdirSync(agentDir)
-    writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({ mcpServers: {
+    writeFileSync(join(agentDir, 'mcp.json'), JSON.stringify({ mcpServers: {
       docs: { type: 'http', url: 'https://docs.example/mcp', oauth: true },
       keep: { type: 'http', url: 'https://keep.example/mcp' },
     } }))
@@ -1063,7 +1063,7 @@ describe('PluginService MCP connections', () => {
     const response = await service.mutateCapability({ kind: 'mcp', action: 'remove', name: 'docs', scope: 'user' })
 
     expect(response.ok).toBe(true)
-    expect(JSON.parse(readFileSync(join(agentDir, 'settings.json'), 'utf8')).mcpServers).toEqual({ keep: { type: 'http', url: 'https://keep.example/mcp' } })
+    expect(JSON.parse(readFileSync(join(agentDir, 'mcp.json'), 'utf8')).mcpServers).toEqual({ keep: { type: 'http', url: 'https://keep.example/mcp' } })
   })
 
   it('removes only the MCP definition when an associated package source is forged into the request', async () => {
@@ -1072,7 +1072,7 @@ describe('PluginService MCP connections', () => {
     const executable = join(root, 'prime-agent.cjs')
     const capture = join(root, 'argv.json')
     mkdirSync(agentDir)
-    writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({ mcpServers: {
+    writeFileSync(join(agentDir, 'mcp.json'), JSON.stringify({ mcpServers: {
       docs: { type: 'http', url: 'https://docs.example/mcp' },
     } }))
     writeFileSync(executable, `#!/usr/bin/env node\nrequire('node:fs').writeFileSync(${JSON.stringify(capture)}, JSON.stringify(process.argv.slice(2))); process.stdout.write('removed\\n')\n`)
@@ -1084,7 +1084,7 @@ describe('PluginService MCP connections', () => {
     })).resolves.toMatchObject({ ok: true })
 
     expect(existsSync(capture)).toBe(false)
-    expect(JSON.parse(readFileSync(join(agentDir, 'settings.json'), 'utf8')).mcpServers).toEqual({})
+    expect(JSON.parse(readFileSync(join(agentDir, 'mcp.json'), 'utf8')).mcpServers).toEqual({})
   })
 
   it('enables an externally disabled package without changing partially filtered packages', async () => {
@@ -1093,8 +1093,8 @@ describe('PluginService MCP connections', () => {
     mkdirSync(agentDir)
     const settingsPath = join(agentDir, 'settings.json')
     const partial = { source: 'npm:partial', extensions: [], skills: ['skills/review'], prompts: [], themes: [] }
-    writeFileSync(settingsPath, JSON.stringify({ packages: [{ source: 'npm:disabled', extensions: [], skills: [], prompts: [], themes: [] }, partial] }))
-    const service = new PluginService(null, async (path) => resolve(path), { agentDir })
+    writeFileSync(settingsPath, JSON.stringify({ packages: [{ source: 'npm:disabled', extensions: [], skills: [], prompts: [], themes: [] }, partial], pirigDisabledPackages: { 'npm:disabled': 'npm:disabled' } }))
+    const service = new PluginService(null, async (path) => resolve(path), { agentDir, harness: 'pi' })
     const before = await service.list()
     expect(before.skills.find((skill) => skill.source === 'npm:disabled')?.enabled).toBe(false)
     expect(before.skills.find((skill) => skill.source === 'npm:partial')?.enabled).toBe(true)
@@ -1130,7 +1130,7 @@ describe('PluginService MCP connections', () => {
     mkdirSync(agentDir)
     const original = { source: 'npm:acme-tools', skills: ['skills/review/SKILL.md'] }
     writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({ packages: [original], keep: true }))
-    const service = new PluginService(null, async (path) => resolve(path), { agentDir })
+    const service = new PluginService(null, async (path) => resolve(path), { agentDir, harness: 'pi' })
 
     expect((await service.mutateCapability({ kind: 'package', action: 'disable', name: 'acme-tools', source: 'npm:acme-tools', scope: 'user' })).ok).toBe(true)
     let settings = JSON.parse(readFileSync(join(agentDir, 'settings.json'), 'utf8'))
@@ -1439,7 +1439,7 @@ describe('PluginService MCP connections', () => {
 
   it('registers a standalone project extension through Prime package install --local', async () => {
     const root = temp()
-    const agentDir = join(root, '.prime', 'agent')
+    const agentDir = join(root, '.omp', 'agent')
     const project = join(root, 'project')
     const extension = join(root, 'review.ts')
     const executable = join(root, 'prime-agent.cjs')

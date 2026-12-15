@@ -30,17 +30,19 @@ describe('app:reveal-path authorization', () => {
   function revealHarness(overrides: { projects?: unknown; sessions?: unknown; plugins?: unknown }) {
     const services = {
       meta: {},
-      projects: overrides.projects ?? serviceStub(),
-      sessions: { ...serviceStub(), onDidChange: vi.fn(() => vi.fn()), ...(overrides.sessions as object | undefined) },
       agents: serviceStub(),
       terminals: serviceStub(),
       git: serviceStub(),
-      plugins: overrides.plugins ?? serviceStub(),
       settings: serviceStub(),
       heartbeats: serviceStub(),
       schedules: { ...serviceStub(), onDidChange: vi.fn(() => vi.fn()) },
       browser: { ...serviceStub(), onDidChange: vi.fn(() => vi.fn()), onPointer: vi.fn(() => vi.fn()), onActivity: vi.fn(() => vi.fn()) },
-      omp: harnessStub(),
+      omp: {
+        ...harnessStub(),
+        projects: overrides.projects ?? serviceStub(),
+        sessions: { ...serviceStub(), onDidChange: vi.fn(() => vi.fn()), ...(overrides.sessions as object | undefined) },
+        plugins: overrides.plugins ?? serviceStub(),
+      },
       pi: harnessStub(),
     }
     electronMocks.ipcMain.handle.mockClear()
@@ -121,7 +123,6 @@ describe('session change IPC', () => {
     const services = {
       meta: {},
       projects: serviceStub(),
-      sessions,
       agents: serviceStub(),
       terminals: serviceStub(),
       git: serviceStub(),
@@ -129,7 +130,7 @@ describe('session change IPC', () => {
       settings: serviceStub(),
       schedules: serviceStub(),
       browser: { ...serviceStub(), onDidChange: vi.fn(() => vi.fn()), onPointer: vi.fn(() => vi.fn()), onActivity: vi.fn(() => vi.fn()) },
-      omp: harnessStub(),
+      omp: { ...harnessStub(), sessions },
       pi: harnessStub(),
     }
     const expectedUrl = 'pirig://app/'
@@ -232,7 +233,12 @@ describe('shell-facing app handlers', () => {
       settings: serviceStub(),
       schedules: serviceStub(),
       browser: { ...serviceStub(), onDidChange: vi.fn(() => vi.fn()), onPointer: vi.fn(() => vi.fn()), onActivity: vi.fn(() => vi.fn()) },
-      omp: harnessStub(),
+      omp: {
+        ...harnessStub(),
+        projects: (overrides.projects as object | undefined) ?? serviceStub(),
+        sessions: { ...serviceStub(), onDidChange: vi.fn(() => () => undefined), ...((overrides.sessions as object | undefined) ?? {}) },
+        plugins: (overrides.plugins as object | undefined) ?? serviceStub(),
+      },
       pi: harnessStub(),
       ...overrides,
     }
@@ -349,7 +355,7 @@ describe('IPC registration lifecycle', () => {
       settings: serviceStub(),
       schedules: { ...serviceStub(), onDidChange: vi.fn(() => vi.fn()) },
       browser: { ...serviceStub(), onDidChange: vi.fn(() => vi.fn()), onPointer: vi.fn(() => vi.fn()), onActivity: vi.fn(() => vi.fn()) },
-      omp: harnessStub(),
+      omp: { ...harnessStub(), sessions: { ...serviceStub(), onDidChange: vi.fn(() => unsubscribe) } },
       pi: harnessStub(),
     }
   }

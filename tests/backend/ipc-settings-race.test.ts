@@ -32,7 +32,7 @@ describe('settings IPC transition ownership', () => {
     if (refreshFails) refresh.mockRejectedValueOnce(new Error('Retirement failed'))
     const services = ipcServiceStubs()
     services.settings = settings
-    services.agents = { ...services.agents as object, requestRuntimeEnvironmentRefresh: refresh }
+    services.omp = { ...services.omp as object, agents: { requestRuntimeEnvironmentRefresh: refresh } }
     const url = 'pirig://app/'
     const sender = { id: 1, getURL: () => url, mainFrame: { url }, isDestroyed: () => false }
     registration = registerIpc(services as never, url)
