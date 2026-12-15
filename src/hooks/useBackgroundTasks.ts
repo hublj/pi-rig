@@ -150,18 +150,13 @@ export function useBackgroundTasks(bridge: PiRigApi | null, options: BackgroundT
       try {
         await bridge?.agent.command(task.runtimeId, { type: 'abort' })
         return true
-      } catch {
-        // The abort queue can sit behind a tool that cannot see it. Escalate to a
-        // runtime stop, which closes the model stream and kills the process tree.
-        try {
-          await bridge?.agent.stop(task.runtimeId)
-          setTasks((current) => markBackgroundTaskStopped(current, id))
-          return true
-        } catch (error) {
-          reportError?.(new Error(`Could not stop background task: ${errorMessage(error)}`))
-          setTasks((current) => revertBackgroundTaskStopping(current, id, requestedAt))
-          return false
-        }
+      } catch (error) {
+        // Never stop the runtime to reach one row: the kernel stays resident
+        // (a restart wipes its prefix cache), and abort is only the turn's own
+        // signal, not a reason to pull the plug. Put the row back and say why.
+        reportError?.(new Error(`Could not stop background task: ${errorMessage(error)}`))
+        setTasks((current) => revertBackgroundTaskStopping(current, id, requestedAt))
+        return false
       }
     },
     [bridge, reportError],
@@ -182,12 +177,10 @@ export function useBackgroundTasks(bridge: PiRigApi | null, options: BackgroundT
     await Promise.all([...runtimes].map(async (runtimeId) => {
       try {
         await bridge?.agent.command(runtimeId, { type: 'abort' })
-      } catch {
-        try {
-          await bridge?.agent.stop(runtimeId)
-        } catch (error) {
-          reportError?.(new Error(`Could not stop background tasks: ${errorMessage(error)}`))
-        }
+      } catch (error) {
+        // Same rule as a single stop: a failed abort is reported, never answered
+        // by stopping the runtime.
+        reportError?.(new Error(`Could not stop background tasks: ${errorMessage(error)}`))
       }
     }))
   }, [bridge, reportError, stop])

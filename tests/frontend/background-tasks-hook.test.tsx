@@ -118,6 +118,46 @@ describe('useBackgroundTasks stop path', () => {
     expect(fake.command).toHaveBeenCalledWith('runtime-1', { type: 'abort' })
   })
 
+  it('reports a failed abort and puts the row back without stopping the runtime', async () => {
+    const reportError = vi.fn()
+    const command = vi.fn(async () => { throw new Error('abort timed out') })
+    const fake = fakeBridge({ cancelBackgroundTask: vi.fn(async () => false), command })
+    let latest: BackgroundTasksController | undefined
+    function Harness() {
+      latest = useBackgroundTasks(fake.bridge, { activeSessionFile: '/sessions/one.jsonl', reportError })
+      return null
+    }
+    await act(async () => { root.render(<Harness />) })
+    await act(async () => { fake.emit(startEvent()) })
+
+    let stopped = true
+    await act(async () => { stopped = await latest!.stop(latest!.tasks[0].id) })
+
+    expect(stopped).toBe(false)
+    // A failed turn signal is never answered by killing the kernel.
+    expect(fake.stop).not.toHaveBeenCalled()
+    expect(latest?.tasks[0].status).toBe('running')
+    expect(reportError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('Could not stop background task') }))
+  })
+
+  it('reports a failed abort during stop-all without stopping the runtime', async () => {
+    const reportError = vi.fn()
+    const command = vi.fn(async () => { throw new Error('abort timed out') })
+    const fake = fakeBridge({ command })
+    let latest: BackgroundTasksController | undefined
+    function Harness() {
+      latest = useBackgroundTasks(fake.bridge, { activeSessionFile: '/sessions/one.jsonl', reportError })
+      return null
+    }
+    await act(async () => { root.render(<Harness />) })
+    await act(async () => { fake.emit(startEvent()) })
+
+    await act(async () => { await latest!.stopAll() })
+
+    expect(fake.stop).not.toHaveBeenCalled()
+    expect(reportError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('Could not stop background tasks') }))
+  })
+
   it('cancels a harness-detached job through the kernel without touching the runtime', async () => {
     const fake = fakeBridge()
     let latest: BackgroundTasksController | undefined
