@@ -2,7 +2,7 @@
 import { act, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { AutomationScheduleRecord, PrimeModelDescriptor, ProjectRecord, ScheduleTiming } from '../../src/types/api'
+import type { AutomationScheduleRecord, AgentModelDescriptor, ProjectRecord, ScheduleTiming } from '../../src/types/api'
 import { I18nProvider, translate } from '../../src/lib/i18n'
 import { ScheduledPage } from '../../src/pages/ScheduledPage'
 
@@ -36,7 +36,7 @@ const task: AutomationScheduleRecord = {
   execution: { model: 'provider/model', thinking: 'auto', speed: 'normal' }, status: 'active', createdBy: 'user', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', runs: [],
 }
 const project: ProjectRecord = { id: 'project', harness: 'omp', name: 'Project', path: '/project', primaryFolder: '/project', folders: ['/project'], pinned: false, createdAt: '', lastOpenedAt: '', sessionCount: 0 }
-const model: PrimeModelDescriptor = { key: 'provider/model', provider: 'provider', id: 'model', name: 'Model', reasoning: true, input: ['text'], contextWindow: 100000, maxTokens: 1000, availableThinkingLevels: ['medium'], fastModeSupported: false, available: true }
+const model: AgentModelDescriptor = { key: 'provider/model', provider: 'provider', id: 'model', name: 'Model', reasoning: true, input: ['text'], contextWindow: 100000, maxTokens: 1000, availableThinkingLevels: ['medium'], fastModeSupported: false, available: true }
 
 it.each(['updated', 'deleted'])('keeps the edit revision and never creates when the catalog is %s', async (change) => {
   const onCreate = vi.fn(noop)

@@ -4,7 +4,7 @@ import { errorMessage } from '@/lib/errors'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import { detectRendererPlatform } from '@/lib/platform-shortcuts'
 import { BrowserGlobe, Modal } from '@/components/ui'
-import type { AppMeta, AppSettings, CustomModelProbeRequest, CustomModelProbeResult, CustomProvidersSnapshot, CustomProviderSaveInput, KernelHealth, PrimeModelCatalog, ProjectRecord, SessionRecord } from '@/types/api'
+import type { AppMeta, AppSettings, CustomModelProbeRequest, CustomModelProbeResult, CustomProvidersSnapshot, CustomProviderSaveInput, KernelHealth, AgentModelCatalog, ProjectRecord, SessionRecord } from '@/types/api'
 import { AboutSettings } from './settings/AboutSettings'
 import { AgentSettings } from './settings/AgentSettings'
 import { ArchivedChatsSettings } from './settings/ArchivedChatsSettings'
@@ -33,7 +33,7 @@ const sections: Array<{ id: SettingsSection; label: MessageKey; icon: ComponentT
 interface SettingsPageProps {
   settings: AppSettings
   meta?: AppMeta | null
-  providerCatalog: PrimeModelCatalog | null
+  providerCatalog: AgentModelCatalog | null
   onUpdate: SettingsUpdate
   onClose(): void
   onResetBrowser(): Promise<void> | void

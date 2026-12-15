@@ -1,6 +1,6 @@
 import { parseContextUsage } from '../../../src/lib/usage'
 export { parseContextUsage, parseSessionUsage } from '../../../src/lib/usage'
-import type { AgentTodoPhase, HarnessId, PrimeContextUsage, RuntimeInfo, SessionActionSnapshot } from '../../../src/types/api'
+import type { AgentTodoPhase, HarnessId, AgentContextUsage, RuntimeInfo, SessionActionSnapshot } from '../../../src/types/api'
 import { parseAgentTodoPhases } from '../../../src/lib/agent-todos'
 import { MAX_QUEUED_ACTIONS } from '../../../src/lib/session-actions'
 import { extensionInjections } from '../extension-manifest'
@@ -32,7 +32,7 @@ export interface PromptPrefixReading {
 /** Harness-specific fields read from get_state data, normalized to Prime vocabulary. */
 export interface HarnessStateReading {
   serviceTier?: 'default' | 'priority'
-  contextUsage?: PrimeContextUsage
+  contextUsage?: AgentContextUsage
   sessionActions?: SessionActionSnapshot
   /** Task list the harness reports in get_state; absent when it reports none. */
   todoPhases?: AgentTodoPhase[]

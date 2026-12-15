@@ -16,8 +16,8 @@ import {
 import { runTranscriptRead } from '@/app/transcript-load'
 import { reconcileTranscripts } from '@/app/transcript-reconcile'
 import type { WorkspaceSnapshot } from '@/app/workspace'
-import { createPrimeEventBuffer, createSteerAcceptedEvent, createSteerPickupEvent, replayPrimeEvents } from '@/lib/events'
-import type { PrimeEventBuffer } from '@/lib/events'
+import { createAgentEventBuffer, createSteerAcceptedEvent, createSteerPickupEvent, replayPrimeEvents } from '@/lib/events'
+import type { AgentEventBuffer } from '@/lib/events'
 import { keepLiveCompactionReasons } from '@/lib/events/compaction'
 import { previewMatchesPrompt } from '@/lib/session-actions'
 import { findRuntimeForWorkspace, workspaceCwd } from '@/lib/workspace'
@@ -48,7 +48,7 @@ interface TranscriptLoad {
   initial: boolean
   generation: number
   sessionFile: string
-  eventBuffer: PrimeEventBuffer
+  eventBuffer: AgentEventBuffer
   runtimeId?: string
   reconciliation: boolean
   admissionRevision: number
@@ -232,7 +232,7 @@ export function useWorkspaceRuntime({
       sessionFile: session?.filePath,
     }
     transcriptLoadRef.current = bridge && session?.filePath
-      ? { initial: true, generation, sessionFile: session.filePath, eventBuffer: createPrimeEventBuffer(), reconciliation: false, admissionRevision: 0 }
+      ? { initial: true, generation, sessionFile: session.filePath, eventBuffer: createAgentEventBuffer(), reconciliation: false, admissionRevision: 0 }
       : null
     const queueOwner = queuedPromptOwner(project, session, nextRuntime, generation)
     const queuedPrompts = queueOwner ? queuedPromptsByOwnerRef.current.get(queueOwner) ?? [] : []
@@ -279,7 +279,7 @@ export function useWorkspaceRuntime({
       eventBuffer: previousLoad?.generation === selected.generation
         && previousLoad.sessionFile === selected.sessionFile
         ? previousLoad.eventBuffer
-        : createPrimeEventBuffer(),
+        : createAgentEventBuffer(),
       runtimeId,
       reconciliation,
       admissionRevision: promptAdmissionRevisionRef.current,

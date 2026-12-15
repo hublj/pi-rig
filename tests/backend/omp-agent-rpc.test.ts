@@ -9,7 +9,7 @@ import { RpcRuntime } from '../../electron/main/agent-rpc/runtime'
 import { RPC_READ_FRAME_LIMIT_BYTES } from '../../electron/main/jsonl-limits'
 import { OmpModelCatalogService, MAX_CATALOG_PROVIDERS } from '../../electron/main/providers-omp'
 import { ScheduledRunExecutor } from '../../electron/main/schedules/executor'
-import type { PrimeModelDescriptor } from '../../src/types/api'
+import type { AgentModelDescriptor } from '../../src/types/api'
 import { waitUntil } from '../helpers/wait'
 
 const dirs: string[] = []
@@ -107,7 +107,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   return { cwd, executable }
 }
 
-const lunaModel: PrimeModelDescriptor = {
+const lunaModel: AgentModelDescriptor = {
   key: 'openai-codex/gpt-5.6-luna', provider: 'openai-codex', id: 'gpt-5.6-luna', name: 'Luna GPT-5.6',
   reasoning: true, input: ['text', 'image'], contextWindow: 200_000, maxTokens: 64_000,
   availableThinkingLevels: ['off', 'low', 'medium', 'high'], fastModeSupported: true, available: true,

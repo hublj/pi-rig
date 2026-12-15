@@ -6,11 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import { Composer } from '../../src/components/Composer'
 import { groupModelsByProvider } from '../../src/hooks/useProviderCatalog'
-import type { BrowserAnnotation, PrimeModelDescriptor, PrimeProviderDescriptor, PromptDeliveryIntent, PromptImage, SessionRecord, TerminalPromptContext, TerminalSelectionContext } from '../../src/types/api'
+import type { BrowserAnnotation, AgentModelDescriptor, AgentProviderDescriptor, PromptDeliveryIntent, PromptImage, SessionRecord, TerminalPromptContext, TerminalSelectionContext } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-const models: PrimeModelDescriptor[] = [
+const models: AgentModelDescriptor[] = [
   {
     key: 'provider/vision',
     provider: 'provider',
@@ -25,7 +25,7 @@ const models: PrimeModelDescriptor[] = [
     available: true,
   },
 ]
-const providers: PrimeProviderDescriptor[] = [
+const providers: AgentProviderDescriptor[] = [
   {
     id: 'provider',
     name: 'Provider',

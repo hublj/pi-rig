@@ -1,5 +1,5 @@
 import { supportsFastMode } from 'prime-agent-ai'
-import type { PrimeModelCatalog, PrimeModelDescriptor, PrimeProviderDescriptor } from '../../src/types/api'
+import type { AgentModelCatalog, AgentModelDescriptor, AgentProviderDescriptor } from '../../src/types/api'
 import { harnessVersion } from './lib/harness-version'
 import { boundedInteger, CATALOG_TTL_MS, catalogLimitWarnings, limitCatalogRelations, modelKey, requireCatalogModel, type ModelCatalogProvider } from './model-catalog'
 import { withModelVisibility } from './model-visibility'
@@ -40,7 +40,7 @@ export interface ValidatedModelEntry {
   id: string
   reasoning: boolean
   /** Descriptor fields derived purely from the shared entry shape. */
-  descriptor: Omit<PrimeModelDescriptor, 'availableThinkingLevels'>
+  descriptor: Omit<AgentModelDescriptor, 'availableThinkingLevels'>
 }
 
 export function validateModelEntry(value: unknown): ValidatedModelEntry | null {
@@ -85,10 +85,10 @@ export interface CliModelCatalogOptions {
 export abstract class CliModelCatalogService implements ModelCatalogProvider {
   protected readonly timeoutMs: number
   protected readonly maxOutputBytes: number
-  private cachedCatalog: PrimeModelCatalog | null = null
+  private cachedCatalog: AgentModelCatalog | null = null
   private cachedAt = 0
   private cachedExecutable: string | null = null
-  private catalogRefresh: { executable: string; promise: Promise<PrimeModelCatalog> } | null = null
+  private catalogRefresh: { executable: string; promise: Promise<AgentModelCatalog> } | null = null
   private cachedVersion: { executable: string; value: string } | null = null
   /** Bumped by invalidate(); a refresh that began under an older generation never fills the cache. */
   private generation = 0
@@ -107,11 +107,11 @@ export abstract class CliModelCatalogService implements ModelCatalogProvider {
   /** Fetches the untrusted raw model entries from the harness CLI. */
   protected abstract fetchModelEntries(executable: string): Promise<unknown[]>
   /** Maps one untrusted raw entry to a descriptor, or null when it is malformed. */
-  protected abstract toModelDescriptor(value: unknown): PrimeModelDescriptor | null
+  protected abstract toModelDescriptor(value: unknown): AgentModelDescriptor | null
   /** Environment for the `--version` probe; undefined inherits the runProcess default. */
   protected versionEnvironment(): NodeJS.ProcessEnv | undefined { return undefined }
 
-  async catalog(force = false, disabledProviders: ReadonlySet<string> = new Set(), disabledModels: ReadonlySet<string> = new Set()): Promise<PrimeModelCatalog> {
+  async catalog(force = false, disabledProviders: ReadonlySet<string> = new Set(), disabledModels: ReadonlySet<string> = new Set()): Promise<AgentModelCatalog> {
     const executable = resolveExecutable(this.executable)
     this.prepareExecutable(executable)
     if (!executable) {
@@ -143,13 +143,13 @@ export abstract class CliModelCatalogService implements ModelCatalogProvider {
     }
   }
 
-  async requireAvailableModel(rawKey: unknown, disabledProviders: ReadonlySet<string> = new Set(), disabledModels: ReadonlySet<string> = new Set()): Promise<PrimeModelDescriptor> {
+  async requireAvailableModel(rawKey: unknown, disabledProviders: ReadonlySet<string> = new Set(), disabledModels: ReadonlySet<string> = new Set()): Promise<AgentModelDescriptor> {
     const key = requireString(rawKey, 'model', { min: 3, max: 512, trim: true })
     const catalog = await this.catalog(false, disabledProviders, disabledModels)
     return requireCatalogModel(catalog, key, this.harnessLabel)
   }
 
-  async capabilities(provider: string | undefined, modelId: string | undefined): Promise<PrimeModelDescriptor | undefined> {
+  async capabilities(provider: string | undefined, modelId: string | undefined): Promise<AgentModelDescriptor | undefined> {
     if (!provider || !modelId) return undefined
     return (await this.catalog()).models.find((model) => model.provider === provider && model.id === modelId)
   }
@@ -167,7 +167,7 @@ export abstract class CliModelCatalogService implements ModelCatalogProvider {
   }
 
   /** Provider rows for the providers a refresh returned models for; by default each one's credentials belong to the CLI. */
-  protected providerDescriptors(providerIds: readonly string[]): PrimeProviderDescriptor[] {
+  protected providerDescriptors(providerIds: readonly string[]): AgentProviderDescriptor[] {
     return providerIds.map((id) => ({
       id,
       name: id.slice(0, 200),
@@ -188,13 +188,13 @@ export abstract class CliModelCatalogService implements ModelCatalogProvider {
     return (container as Record<string, unknown>).models as unknown[]
   }
 
-  private async refreshCatalog(executable: string, generation: number): Promise<PrimeModelCatalog> {
+  private async refreshCatalog(executable: string, generation: number): Promise<AgentModelCatalog> {
     const [rawModels, version] = await Promise.all([
       this.fetchModelEntries(executable),
       this.resolveVersion(executable),
     ])
 
-    const validModels: PrimeModelDescriptor[] = []
+    const validModels: AgentModelDescriptor[] = []
     const seenKeys = new Set<string>()
     let invalidEntries = 0
     for (const entry of rawModels) {
@@ -214,7 +214,7 @@ export abstract class CliModelCatalogService implements ModelCatalogProvider {
         : undefined,
     ].filter((warning): warning is string => Boolean(warning))
 
-    const catalog: PrimeModelCatalog = {
+    const catalog: AgentModelCatalog = {
       primeVersion: version,
       refreshedAt: new Date().toISOString(),
       models: relation.models,

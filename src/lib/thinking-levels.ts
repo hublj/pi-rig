@@ -1,4 +1,4 @@
-import type { PrimeThinkingLevel } from '../types/api'
+import type { AgentThinkingLevel } from '../types/api'
 import type { MessageKey } from './locales/types'
 
 /** Message keys keep reasoning labels responsive to interface-language changes. */
@@ -10,4 +10,4 @@ export const THINKING_LEVEL_KEYS = {
   high: 'composer.effort.high',
   xhigh: 'composer.effort.xhigh',
   max: 'composer.effort.max',
-} as const satisfies Record<PrimeThinkingLevel, MessageKey>
+} as const satisfies Record<AgentThinkingLevel, MessageKey>

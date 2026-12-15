@@ -7,7 +7,7 @@ import { agentMessagePart, record, resultText, string } from './parse'
 
 // Structured notices keep canonical English fallback text for render-time translation.
 
-export interface PrimeEventReplayStats {
+export interface AgentEventReplayStats {
   messageScans: number
   eventScans: number
   partScans: number
@@ -61,7 +61,7 @@ export function createSteerPickupEvent(prompts: QueuedPrompt[]): Record<string, 
 export function replayPrimeEvents(
   messages: TranscriptMessage[],
   events: Record<string, unknown>[],
-  stats?: PrimeEventReplayStats,
+  stats?: AgentEventReplayStats,
 ): TranscriptMessage[] {
   if (!events.length) return messages
   let base = messages
@@ -418,13 +418,13 @@ export function replayPrimeEvents(
   return next
 }
 
-export interface PrimeEventBuffer {
+export interface AgentEventBuffer {
   readonly size: number
   push(event: Record<string, unknown>): void
   replay(messages: TranscriptMessage[]): TranscriptMessage[]
 }
 
-export function createPrimeEventBuffer(): PrimeEventBuffer {
+export function createAgentEventBuffer(): AgentEventBuffer {
   const events: Record<string, unknown>[] = []
   return {
     get size() { return events.length },

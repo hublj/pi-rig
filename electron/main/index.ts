@@ -7,7 +7,7 @@ import { ApplicationRevealQueue, activeShutdownWork, confirmAppClose, finishWind
 import { boundedErrorMessage, firstAccepted } from './validation'
 import { isAllowedBrowserUrl } from '../../src/lib/browser-url'
 import { assertNoMcpAuthenticationCommand } from '../../src/lib/mcp-policy'
-import { BROWSER_PARTITION, type AppMeta, type AppSettings, type AppUpdateState, type HarnessId, type PrimeEventEnvelope, type ProviderAuthEvent } from '../../src/types/api'
+import { BROWSER_PARTITION, type AppMeta, type AppSettings, type AppUpdateState, type HarnessId, type AgentEventEnvelope, type ProviderAuthEvent } from '../../src/types/api'
 import { AgentRpcManager, OMP_RPC_ADAPTER, PI_RPC_ADAPTER } from './agent-rpc'
 import { installApplicationMenu, resolveMenuLocale } from './application-menu'
 import { MainWindowController, popupApplicationMenu, setTitleBarTheme } from './main-window'
@@ -634,7 +634,7 @@ const gitAdvanced = new GitAdvancedService(git)
   }, trustedRendererUrl)
   // Both managers share the one renderer forwarding path: envelopes carry the
   // runtimeId and RuntimeInfo carries the harness, so the renderer can route.
-  const forwardAgentEvent = (envelope: PrimeEventEnvelope): void => {
+  const forwardAgentEvent = (envelope: AgentEventEnvelope): void => {
     if (!shutdownStarted) ipc?.broadcast('agent:event', envelope)
   }
   ompManager.setEventSink(forwardAgentEvent)

@@ -1,4 +1,4 @@
-import type { PrimeModelDescriptor } from '../../src/types/api'
+import type { AgentModelDescriptor } from '../../src/types/api'
 import type { ValidatedModelEntry } from './model-catalog-cli'
 import { RpcModelCatalogService, thinkingLevelsFromMap } from './model-catalog-rpc'
 
@@ -11,7 +11,7 @@ export const PI_NOT_INSTALLED_WARNING = 'Pi is not installed. Install the pi CLI
  * (`--list-models` prints a table even under `--mode json`), so the catalog
  * comes from the short-lived `get_available_models` RPC probe, spawned as
  * `pi --mode rpc --no-session --offline`. Satisfies the same
- * `ModelCatalogProvider` surface as `PrimeProviderService` and
+ * `ModelCatalogProvider` surface as `AgentProviderService` and
  * `OmpModelCatalogService`, so `AgentRpcManager` and the `providers:catalog`
  * IPC path can consume any of them.
  *
@@ -28,7 +28,7 @@ export class PiModelCatalogService extends RpcModelCatalogService {
   protected readonly credentialsLabel = 'Credentials managed by the pi CLI'
 
   /** Mirrors pi's own `getSupportedThinkingLevels` exactly: only a reasoning model thinks. */
-  protected describeModel(entry: ValidatedModelEntry, thinkingLevelMap: Record<string, unknown> | undefined): PrimeModelDescriptor {
+  protected describeModel(entry: ValidatedModelEntry, thinkingLevelMap: Record<string, unknown> | undefined): AgentModelDescriptor {
     return { ...entry.descriptor, availableThinkingLevels: thinkingLevelsFromMap(entry.reasoning, thinkingLevelMap) }
   }
 }

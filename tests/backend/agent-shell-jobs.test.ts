@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import type { PrimeEventEnvelope } from '../../src/types/api'
+import type { AgentEventEnvelope } from '../../src/types/api'
 import { AgentShellJobBridge } from '../../electron/main/shell-jobs/agent-bridge'
 
 const bridges: AgentShellJobBridge[] = []
@@ -10,7 +10,7 @@ afterEach(async () => {
 
 async function fixture() {
   const killed: number[] = []
-  const events: PrimeEventEnvelope[] = []
+  const events: AgentEventEnvelope[] = []
   const bridge = new AgentShellJobBridge({ now: () => 1000, kill: async (pid) => { killed.push(pid) } })
   bridge.setEventSink((envelope) => events.push(envelope))
   bridges.push(bridge)
@@ -29,7 +29,7 @@ async function fixture() {
   return { bridge, environment, token, killed, events, call }
 }
 
-function processEvent(event: PrimeEventEnvelope | undefined): Record<string, unknown> | undefined {
+function processEvent(event: AgentEventEnvelope | undefined): Record<string, unknown> | undefined {
   return event && typeof event.event === 'object' && event.event !== null ? event.event as Record<string, unknown> : undefined
 }
 

@@ -1,4 +1,4 @@
-import { PRIME_THINKING_LEVELS, type PrimeThinkingLevel } from '../../../src/types/api'
+import { AGENT_THINKING_LEVELS, type AgentThinkingLevel } from '../../../src/types/api'
 import { isOneOf, isRecord, rejectUnknownKeys, requireBoolean, requireId, requireRecord, requireString } from '../validation'
 import { rpcRequestFrameBytes } from './limits'
 import { RPC_WRITE_FRAME_LIMIT_BYTES } from '../jsonl-limits'
@@ -38,7 +38,7 @@ function validateImageData(data: string, mimeType: string): void {
   if (!matches) throw new TypeError('Image data does not match its MIME type')
 }
 
-export function isThinkingLevel(value: string): value is PrimeThinkingLevel { return isOneOf(PRIME_THINKING_LEVELS, value) }
+export function isThinkingLevel(value: string): value is AgentThinkingLevel { return isOneOf(AGENT_THINKING_LEVELS, value) }
 
 function validateImages(value: unknown): Array<{ type: 'image'; data: string; mimeType: string }> | undefined {
   if (value === undefined) return undefined

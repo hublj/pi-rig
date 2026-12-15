@@ -1,5 +1,5 @@
 import { performance } from 'node:perf_hooks'
-import type { PrimeEventEnvelope } from '../../../src/types/api'
+import type { AgentEventEnvelope } from '../../../src/types/api'
 import type { RpcObject } from './types'
 import { isRecord } from '../validation'
 
@@ -51,7 +51,7 @@ export class AgentEventForwarder {
 
   constructor(
     private readonly runtimeId: string,
-    private readonly onEvent: (envelope: PrimeEventEnvelope) => void,
+    private readonly onEvent: (envelope: AgentEventEnvelope) => void,
     limits: Partial<AgentEventLimits> = {},
     private readonly now: () => number = () => performance.now(),
   ) {
@@ -84,7 +84,7 @@ export class AgentEventForwarder {
     }
 
     const sessionFile = this.sessionFile?.()
-    const envelope: PrimeEventEnvelope = { runtimeId: this.runtimeId, ...(sessionFile ? { sessionFile } : {}), event }
+    const envelope: AgentEventEnvelope = { runtimeId: this.runtimeId, ...(sessionFile ? { sessionFile } : {}), event }
     const bytes = this.serializedBytes(envelope)
     if (bytes === null || bytes > this.limits.maxEnvelopeBytes) {
       this.reportLimit('envelope', 'Agent event exceeded the desktop envelope byte limit')
@@ -119,14 +119,14 @@ export class AgentEventForwarder {
     // transport_limit, not transport_error: the desktop dropped events but the
     // agent is still running, so the renderer must reconcile the transcript
     // from disk rather than treat the turn as failed or finished.
-    const envelope: PrimeEventEnvelope = { runtimeId: this.runtimeId, event: { type: 'transport_limit', kind, error } }
+    const envelope: AgentEventEnvelope = { runtimeId: this.runtimeId, event: { type: 'transport_limit', kind, error } }
     const bytes = this.serializedBytes(envelope)
     if (bytes === null || bytes > this.limits.maxEnvelopeBytes || this.windowBytes + bytes > this.limits.maxWindowBytes) return
     this.windowBytes += bytes
     this.onEvent(envelope)
   }
 
-  private serializedBytes(envelope: PrimeEventEnvelope): number | null {
+  private serializedBytes(envelope: AgentEventEnvelope): number | null {
     try { return Buffer.byteLength(JSON.stringify(envelope), 'utf8') } catch { return null }
   }
 }

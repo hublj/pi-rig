@@ -4,12 +4,12 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS } from '../../src/lib/data'
 import { AgentSettings } from '../../src/pages/settings/AgentSettings'
-import type { PrimeModelDescriptor } from '../../src/types/api'
+import type { AgentModelDescriptor } from '../../src/types/api'
 
 let root: Root
 let container: HTMLDivElement
 
-const model = (key: string, name: string): PrimeModelDescriptor => ({
+const model = (key: string, name: string): AgentModelDescriptor => ({
   key,
   provider: 'provider-a',
   id: key.split('/')[1] ?? key,

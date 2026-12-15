@@ -1,4 +1,4 @@
-import type { PrimeEventEnvelope, PrimeModelDescriptor, RuntimeInfo } from '../../../src/types/api'
+import type { AgentEventEnvelope, AgentModelDescriptor, RuntimeInfo } from '../../../src/types/api'
 import { assertNoMcpAuthenticationCommand } from '../../../src/lib/mcp-policy'
 import { isRuntimeIdle, parseSessionActionSnapshot, streamingBehaviorForIntent } from '../../../src/lib/session-actions'
 import { resolveExecutable, type ExecutableSource } from '../process-utils'
@@ -11,12 +11,12 @@ import type { RpcObject } from './types'
 import type { WorkspaceUseLease, WorkspaceUseOwner } from '../repository-use-gate'
 
 /**
- * Structural slice of the provider catalog the manager needs; PrimeProviderService
+ * Structural slice of the provider catalog the manager needs; AgentProviderService
  * satisfies it today and a future OMP model catalog can be injected in its place.
  */
 export interface ProviderCatalog {
-  requireAvailableModel(rawKey: unknown, disabledProviders?: ReadonlySet<string>, disabledModels?: ReadonlySet<string>): Promise<PrimeModelDescriptor>
-  capabilities(provider: string | undefined, modelId: string | undefined): Promise<PrimeModelDescriptor | undefined>
+  requireAvailableModel(rawKey: unknown, disabledProviders?: ReadonlySet<string>, disabledModels?: ReadonlySet<string>): Promise<AgentModelDescriptor>
+  capabilities(provider: string | undefined, modelId: string | undefined): Promise<AgentModelDescriptor | undefined>
 }
 
 /** What a runtime environment provider knows about the start it is minting capabilities for. */
@@ -44,7 +44,7 @@ export class AgentRpcManager {
   private readonly runtimeEnvironmentRevisions = new Map<string, number>()
   private runtimeEnvironmentRevision = 0
   private disabledModels: () => ReadonlySet<string> = () => new Set()
-  private eventSink: (envelope: PrimeEventEnvelope) => void = () => undefined
+  private eventSink: (envelope: AgentEventEnvelope) => void = () => undefined
   private runtimeEnvironmentProvider: (scope: RuntimeEnvironmentScope) => NodeJS.ProcessEnv = () => ({})
   private runtimeStartListener: (environment: NodeJS.ProcessEnv, info: RuntimeInfo) => void = () => undefined
   private runtimeEndListener: (environment: NodeJS.ProcessEnv, info?: RuntimeInfo) => void = () => undefined
@@ -76,7 +76,7 @@ export class AgentRpcManager {
     this.adapter = this.adapterForStart()
   }
 
-  setEventSink(sink: (envelope: PrimeEventEnvelope) => void): void { this.eventSink = sink }
+  setEventSink(sink: (envelope: AgentEventEnvelope) => void): void { this.eventSink = sink }
 
   setDisabledModelsProvider(provider: () => ReadonlySet<string>): void { this.disabledModels = provider }
 
@@ -167,7 +167,7 @@ export class AgentRpcManager {
     const sessionPath = options.sessionPath === undefined
       ? undefined
       : await this.validateSessionPath(requireString(options.sessionPath, 'sessionPath', { max: 4096 }))
-    let selectedModel: PrimeModelDescriptor | undefined
+    let selectedModel: AgentModelDescriptor | undefined
     let modelId: string | undefined
     if (options.model !== undefined) {
       selectedModel = this.providers

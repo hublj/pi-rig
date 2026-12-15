@@ -1,4 +1,4 @@
-import type { PrimeContextUsage } from '../../../src/types/api'
+import type { AgentContextUsage } from '../../../src/types/api'
 import { isRecord } from '../validation'
 import type { RpcObject } from './types'
 
@@ -88,10 +88,10 @@ export class LiveContextUsageTracker {
 
 /** Adds only output produced after the authoritative snapshot was captured. */
 export function withLiveContextUsage(
-  snapshot: PrimeContextUsage,
+  snapshot: AgentContextUsage,
   activityTokens: number,
   snapshotActivityTokens: number,
-): PrimeContextUsage {
+): AgentContextUsage {
   if (snapshot.tokens === null || snapshot.percent === null) return snapshot
   const inFlight = Math.max(0, activityTokens - snapshotActivityTokens)
   if (inFlight === 0) return snapshot
@@ -127,7 +127,7 @@ function rebasesLiveActivity(event: RpcObject): boolean {
  */
 export class ContextUsageProjection {
   private readonly live = new LiveContextUsageTracker()
-  private snapshot: PrimeContextUsage | undefined
+  private snapshot: AgentContextUsage | undefined
   /** Live activity tokens the snapshot already accounts for. */
   private snapshotActivityTokens = 0
   /** Activity proved to be included in the stored snapshot, unaffected by request rebases. */
@@ -159,7 +159,7 @@ export class ContextUsageProjection {
   }
 
   /** Adopts an authoritative snapshot; activityTokens is the live activity when its refresh was requested. */
-  applySnapshot(usage: PrimeContextUsage, activityTokens?: number): void {
+  applySnapshot(usage: AgentContextUsage, activityTokens?: number): void {
     if (activityTokens !== undefined) {
       const previous = this.snapshot
       // The harness can capture stats after newer output than was present
@@ -209,7 +209,7 @@ export class ContextUsageProjection {
     this.snapshotGeneration += 1
   }
 
-  current(): PrimeContextUsage | undefined {
+  current(): AgentContextUsage | undefined {
     return this.snapshot && withLiveContextUsage(this.snapshot, this.live.tokens, this.snapshotActivityTokens)
   }
 }

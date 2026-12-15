@@ -1,7 +1,7 @@
 import { performance } from 'node:perf_hooks'
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import type { AgentTodoPhase, PrimeContextUsage, PrimeEventEnvelope, PrimeModelDescriptor, PrimeServiceTier, RuntimeInfo, SessionActionSnapshot } from '../../../src/types/api'
+import type { AgentTodoPhase, AgentContextUsage, AgentEventEnvelope, AgentModelDescriptor, AgentServiceTier, RuntimeInfo, SessionActionSnapshot } from '../../../src/types/api'
 import { emptySessionActionSnapshot, parseSessionActionSnapshot, sameSessionActions, withoutActiveAction } from '../../../src/lib/session-actions'
 import { sameAgentTodoPhases } from '../../../src/lib/agent-todos'
 import { logEvent } from '../lib/app-log'
@@ -65,7 +65,7 @@ export class RpcRuntime {
   private stopped = false
   private exitRequested = false
   private info: RuntimeInfo
-  private requestedServiceTier: PrimeServiceTier = 'default'
+  private requestedServiceTier: AgentServiceTier = 'default'
   private contextUsageRefresh: Promise<void> | null = null
   /** Last published prefix signature, so an unchanged reading never re-emits. */
   private promptPrefixKey = ''
@@ -106,7 +106,7 @@ export class RpcRuntime {
     executable: string,
     args: string[],
     cwd: string,
-    onEvent: (envelope: PrimeEventEnvelope) => void,
+    onEvent: (envelope: AgentEventEnvelope) => void,
     private readonly onExit: (runtime: RpcRuntime) => void,
     extraEnvironment: NodeJS.ProcessEnv = {},
     watchdogTimings: Partial<CompactionWatchdogTimings> = {},
@@ -179,7 +179,7 @@ export class RpcRuntime {
     return this.snapshot()
   }
 
-  applyCapabilities(model: PrimeModelDescriptor | undefined): void {
+  applyCapabilities(model: AgentModelDescriptor | undefined): void {
     this.info.availableThinkingLevels = model?.availableThinkingLevels ?? ['off']
     this.info.fastModeSupported = Boolean(this.adapter.buildServiceTierCommand) && (model?.fastModeSupported ?? false)
     this.info.imageInputSupported = model ? model.input.includes('image') : undefined
@@ -624,7 +624,7 @@ export class RpcRuntime {
     this.emit({ type: 'prompt_prefix', promptPrefix: prefix })
   }
 
-  private applyAuthoritativeContextUsage(usage: PrimeContextUsage, activityTokens?: number): void {
+  private applyAuthoritativeContextUsage(usage: AgentContextUsage, activityTokens?: number): void {
     this.contextUsage.applySnapshot(usage, activityTokens)
     this.publishLiveContextUsage(true)
   }

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { type PromptedRuntimeRequest, startPromptedRuntime } from '../../electron/main/delegated-task'
-import type { PrimeModelDescriptor, PrimeThinkingLevel, RuntimeInfo } from '../../src/types/api'
+import type { AgentModelDescriptor, AgentThinkingLevel, RuntimeInfo } from '../../src/types/api'
 
-function model(key: string, name: string, levels: PrimeThinkingLevel[]): PrimeModelDescriptor {
+function model(key: string, name: string, levels: AgentThinkingLevel[]): AgentModelDescriptor {
   const separator = key.indexOf('/')
   return {
     key, provider: key.slice(0, separator), id: key.slice(separator + 1), name,

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { AgentEventForwarder, slimForwardedEvent } from '../../electron/main/agent-rpc/events'
-import type { PrimeEventEnvelope } from '../../src/types/api'
+import type { AgentEventEnvelope } from '../../src/types/api'
 
 function forwarder(limits: Partial<{ maxEvents: number; maxEnvelopeBytes: number; maxWindowBytes: number; windowMs: number }> = {}) {
-  const delivered: PrimeEventEnvelope[] = []
+  const delivered: AgentEventEnvelope[] = []
   const events = new AgentEventForwarder('runtime-1', (envelope) => delivered.push(envelope), limits)
   return { events, delivered }
 }
@@ -40,7 +40,7 @@ describe('AgentEventForwarder runtime_exit exemption', () => {
 
 describe('forwarded stream payloads', () => {
   it('stamps envelopes with the runtime session file when it is known', () => {
-    const delivered: PrimeEventEnvelope[] = []
+    const delivered: AgentEventEnvelope[] = []
     const events = new AgentEventForwarder('runtime-1', (envelope) => delivered.push(envelope))
     events.setSessionFile(() => '/sessions/own.jsonl')
     events.emit({ type: 'tool_execution_start', toolCallId: 'call-1', toolName: 'bash' })

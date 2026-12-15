@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { HARNESS_VISIBILITY_KEYS, harnessVisibility, withModelVisibility } from '../../electron/main/model-visibility'
 import { defaultSettings } from '../../electron/main/store'
-import { type AppSettings, HARNESS_IDS, type PrimeModelCatalog } from '../../src/types/api'
+import { type AppSettings, HARNESS_IDS, type AgentModelCatalog } from '../../src/types/api'
 
-const catalog: PrimeModelCatalog = {
+const catalog: AgentModelCatalog = {
   primeVersion: 'test',
   refreshedAt: '2026-08-13T00:00:00.000Z',
   providers: [{ id: 'openai', name: 'OpenAI', authMethod: 'external', configured: true, modelCount: 2, availableModelCount: 2, enabled: true }],

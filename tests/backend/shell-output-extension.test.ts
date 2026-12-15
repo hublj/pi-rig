@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { PrimeEventEnvelope } from '../../src/types/api'
+import type { AgentEventEnvelope } from '../../src/types/api'
 import { AgentShellJobBridge } from '../../electron/main/shell-jobs/agent-bridge'
 
 const bridges: AgentShellJobBridge[] = []
@@ -21,7 +21,7 @@ interface ExecutableTool {
 }
 
 async function fixture() {
-  const events: PrimeEventEnvelope[] = []
+  const events: AgentEventEnvelope[] = []
   const bridge = new AgentShellJobBridge()
   bridge.setEventSink((envelope) => events.push(envelope))
   bridges.push(bridge)
@@ -38,11 +38,11 @@ async function fixture() {
   return { bridge, tool, events }
 }
 
-function processEvent(event: PrimeEventEnvelope | undefined): Record<string, unknown> | undefined {
+function processEvent(event: AgentEventEnvelope | undefined): Record<string, unknown> | undefined {
   return event && typeof event.event === 'object' && event.event !== null ? event.event as Record<string, unknown> : undefined
 }
 
-async function waitForProcessEvent(events: PrimeEventEnvelope[], status: string, timeoutMs = 4_000): Promise<Record<string, unknown>> {
+async function waitForProcessEvent(events: AgentEventEnvelope[], status: string, timeoutMs = 4_000): Promise<Record<string, unknown>> {
   const started = Date.now()
   while (Date.now() - started < timeoutMs) {
     let found: Record<string, unknown> | undefined

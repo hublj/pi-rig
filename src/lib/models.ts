@@ -1,11 +1,11 @@
-import type { PrimeModelDescriptor } from '@/types/api'
+import type { AgentModelDescriptor } from '@/types/api'
 
-export function isUsableModel(model: PrimeModelDescriptor): boolean {
+export function isUsableModel(model: AgentModelDescriptor): boolean {
   return model.enabled !== false && model.available
 }
 
 /** Prefer the remembered usable model, then the first usable catalog entry. */
-export function preferredModel(models: readonly PrimeModelDescriptor[] | undefined, rememberedKey: string): PrimeModelDescriptor | undefined {
+export function preferredModel(models: readonly AgentModelDescriptor[] | undefined, rememberedKey: string): AgentModelDescriptor | undefined {
   return models?.find((model) => model.key === rememberedKey && isUsableModel(model))
     ?? models?.find(isUsableModel)
 }

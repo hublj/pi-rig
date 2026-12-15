@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { activeBackgroundTaskCount, reduceBackgroundTasks } from '../../src/lib/background-tasks'
-import type { BackgroundTask, PrimeEventEnvelope } from '../../src/types/api'
+import type { BackgroundTask, AgentEventEnvelope } from '../../src/types/api'
 
 /**
  * Replays one recorded OMP download. The shell returned while the curl stayed
@@ -27,8 +27,8 @@ const RUNTIME = 'rt-replay'
 const SESSION_FILE = 'D:/a/recorded.jsonl'
 const records = readFileSync(SESSION, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Recorded)
 
-function envelopes(): PrimeEventEnvelope[] {
-  const events: PrimeEventEnvelope[] = []
+function envelopes(): AgentEventEnvelope[] {
+  const events: AgentEventEnvelope[] = []
   let toolCallId = ''
   let toolName = ''
   for (const record of records) {

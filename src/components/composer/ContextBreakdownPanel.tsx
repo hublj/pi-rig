@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import { useDismissableLayer } from '@/hooks/useDismissableLayer'
 import { contextBreakdown, type ContextRow } from '@/lib/context-breakdown'
 import { useI18n } from '@/lib/i18n'
-import type { PrimeContextUsage, PromptPrefixSection, SessionUsage, TranscriptMessage } from '@/types/api'
+import type { AgentContextUsage, PromptPrefixSection, SessionUsage, TranscriptMessage } from '@/types/api'
 import { useAnchoredPanel } from './useAnchoredPanel'
 
 const PANEL_WIDTH = 320
@@ -53,7 +53,7 @@ export function ContextBreakdownPanel({
   contextWindow: modelContextWindow,
   promptPrefix,
 }: {
-  contextUsage?: PrimeContextUsage
+  contextUsage?: AgentContextUsage
   sessionUsage?: SessionUsage
   messages: readonly TranscriptMessage[]
   /** The selected model's window; the fallback reading when no runtime reports one. */

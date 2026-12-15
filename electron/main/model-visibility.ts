@@ -1,4 +1,4 @@
-import type { AppSettings, HarnessId, PrimeModelCatalog } from '../../src/types/api'
+import type { AppSettings, HarnessId, AgentModelCatalog } from '../../src/types/api'
 
 /** The per-harness settings keys holding PiRig's disabled provider ids and model keys. */
 export const HARNESS_VISIBILITY_KEYS = {
@@ -19,10 +19,10 @@ export function harnessVisibility(
 
 /** Applies PiRig's synchronized provider/model visibility policy to a raw harness catalog. */
 export function withModelVisibility(
-  catalog: PrimeModelCatalog,
+  catalog: AgentModelCatalog,
   disabledProviders: ReadonlySet<string>,
   disabledModels: ReadonlySet<string>,
-): PrimeModelCatalog {
+): AgentModelCatalog {
   const modelKeysByProvider = new Map<string, string[]>()
   for (const model of catalog.models) {
     const keys = modelKeysByProvider.get(model.provider)

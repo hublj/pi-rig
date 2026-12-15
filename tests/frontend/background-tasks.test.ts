@@ -1,19 +1,19 @@
-import type { BackgroundTask, PrimeEventEnvelope } from '../../src/types/api'
+import type { BackgroundTask, AgentEventEnvelope } from '../../src/types/api'
 import { activeBackgroundTaskCount, backgroundTaskSessionCounts, markBackgroundTaskStopping, reduceBackgroundTasks, visibleBackgroundTasks } from '../../src/lib/background-tasks'
 import { describe, expect, it } from 'vitest'
 
 const runtimeId = 'runtime-1'
 const at = 1_700_000_000_000
 
-function envelope(event: Record<string, unknown>): PrimeEventEnvelope {
-  return { runtimeId, event } as PrimeEventEnvelope
+function envelope(event: Record<string, unknown>): AgentEventEnvelope {
+  return { runtimeId, event } as AgentEventEnvelope
 }
 
 function start(
   toolName = 'bash',
   args: unknown = { command: 'curl -L -o app.exe https://example.com/app.exe' },
   toolCallId = 'call-1',
-): PrimeEventEnvelope {
+): AgentEventEnvelope {
   return envelope({ type: 'tool_execution_start', toolCallId, toolName, args, timestamp: at })
 }
 

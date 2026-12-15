@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { SCHEDULE_DEFINITION_STATUSES, SCHEDULE_RUN_STATUSES, HARNESS_IDS, PRIME_THINKING_LEVELS, type AppSettings, type HarnessId, type ProjectRecord, type ProjectScripts, type ScheduleExecution, type AutomationScheduleRecord, type ScheduleRunRecord, type ScheduleTarget, type ScheduleTiming } from '../../../src/types/api'
+import { SCHEDULE_DEFINITION_STATUSES, SCHEDULE_RUN_STATUSES, HARNESS_IDS, AGENT_THINKING_LEVELS, type AppSettings, type HarnessId, type ProjectRecord, type ProjectScripts, type ScheduleExecution, type AutomationScheduleRecord, type ScheduleRunRecord, type ScheduleTarget, type ScheduleTiming } from '../../../src/types/api'
 import { normalizeScheduleRunHistory } from '../schedules/retention'
 import { isBoundedString, isOneOf, isRecord } from '../validation'
 import { defaultSettings, parseSettings } from './settings-schema'
@@ -121,7 +121,7 @@ function parseProject(value: unknown, preHarnessState: boolean): PersistedProjec
   }
 }
 
-const THINKING_LEVELS: ReadonlySet<string> = new Set(['auto', ...PRIME_THINKING_LEVELS])
+const THINKING_LEVELS: ReadonlySet<string> = new Set(['auto', ...AGENT_THINKING_LEVELS])
 
 
 function parseScheduleTarget(value: unknown): ScheduleTarget | null {

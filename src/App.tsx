@@ -51,7 +51,7 @@ import { useToast } from '@/hooks/useToast'
 import { useAutoCompaction } from '@/hooks/useAutoCompaction'
 import { useWorkspaceActions } from '@/hooks/useWorkspaceActions'
 import { useWorkspaceRuntime } from '@/hooks/useWorkspaceRuntime'
-import { PREVIEW_TAB_ID, HARNESS_IDS, type CheckoutAction, type HarnessId, type RuntimeInfo, type PiRigApi, type PrimeModelDescriptor, type PrimeProviderDescriptor, type ProjectRecord, type QueuedPrompt, type ScheduleTiming, type SessionRecord, type TranscriptMessage, type WorkspaceView } from '@/types/api'
+import { PREVIEW_TAB_ID, HARNESS_IDS, type CheckoutAction, type HarnessId, type RuntimeInfo, type PiRigApi, type AgentModelDescriptor, type AgentProviderDescriptor, type ProjectRecord, type QueuedPrompt, type ScheduleTiming, type SessionRecord, type TranscriptMessage, type WorkspaceView } from '@/types/api'
 
 const DemoApp = lazy(() => import('@/app/DemoApp'))
 const Transcript = lazy(() => import('@/components/Transcript').then((module) => ({ default: module.Transcript })))
@@ -67,8 +67,8 @@ const PluginsPage = lazy(() => import('@/pages/PluginsPage').then((module) => ({
 
 const hasBridge = () => typeof window !== 'undefined' && typeof window.pirig !== 'undefined'
 // Stable fallback identities keep memoized children from re-rendering while the catalog loads.
-const EMPTY_MODELS: PrimeModelDescriptor[] = []
-const EMPTY_PROVIDERS: PrimeProviderDescriptor[] = []
+const EMPTY_MODELS: AgentModelDescriptor[] = []
+const EMPTY_PROVIDERS: AgentProviderDescriptor[] = []
 // Stable identity for the Inspector while the Summary tab is inactive: the
 // streaming transcript array must not reach the memoized inspector subtree.
 const EMPTY_MESSAGES: TranscriptMessage[] = []

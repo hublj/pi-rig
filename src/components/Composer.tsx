@@ -14,10 +14,10 @@ import type {
   CheckoutCatalog,
   HarnessId,
   MessageEnterAction,
-  PrimeContextUsage,
-  PrimeModelDescriptor,
-  PrimeProviderDescriptor,
-  PrimeThinkingLevel,
+  AgentContextUsage,
+  AgentModelDescriptor,
+  AgentProviderDescriptor,
+  AgentThinkingLevel,
   SessionUsage,
   PromptDeliveryIntent,
   PromptImage,
@@ -46,10 +46,10 @@ interface ComposerProps {
   loading?: boolean
   disabled?: boolean
   model: string
-  effort: PrimeThinkingLevel
-  modelsByProvider: ReadonlyMap<string, PrimeModelDescriptor[]>
-  providers: PrimeProviderDescriptor[]
-  reasoningLevels: readonly PrimeThinkingLevel[]
+  effort: AgentThinkingLevel
+  modelsByProvider: ReadonlyMap<string, AgentModelDescriptor[]>
+  providers: AgentProviderDescriptor[]
+  reasoningLevels: readonly AgentThinkingLevel[]
   fast: boolean
   fastSupported: boolean
   fastAvailable: boolean
@@ -57,7 +57,7 @@ interface ComposerProps {
   imageInputSupported: boolean
   /** Primary action for Enter; Ctrl/Cmd+Enter selects the opposite action. */
   messageEnterAction?: MessageEnterAction
-  contextUsage?: PrimeContextUsage
+  contextUsage?: AgentContextUsage
   /** The active transcript, so the context dial can itemize what fills the window. */
   messages?: readonly TranscriptMessage[]
   /** Prefix pieces the harness reported at runtime. */
@@ -82,7 +82,7 @@ interface ComposerProps {
   /** Each bump submits the current draft immediately (Ctrl/Cmd+Enter from the annotation popover). */
   sendSignal?: number
   onModelChange(value: string): void
-  onEffortChange(value: PrimeThinkingLevel): void
+  onEffortChange(value: AgentThinkingLevel): void
   onFastChange(value: boolean): void
   checkoutCatalog?: CheckoutCatalog
   /** Branch/worktree name shown before or without the linked-worktree catalog. */
@@ -180,7 +180,7 @@ export const Composer = memo(function Composer({
     const draft = readComposerDraft(draftKey)
     if (!draft) return
     if (draft.model && draft.model !== model) onModelChange(draft.model)
-    if (draft.effort && draft.effort !== effort) onEffortChange(draft.effort as PrimeThinkingLevel)
+    if (draft.effort && draft.effort !== effort) onEffortChange(draft.effort as AgentThinkingLevel)
     if (draft.fast !== undefined && draft.fast !== fast) onFastChange(draft.fast)
   }, [draftKey, effort, fast, model, onEffortChange, onFastChange, onModelChange])
 

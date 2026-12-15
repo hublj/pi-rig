@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import { DEFAULT_SETTINGS } from '../../src/lib/data'
-import type { AppMeta, PrimeModelCatalog, PrimeModelDescriptor, PiRigApi, ProjectRecord, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
+import type { AppMeta, AgentModelCatalog, AgentModelDescriptor, PiRigApi, ProjectRecord, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -19,11 +19,11 @@ const started: SessionRecord = {
   createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', status: 'running', depth: 0, unread: false,
 }
 const startedRuntime: RuntimeInfo = { runtimeId: 'started-runtime', harness: 'omp', cwd: '/project', sessionFile: started.filePath, isStreaming: false }
-const model: PrimeModelDescriptor = {
+const model: AgentModelDescriptor = {
   key: 'provider/model', provider: 'provider', id: 'model', name: 'Model', reasoning: false, input: ['text'],
   contextWindow: 1_000, maxTokens: 1_000, availableThinkingLevels: ['medium'], fastModeSupported: false, available: true,
 }
-const modelCatalog: PrimeModelCatalog = {
+const modelCatalog: AgentModelCatalog = {
   primeVersion: 'test', refreshedAt: '2026-01-01T00:00:00.000Z', models: [model],
   providers: [{ id: 'provider', name: 'Provider', authMethod: 'api_key', configured: true, modelCount: 1, availableModelCount: 1, enabled: true }],
 }

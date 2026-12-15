@@ -1,4 +1,4 @@
-import type { PrimeContextUsage, SessionUsage, SessionUsageTokens, TranscriptGeneration } from '../types/api'
+import type { AgentContextUsage, SessionUsage, SessionUsageTokens, TranscriptGeneration } from '../types/api'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -8,7 +8,7 @@ function tokenCount(value: unknown): number | undefined {
 }
 
 /** Strict harness context counts; explicit nulls mean the harness cannot measure them. */
-export function parseContextUsage(raw: unknown): PrimeContextUsage | null {
+export function parseContextUsage(raw: unknown): AgentContextUsage | null {
   if (!isRecord(raw)) return null
   const contextWindow = tokenCount(raw.contextWindow)
   if (contextWindow === undefined || contextWindow === 0) return null

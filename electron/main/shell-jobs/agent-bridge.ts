@@ -1,4 +1,4 @@
-import type { BackgroundTaskStatus, PrimeEventEnvelope } from '../../../src/types/api'
+import type { BackgroundTaskStatus, AgentEventEnvelope } from '../../../src/types/api'
 import { CapabilityBridge, type CapabilityClaim } from '../lib/capability-bridge'
 import { logEvent } from '../lib/app-log'
 import { killProcessTree } from '../process-utils'
@@ -67,13 +67,13 @@ export class AgentShellJobBridge extends CapabilityBridge {
   private readonly jobs = new Map<string, ShellJobRecord>()
   private readonly runtimeByToken = new Map<string, string>()
   private readonly pendingFinishes = new Map<string, FinishParams>()
-  private eventSink: ((envelope: PrimeEventEnvelope) => void) | undefined
+  private eventSink: ((envelope: AgentEventEnvelope) => void) | undefined
 
   constructor(private readonly options: AgentShellJobBridgeOptions = {}) {
     super()
   }
 
-  setEventSink(sink: (envelope: PrimeEventEnvelope) => void): void {
+  setEventSink(sink: (envelope: AgentEventEnvelope) => void): void {
     this.eventSink = sink
   }
 

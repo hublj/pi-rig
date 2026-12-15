@@ -1,4 +1,4 @@
-import type { PrimeModelCatalog, PrimeModelDescriptor, PrimeProviderDescriptor } from '../../src/types/api'
+import type { AgentModelCatalog, AgentModelDescriptor, AgentProviderDescriptor } from '../../src/types/api'
 import type { ProviderCatalog } from './agent-rpc'
 
 /**
@@ -15,15 +15,15 @@ import type { ProviderCatalog } from './agent-rpc'
  * authentication is owned by the omp CLI itself.
  */
 export interface ModelCatalogProvider extends ProviderCatalog {
-  catalog(force?: boolean, disabledProviders?: ReadonlySet<string>, disabledModels?: ReadonlySet<string>): Promise<PrimeModelCatalog>
+  catalog(force?: boolean, disabledProviders?: ReadonlySet<string>, disabledModels?: ReadonlySet<string>): Promise<AgentModelCatalog>
 }
 
 export const MAX_CATALOG_MODELS = 5_000
 export const MAX_CATALOG_PROVIDERS = 256
 
 export interface CatalogLimitResult {
-  models: PrimeModelDescriptor[]
-  providers: PrimeProviderDescriptor[]
+  models: AgentModelDescriptor[]
+  providers: AgentProviderDescriptor[]
   totalModelCount: number
   totalProviderCount: number
   modelsOmittedWithProviders: number
@@ -38,8 +38,8 @@ export interface CatalogLimitResult {
  * stale provider total.
  */
 export function limitCatalogRelations(
-  rawModels: ReadonlyArray<PrimeModelDescriptor>,
-  rawProviders: ReadonlyArray<PrimeProviderDescriptor>,
+  rawModels: ReadonlyArray<AgentModelDescriptor>,
+  rawProviders: ReadonlyArray<AgentProviderDescriptor>,
 ): CatalogLimitResult {
   const seenProviderIds = new Set<string>()
   const uniqueProviders = [...rawProviders]
@@ -112,7 +112,7 @@ export function boundedInteger(value: unknown): number {
 }
 
 /** Resolve GUI selection policy against an already loaded catalog. */
-export function requireCatalogModel(catalog: PrimeModelCatalog, key: string, harnessLabel: string): PrimeModelDescriptor {
+export function requireCatalogModel(catalog: AgentModelCatalog, key: string, harnessLabel: string): AgentModelDescriptor {
   const model = catalog.models.find((candidate) => candidate.key === key)
   if (!model) throw new Error(`Model was not found in the ${harnessLabel} catalog`)
   const provider = catalog.providers.find((candidate) => candidate.id === model.provider)

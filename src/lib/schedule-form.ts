@@ -1,5 +1,5 @@
 import { preferredModel } from '@/lib/models'
-import type { AutomationScheduleRecord, PrimeModelDescriptor, PrimeThinkingLevel, ProjectRecord, ScheduleExecution, ScheduleTarget, ScheduleTiming, SessionRecord } from '@/types/api'
+import type { AutomationScheduleRecord, AgentModelDescriptor, AgentThinkingLevel, ProjectRecord, ScheduleExecution, ScheduleTarget, ScheduleTiming, SessionRecord } from '@/types/api'
 
 export type Frequency = 'hourly' | 'daily' | 'weekly' | 'monthly' | 'advanced'
 
@@ -18,7 +18,7 @@ export type ScheduleForm = {
   weekdays: string[]
   advancedRrule: string
   model: string
-  thinking: 'auto' | PrimeThinkingLevel
+  thinking: 'auto' | AgentThinkingLevel
   fast: boolean
 }
 
@@ -48,7 +48,7 @@ function projectForSession(session: SessionRecord, projects: ProjectRecord[]) {
   return projects.find((project) => project.path === session.projectPath)
 }
 
-export function defaultForm(projects: ProjectRecord[], sessions: SessionRecord[], models: PrimeModelDescriptor[], lastSelectedModel: string, initialProjectId?: string, initialSessionId?: string): ScheduleForm {
+export function defaultForm(projects: ProjectRecord[], sessions: SessionRecord[], models: AgentModelDescriptor[], lastSelectedModel: string, initialProjectId?: string, initialSessionId?: string): ScheduleForm {
   const authorizedProjects = projects.filter(isAuthorized)
   const initialSession = sessions.find((session) => session.id === initialSessionId && !session.archived)
   const sessionProject = initialSession ? projectForSession(initialSession, authorizedProjects) : undefined
@@ -98,7 +98,7 @@ function representableFrequency(rrule: string): Frequency {
   return frequency
 }
 
-export function formFromSchedule(item: AutomationScheduleRecord, models: PrimeModelDescriptor[], lastSelectedModel: string): ScheduleForm {
+export function formFromSchedule(item: AutomationScheduleRecord, models: AgentModelDescriptor[], lastSelectedModel: string): ScheduleForm {
   const start = item.timing.kind === 'once'
     ? localParts(new Date(item.timing.at))
     : { date: item.timing.dtstartLocal.slice(0, 10), time: item.timing.dtstartLocal.slice(11, 16) }

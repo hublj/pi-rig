@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ModelCatalogProvider } from '../../electron/main/model-catalog'
 import { PI_NOT_INSTALLED_WARNING, PiModelCatalogService, MAX_CATALOG_PROVIDERS } from '../../electron/main/providers-pi'
-import type { PrimeModelCatalog } from '../../src/types/api'
+import type { AgentModelCatalog } from '../../src/types/api'
 import { waitUntil } from '../helpers/wait'
 
 const dirs: string[] = []
@@ -69,7 +69,7 @@ const processExists = (pid: number): boolean => {
   try { process.kill(pid, 0); return true } catch { return false }
 }
 
-function expectRelationalIntegrity(catalog: PrimeModelCatalog): void {
+function expectRelationalIntegrity(catalog: AgentModelCatalog): void {
   const providerIds = catalog.providers.map((provider) => provider.id)
   expect(new Set(providerIds).size).toBe(providerIds.length)
   const providerIdSet = new Set(providerIds)

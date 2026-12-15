@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import type { PrimeContextUsage } from '@/types/api'
+import type { AgentContextUsage } from '@/types/api'
 
 interface AutoCompactionOptions {
-  usage?: PrimeContextUsage
+  usage?: AgentContextUsage
   /** Compact once usage reaches this percentage; 0 disables the trigger. */
   threshold: number
   busy: boolean

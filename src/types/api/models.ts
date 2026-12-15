@@ -1,9 +1,9 @@
-export const PRIME_THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
-export type PrimeThinkingLevel = (typeof PRIME_THINKING_LEVELS)[number]
-export type PrimeServiceTier = 'auto' | 'default' | 'flex' | 'scale' | 'priority' | null
+export const AGENT_THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
+export type AgentThinkingLevel = (typeof AGENT_THINKING_LEVELS)[number]
+export type AgentServiceTier = 'auto' | 'default' | 'flex' | 'scale' | 'priority' | null
 export type ProviderAuthMethod = 'oauth' | 'api_key' | 'external'
 export type ProviderAuthSource = 'stored' | 'runtime' | 'environment' | 'prime_cli' | 'fallback' | 'models_json_key' | 'models_json_command' | 'stale'
-export interface PrimeModelDescriptor {
+export interface AgentModelDescriptor {
   key: string
   provider: string
   id: string
@@ -12,13 +12,13 @@ export interface PrimeModelDescriptor {
   input: Array<'text' | 'image'>
   contextWindow: number
   maxTokens: number
-  availableThinkingLevels: PrimeThinkingLevel[]
+  availableThinkingLevels: AgentThinkingLevel[]
   fastModeSupported: boolean
   available: boolean
   /** PiRig visibility policy for this harness; absent catalogs predate per-model controls. */
   enabled?: boolean
 }
-export interface PrimeProviderDescriptor {
+export interface AgentProviderDescriptor {
   id: string
   name: string
   authMethod: ProviderAuthMethod
@@ -29,11 +29,11 @@ export interface PrimeProviderDescriptor {
   availableModelCount: number
   enabled: boolean
 }
-export interface PrimeModelCatalog {
+export interface AgentModelCatalog {
   primeVersion: string
   refreshedAt: string
-  models: PrimeModelDescriptor[]
-  providers: PrimeProviderDescriptor[]
+  models: AgentModelDescriptor[]
+  providers: AgentProviderDescriptor[]
   warning?: string
 }
 export type ProviderAuthEvent =

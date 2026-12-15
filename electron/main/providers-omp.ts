@@ -1,4 +1,4 @@
-import { PRIME_THINKING_LEVELS, type PrimeModelDescriptor, type PrimeThinkingLevel } from '../../src/types/api'
+import { AGENT_THINKING_LEVELS, type AgentModelDescriptor, type AgentThinkingLevel } from '../../src/types/api'
 import { CliModelCatalogService, validateModelEntry } from './model-catalog-cli'
 import { runProcess, safeChildEnvironment } from './process-utils'
 
@@ -14,16 +14,16 @@ export const OMP_NOT_INSTALLED_WARNING = 'OMP is not installed. Install the omp 
  * models expose `off` plus the reported levels in canonical order. Unknown or
  * non-string reported levels are dropped.
  */
-function toThinkingLevels(reasoning: boolean, thinking: unknown): PrimeThinkingLevel[] {
+function toThinkingLevels(reasoning: boolean, thinking: unknown): AgentThinkingLevel[] {
   if (!reasoning) return ['off']
   const reported = new Set(Array.isArray(thinking) ? thinking.filter((level): level is string => typeof level === 'string') : [])
-  return PRIME_THINKING_LEVELS.filter((level) => level === 'off' || reported.has(level))
+  return AGENT_THINKING_LEVELS.filter((level) => level === 'off' || reported.has(level))
 }
 
 /**
  * Model catalog service for the OMP harness, backed by the `omp models --json`
  * CLI instead of in-process npm modules. Satisfies the same
- * `ModelCatalogProvider` surface as `PrimeProviderService`, so
+ * `ModelCatalogProvider` surface as `AgentProviderService`, so
  * `AgentRpcManager` and the `providers:catalog` IPC path can consume either.
  *
  * The CLI output is untrusted: it is byte-bounded, time-bounded, spawned with
@@ -55,7 +55,7 @@ export class OmpModelCatalogService extends CliModelCatalogService {
   }
 
   /** Validates one untrusted CLI model entry; returns null when any field is hostile or malformed. */
-  protected toModelDescriptor(value: unknown): PrimeModelDescriptor | null {
+  protected toModelDescriptor(value: unknown): AgentModelDescriptor | null {
     const entry = validateModelEntry(value)
     if (!entry) return null
     const { thinking } = entry.record

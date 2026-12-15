@@ -1,12 +1,12 @@
 import { streamingBehaviorForIntent } from '../../src/lib/session-actions'
-import type { PrimeModelDescriptor, PrimeThinkingLevel, RuntimeInfo } from '../../src/types/api'
+import type { AgentModelDescriptor, AgentThinkingLevel, RuntimeInfo } from '../../src/types/api'
 import type { AgentRpcManager } from './agent-rpc'
 import { resolveReasoning } from './model-selection'
 
 export interface PromptedRuntimeRequest {
   cwd: string
   /** Already resolved against the visible catalog; omitted to use the harness default model. */
-  model?: PrimeModelDescriptor
+  model?: AgentModelDescriptor
   reasoningQuery?: string
   prompt: string
   title?: string
@@ -19,7 +19,7 @@ export interface PromptedRuntimeRequest {
 
 export interface PromptedRuntime {
   runtime: RuntimeInfo & { sessionFile: string }
-  reasoning?: PrimeThinkingLevel
+  reasoning?: AgentThinkingLevel
 }
 
 export type PromptedRuntimeManager = Pick<AgentRpcManager, 'start' | 'command' | 'stop' | 'list'>

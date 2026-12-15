@@ -1,7 +1,7 @@
 import type { PromptPrefixSection } from './sessions'
 import type { HarnessId } from './harness'
-import type { PrimeThinkingLevel, PrimeServiceTier } from './models'
-export interface PrimeContextUsage {
+import type { AgentThinkingLevel, AgentServiceTier } from './models'
+export interface AgentContextUsage {
   tokens: number | null
   contextWindow: number
   percent: number | null
@@ -44,12 +44,12 @@ export interface RuntimeInfo {
   /** Renderer-local notice; never persisted or used to update the model picker. */
   executingModel?: { provider?: string; id: string; label: string; isFallback: true } | null
   thinkingLevel?: string
-  availableThinkingLevels?: PrimeThinkingLevel[]
+  availableThinkingLevels?: AgentThinkingLevel[]
   fastModeSupported?: boolean
   imageInputSupported?: boolean
   fastModeAvailable?: boolean
-  serviceTier?: PrimeServiceTier
-  contextUsage?: PrimeContextUsage
+  serviceTier?: AgentServiceTier
+  contextUsage?: AgentContextUsage
   sessionUsage?: SessionUsage
   /** Prefix pieces the harness reports at runtime; absent when it reports none. */
   promptPrefix?: PromptPrefixSection[]
@@ -67,7 +67,7 @@ export interface AgentTodoPhase {
   name: string
   tasks: AgentTodoItem[]
 }
-export interface PrimeEventEnvelope {
+export interface AgentEventEnvelope {
   runtimeId: string
   /** Session owning this runtime when the main process already knows it. */
   sessionFile?: string

@@ -7,16 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as ComposerImageHooks from '../../src/hooks/useComposerImages'
 import { Composer } from '../../src/components/Composer'
 import { groupModelsByProvider } from '../../src/hooks/useProviderCatalog'
-import type { HarnessId, PrimeContextUsage, PrimeModelDescriptor, PrimeProviderDescriptor, RuntimeInfo } from '../../src/types/api'
+import type { HarnessId, AgentContextUsage, AgentModelDescriptor, AgentProviderDescriptor, RuntimeInfo } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-const models: PrimeModelDescriptor[] = [{
+const models: AgentModelDescriptor[] = [{
   key: 'provider/vision', provider: 'provider', id: 'vision', name: 'Vision', reasoning: true,
   input: ['text', 'image'], contextWindow: 100_000, maxTokens: 8_000,
   availableThinkingLevels: ['medium'], fastModeSupported: false, available: true,
 }]
-const providers: PrimeProviderDescriptor[] = [{
+const providers: AgentProviderDescriptor[] = [{
   id: 'provider', name: 'Provider', authMethod: 'api_key', configured: true,
   modelCount: 1, availableModelCount: 1, enabled: true,
 }]
@@ -43,7 +43,7 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-function renderComposer(onSend = vi.fn(), imageInputSupported = true, busy = false, messageEnterAction: 'queue' | 'steer' = 'queue', contextUsage?: PrimeContextUsage, executingModel?: RuntimeInfo['executingModel'], harness?: HarnessId) {
+function renderComposer(onSend = vi.fn(), imageInputSupported = true, busy = false, messageEnterAction: 'queue' | 'steer' = 'queue', contextUsage?: AgentContextUsage, executingModel?: RuntimeInfo['executingModel'], harness?: HarnessId) {
   act(() => root.render(<Composer
     busy={busy}
     harness={harness}

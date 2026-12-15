@@ -2,8 +2,8 @@ import type { AgentRpcCommand } from '@/types/agent-command'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isUsableModel, preferredModel } from '@/lib/models'
 import { formattingLocaleTag, translate } from '@/lib/i18n'
-import { PRIME_THINKING_LEVELS } from '@/types/api/models'
-import type { HarnessId, PrimeModelCatalog, PrimeModelDescriptor, PrimeThinkingLevel, PiRigApi, ProviderAuthEvent, RuntimeInfo, SessionRecord } from '@/types/api'
+import { AGENT_THINKING_LEVELS } from '@/types/api/models'
+import type { HarnessId, AgentModelCatalog, AgentModelDescriptor, AgentThinkingLevel, PiRigApi, ProviderAuthEvent, RuntimeInfo, SessionRecord } from '@/types/api'
 
 type ActiveProviderAuthEvent = Exclude<ProviderAuthEvent, { type: 'cancelled' }>
 
@@ -15,19 +15,19 @@ type ActiveProviderAuthEvent = Exclude<ProviderAuthEvent, { type: 'cancelled' }>
  */
 
 /** Stable fallback identities so consumers can memoize on prop equality. */
-const DEFAULT_REASONING_LEVELS = PRIME_THINKING_LEVELS
+const DEFAULT_REASONING_LEVELS = AGENT_THINKING_LEVELS
 
 /** Resolve a session's persisted model against the catalog, matching either the model id or the full key. */
-function findSessionModel(catalog: PrimeModelCatalog, session: Pick<SessionRecord, 'model' | 'provider'> | undefined): PrimeModelDescriptor | undefined {
+function findSessionModel(catalog: AgentModelCatalog, session: Pick<SessionRecord, 'model' | 'provider'> | undefined): AgentModelDescriptor | undefined {
   if (!session?.provider || !session.model) return undefined
   return catalog.models.find((candidate) => candidate.provider === session.provider && (candidate.id === session.model || candidate.key === session.model) && isUsableModel(candidate))
     ?? catalog.models.find((candidate) => candidate.id === session.model && isUsableModel(candidate))
 }
 
-interface PendingSelection { model: string; effort: PrimeThinkingLevel }
+interface PendingSelection { model: string; effort: AgentThinkingLevel }
 
-export function groupModelsByProvider(models: readonly PrimeModelDescriptor[] | undefined): Map<string, PrimeModelDescriptor[]> {
-  const grouped = new Map<string, PrimeModelDescriptor[]>()
+export function groupModelsByProvider(models: readonly AgentModelDescriptor[] | undefined): Map<string, AgentModelDescriptor[]> {
+  const grouped = new Map<string, AgentModelDescriptor[]>()
   for (const model of models ?? []) {
     if (model.enabled === false) continue
     const bucket = grouped.get(model.provider)
@@ -59,13 +59,13 @@ interface UseProviderCatalogOptions {
 
 export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runtime, activeSession, lastSelectedModel = '', mainModel = '', rememberModel, rememberMainModel, syncRuntime, reportError }: UseProviderCatalogOptions) {
   const [model, setModel] = useState('')
-  const [effort, setEffort] = useState<PrimeThinkingLevel>('medium')
+  const [effort, setEffort] = useState<AgentThinkingLevel>('medium')
   const [fast, setFast] = useState(false)
   // Per-harness cache: switching back to a harness shows its last catalog
   // immediately while the background refresh updates it.
-  const [catalogs, setCatalogs] = useState<Partial<Record<HarnessId, PrimeModelCatalog>>>({})
+  const [catalogs, setCatalogs] = useState<Partial<Record<HarnessId, AgentModelCatalog>>>({})
   const catalog = catalogs[harness] ?? null
-  const setCatalogFor = useCallback((target: HarnessId, next: PrimeModelCatalog) => {
+  const setCatalogFor = useCallback((target: HarnessId, next: AgentModelCatalog) => {
     setCatalogs((current) => ({ ...current, [target]: next }))
   }, [])
   const [authEvent, setAuthEvent] = useState<ActiveProviderAuthEvent | null>(null)
@@ -78,7 +78,7 @@ export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runti
   useLayoutEffect(() => { runtimeIdRef.current = runtime?.runtimeId })
 
   const updateModel = useCallback((value: string) => { modelRef.current = value; setModel(value) }, [])
-  const updateEffort = useCallback((value: PrimeThinkingLevel) => { effortRef.current = value; setEffort(value) }, [])
+  const updateEffort = useCallback((value: AgentThinkingLevel) => { effortRef.current = value; setEffort(value) }, [])
   const updateFast = useCallback((value: boolean) => { fastRef.current = value; setFast(value) }, [])
 
   const queueRuntimeMutation = useCallback((
@@ -128,7 +128,7 @@ export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runti
   const previousMainModelRef = useRef(mainModel)
   const pendingMainModelRef = useRef(false)
 
-  const fallbackModel = useCallback((nextCatalog: PrimeModelCatalog | null | undefined) => {
+  const fallbackModel = useCallback((nextCatalog: AgentModelCatalog | null | undefined) => {
     if (nextCatalog) {
       const sessionModel = findSessionModel(nextCatalog, activeSession)
       if (sessionModel) return sessionModel
@@ -136,7 +136,7 @@ export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runti
     return preferredModel(nextCatalog?.models, mainModel || lastSelectedModel)
   }, [activeSession, lastSelectedModel, mainModel])
 
-  const selectedModel = useMemo<PrimeModelDescriptor | undefined>(() => {
+  const selectedModel = useMemo<AgentModelDescriptor | undefined>(() => {
     return catalog?.models.find((candidate) => candidate.key === model && isUsableModel(candidate))
   }, [catalog, model])
   const reasoningLevels = selectedModel?.availableThinkingLevels ?? runtime?.availableThinkingLevels ?? DEFAULT_REASONING_LEVELS
@@ -217,8 +217,8 @@ export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runti
         if (modelRef.current !== runtimeModel.key) updateModel(runtimeModel.key)
         rememberSelectionRef.current(runtimeModel.key)
       }
-      if (runtime.thinkingLevel && runtimeModel?.availableThinkingLevels.includes(runtime.thinkingLevel as PrimeThinkingLevel)) {
-        if (effortRef.current !== runtime.thinkingLevel) updateEffort(runtime.thinkingLevel as PrimeThinkingLevel)
+      if (runtime.thinkingLevel && runtimeModel?.availableThinkingLevels.includes(runtime.thinkingLevel as AgentThinkingLevel)) {
+        if (effortRef.current !== runtime.thinkingLevel) updateEffort(runtime.thinkingLevel as AgentThinkingLevel)
       }
       return
     }
@@ -234,8 +234,8 @@ export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runti
 
     const sessionModel = findSessionModel(catalog, activeSession)
     if (sessionModel && modelRef.current !== sessionModel.key) updateModel(sessionModel.key)
-    if (activeSession?.thinkingLevel && sessionModel?.availableThinkingLevels.includes(activeSession.thinkingLevel as PrimeThinkingLevel)) {
-      if (effortRef.current !== activeSession.thinkingLevel) updateEffort(activeSession.thinkingLevel as PrimeThinkingLevel)
+    if (activeSession?.thinkingLevel && sessionModel?.availableThinkingLevels.includes(activeSession.thinkingLevel as AgentThinkingLevel)) {
+      if (effortRef.current !== activeSession.thinkingLevel) updateEffort(activeSession.thinkingLevel as AgentThinkingLevel)
     }
   }, [activeSession, catalog, runtime?.model?.id, runtime?.model?.provider, runtime?.thinkingLevel, sessionKey, updateEffort, updateModel])
 
@@ -301,7 +301,7 @@ export function useProviderCatalog({ bridge, ready = true, harness = 'pi', runti
     changeModel(mainModel)
   }, [catalog, changeModel, mainModel])
 
-  const changeEffort = useCallback((nextEffort: PrimeThinkingLevel) => {
+  const changeEffort = useCallback((nextEffort: AgentThinkingLevel) => {
     const previous = effortRef.current
     updateEffort(nextEffort)
     if (!bridge || !runtime) {

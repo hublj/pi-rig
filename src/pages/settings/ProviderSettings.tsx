@@ -1,7 +1,7 @@
 import { ChevronRight, ExternalLink, Gauge, KeyRound, LogIn, LogOut, Pencil, Plus, RefreshCw, Search, Trash2, Zap } from 'lucide-react'
 import { useMemo, useRef, useState, useEffect, useLayoutEffect } from 'react'
 import { errorMessage } from '@/lib/errors'
-import type { CustomModelProbeRequest, CustomModelProbeResult, CustomProviderSaveInput, CustomProvidersSnapshot, HarnessId, PrimeModelCatalog, PrimeModelDescriptor, PrimeProviderDescriptor } from '@/types/api'
+import type { CustomModelProbeRequest, CustomModelProbeResult, CustomProviderSaveInput, CustomProvidersSnapshot, HarnessId, AgentModelCatalog, AgentModelDescriptor, AgentProviderDescriptor } from '@/types/api'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import { HARNESS_AGENT_NAMES } from '@/lib/harness'
 import { Modal } from '@/components/ui'
@@ -12,7 +12,7 @@ type Translate = (key: MessageKey, values?: Record<string, string | number>) => 
 interface ProviderSettingsProps {
   /** Active harness. OMP and Pi credentials stay CLI-owned; visibility toggles only affect PiRig. */
   harness?: HarnessId
-  catalog: PrimeModelCatalog | null
+  catalog: AgentModelCatalog | null
   onRefresh(): Promise<void>
   onSaveApiKey(providerId: string, apiKey: string): Promise<void>
   onLogout(providerId: string): Promise<void>
@@ -32,7 +32,7 @@ interface ProviderSettingsProps {
 }
 
 // Plain helper, so the translator is passed in from the rendering component.
-function authDescription(provider: PrimeProviderDescriptor, t: Translate): string {
+function authDescription(provider: AgentProviderDescriptor, t: Translate): string {
   if (!provider.configured) return provider.authMethod === 'external' ? t('settings.providers.auth.external') : t('settings.providers.auth.notConnected')
   const source = provider.authSource === 'environment' ? provider.authLabel ? t('settings.providers.auth.environmentWithLabel', { label: provider.authLabel }) : t('settings.providers.auth.environment')
     : provider.authSource === 'models_json_key' || provider.authSource === 'models_json_command' ? 'models.json'
@@ -52,7 +52,7 @@ export function ProviderSettings({ harness = 'pi', catalog, onRefresh, onSaveApi
   const agentName = HARNESS_AGENT_NAMES[harness]
   const [view, setView] = useState<'providers' | 'models'>('providers')
   const [query, setQuery] = useState('')
-  const [apiKeyProvider, setApiKeyProvider] = useState<PrimeProviderDescriptor | null>(null)
+  const [apiKeyProvider, setApiKeyProvider] = useState<AgentProviderDescriptor | null>(null)
   const [apiKey, setApiKey] = useState('')
   const [busyProvider, setBusyProvider] = useState<string | null>(null)
   const busyRef = useRef(false)
@@ -101,7 +101,7 @@ export function ProviderSettings({ harness = 'pi', catalog, onRefresh, onSaveApi
       ? (catalog?.models ?? []).filter((model) => `${model.name} ${model.id} ${model.provider} ${providerNames.get(model.provider) ?? ''}`.toLowerCase().includes(normalized))
       : catalog?.models ?? []
     const visible = matches.filter((model) => enabledProviders.has(model.provider) || !providerNames.has(model.provider))
-    const byProvider = new Map<string, PrimeModelDescriptor[]>()
+    const byProvider = new Map<string, AgentModelDescriptor[]>()
     for (const model of visible) {
       const models = byProvider.get(model.provider)
       if (models) models.push(model)

@@ -1,12 +1,12 @@
 import { useDismissableLayer } from '@/hooks/useDismissableLayer'
 import { Check, ChevronDown, Gauge } from 'lucide-react'
 import { memo, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
-import type { PrimeThinkingLevel } from '@/types/api'
+import type { AgentThinkingLevel } from '@/types/api'
 import { useI18n } from '@/lib/i18n'
 import { THINKING_LEVEL_KEYS } from '@/lib/thinking-levels'
 
 /** Relative depth of each level; drives the six-bar meter in the menu. */
-const LEVEL_INTENSITY: Record<PrimeThinkingLevel, number> = {
+const LEVEL_INTENSITY: Record<AgentThinkingLevel, number> = {
   off: 0,
   minimal: 1,
   low: 2,
@@ -17,11 +17,11 @@ const LEVEL_INTENSITY: Record<PrimeThinkingLevel, number> = {
 }
 
 interface EffortPickerProps {
-  value: PrimeThinkingLevel
+  value: AgentThinkingLevel
   /** The current model's supported levels, in canonical order. */
-  levels: readonly PrimeThinkingLevel[]
+  levels: readonly AgentThinkingLevel[]
   disabled?: boolean
-  onChange(value: PrimeThinkingLevel): void
+  onChange(value: AgentThinkingLevel): void
 }
 
 /**
@@ -33,7 +33,7 @@ interface EffortPickerProps {
 export const EffortPicker = memo(function EffortPicker({ value, levels, disabled = false, onChange }: EffortPickerProps) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
-  const [active, setActive] = useState<PrimeThinkingLevel>(value)
+  const [active, setActive] = useState<AgentThinkingLevel>(value)
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -45,7 +45,7 @@ export const EffortPicker = memo(function EffortPicker({ value, levels, disabled
     setOpen(false)
     if (restoreFocus) requestAnimationFrame(() => triggerRef.current?.focus())
   }
-  const choose = (level: PrimeThinkingLevel) => {
+  const choose = (level: AgentThinkingLevel) => {
     onChange(level)
     close(true)
   }

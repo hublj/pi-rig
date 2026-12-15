@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react'
 import { contextDialLabel } from '@/lib/format-cost'
 import { useI18n } from '@/lib/i18n'
-import type { PrimeContextUsage, SessionUsage } from '@/types/api'
+import type { AgentContextUsage, SessionUsage } from '@/types/api'
 
-export function ContextUsageDial({ contextUsage, sessionUsage }: { contextUsage?: PrimeContextUsage; sessionUsage?: SessionUsage }) {
+export function ContextUsageDial({ contextUsage, sessionUsage }: { contextUsage?: AgentContextUsage; sessionUsage?: SessionUsage }) {
   const { t } = useI18n()
   const contextPercent = contextUsage?.percent === null || contextUsage?.percent === undefined ? null : Math.min(100, Math.max(0, contextUsage.percent))
   const contextLabel = contextDialLabel(contextUsage, sessionUsage)

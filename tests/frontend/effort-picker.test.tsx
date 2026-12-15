@@ -3,9 +3,9 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 import { EffortPicker } from '../../src/components/composer/EffortPicker'
-import type { PrimeThinkingLevel } from '../../src/types/api'
+import type { AgentThinkingLevel } from '../../src/types/api'
 
-const LEVELS: PrimeThinkingLevel[] = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+const LEVELS: AgentThinkingLevel[] = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 
 it('lists every level the model reports and selects one from the anchored menu', async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true

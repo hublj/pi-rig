@@ -1,6 +1,6 @@
 import { Bot, Keyboard, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { CHILD_CARD_SHAPES, HARNESS_IDS, OMP_APPROVAL_MODES, PI_SUBAGENT_MODES, type AgentShellCandidate, type ChildCardShape, type HarnessId, type HarnessStatus, type ModelRouting, type OmpApprovalMode, type PiSubagentMode, type PrimeModelDescriptor, type PrimeProviderDescriptor } from '@/types/api'
+import { CHILD_CARD_SHAPES, HARNESS_IDS, OMP_APPROVAL_MODES, PI_SUBAGENT_MODES, type AgentShellCandidate, type ChildCardShape, type HarnessId, type HarnessStatus, type ModelRouting, type OmpApprovalMode, type PiSubagentMode, type AgentModelDescriptor, type AgentProviderDescriptor } from '@/types/api'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import { errorMessage } from '@/lib/errors'
 import { HARNESS_AGENT_NAMES, HARNESS_PRODUCT_NAMES } from '@/lib/harness'
@@ -39,8 +39,8 @@ export function AgentSettings({ settings, meta, onUpdate, onRefreshHarnesses }: 
   const [refreshError, setRefreshError] = useState('')
   const [shells, setShells] = useState<AgentShellCandidate[]>([])
   const [routingHarness, setRoutingHarness] = useState<HarnessId>(settings.activeHarness)
-  const [routingModels, setRoutingModels] = useState<Partial<Record<HarnessId, PrimeModelDescriptor[]>>>({})
-  const [routingProviders, setRoutingProviders] = useState<Partial<Record<HarnessId, PrimeProviderDescriptor[]>>>({})
+  const [routingModels, setRoutingModels] = useState<Partial<Record<HarnessId, AgentModelDescriptor[]>>>({})
+  const [routingProviders, setRoutingProviders] = useState<Partial<Record<HarnessId, AgentProviderDescriptor[]>>>({})
   const [routingLoading, setRoutingLoading] = useState(false)
   const [routingError, setRoutingError] = useState('')
   useEffect(() => {

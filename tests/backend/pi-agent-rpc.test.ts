@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AgentRpcManager, PI_RPC_ADAPTER, UnsupportedRpcCommandError } from '../../electron/main/agent-rpc'
 import type { ProviderCatalog } from '../../electron/main/agent-rpc'
-import type { PrimeModelDescriptor } from '../../src/types/api'
+import type { AgentModelDescriptor } from '../../src/types/api'
 import { waitUntil } from '../helpers/wait'
 
 const dirs: string[] = []
@@ -62,7 +62,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   return { cwd, executable }
 }
 
-const lunaModel: PrimeModelDescriptor = {
+const lunaModel: AgentModelDescriptor = {
   key: 'openai-codex/gpt-5.6-luna', provider: 'openai-codex', id: 'gpt-5.6-luna', name: 'Luna GPT-5.6',
   reasoning: true, input: ['text', 'image'], contextWindow: 272_000, maxTokens: 64_000,
   availableThinkingLevels: ['off', 'low', 'medium', 'high'], fastModeSupported: true, available: true,

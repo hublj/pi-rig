@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useBackgroundTasks, type BackgroundTasksController } from '../../src/hooks/useBackgroundTasks'
-import type { PiRigApi, PrimeEventEnvelope } from '../../src/types/api'
+import type { PiRigApi, AgentEventEnvelope } from '../../src/types/api'
 
 let root: Root
 let container: HTMLDivElement
@@ -21,7 +21,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function startEvent(toolCallId = 'call-1'): PrimeEventEnvelope {
+function startEvent(toolCallId = 'call-1'): AgentEventEnvelope {
   return {
     runtimeId: 'runtime-1',
     sessionFile: '/sessions/one.jsonl',
@@ -30,13 +30,13 @@ function startEvent(toolCallId = 'call-1'): PrimeEventEnvelope {
 }
 
 function fakeBridge(overrides: Partial<{ cancelBackgroundTask: PiRigApi['agent']['cancelBackgroundTask']; command: PiRigApi['agent']['command']; stop: PiRigApi['agent']['stop'] }> = {}) {
-  let listener: ((envelope: PrimeEventEnvelope) => void) | undefined
+  let listener: ((envelope: AgentEventEnvelope) => void) | undefined
   const cancelBackgroundTask = overrides.cancelBackgroundTask ?? vi.fn(async () => true)
   const command = overrides.command ?? vi.fn(async () => ({}))
   const stop = overrides.stop ?? vi.fn(async () => true)
   const bridge = {
     agent: {
-      onEvent: (callback: (envelope: PrimeEventEnvelope) => void) => {
+      onEvent: (callback: (envelope: AgentEventEnvelope) => void) => {
         listener = callback
         return () => { listener = undefined }
       },
@@ -45,7 +45,7 @@ function fakeBridge(overrides: Partial<{ cancelBackgroundTask: PiRigApi['agent']
       stop,
     },
   } as unknown as PiRigApi
-  return { bridge, emit: (envelope: PrimeEventEnvelope) => listener?.(envelope), cancelBackgroundTask, command, stop }
+  return { bridge, emit: (envelope: AgentEventEnvelope) => listener?.(envelope), cancelBackgroundTask, command, stop }
 }
 
 describe('useBackgroundTasks stop path', () => {

@@ -1,5 +1,5 @@
 import { formattingLocaleTag, translate } from '@/lib/i18n'
-import type { PrimeContextUsage, SessionUsage } from '@/types/api'
+import type { AgentContextUsage, SessionUsage } from '@/types/api'
 
 /**
  * Formats a USD amount: `$0.42`, `$1.23`, `<$0.01` for tiny non-zero values.
@@ -28,7 +28,7 @@ export function formatSessionCost(usage: SessionUsage | undefined): string | nul
 }
 
 /** Tooltip/aria text for the composer context dial: context tokens plus the session cost when known. */
-export function contextDialLabel(contextUsage: PrimeContextUsage | undefined, sessionUsage: SessionUsage | undefined): string {
+export function contextDialLabel(contextUsage: AgentContextUsage | undefined, sessionUsage: SessionUsage | undefined): string {
   const locale = formattingLocaleTag()
   if (!contextUsage || contextUsage.tokens === null) return translate(locale, 'cost.contextUnavailable')
   const label = translate(locale, 'cost.tokens', { used: count(contextUsage.tokens), total: count(contextUsage.contextWindow) })

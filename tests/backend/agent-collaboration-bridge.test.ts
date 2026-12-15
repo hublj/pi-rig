@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AgentCollaborationBridge } from '../../electron/main/collaboration/agent-bridge'
 import { configurePiRigAgentMessageSigning, parsePiRigAgentMessage } from '../../electron/main/collaboration/message-envelope'
 import type { AgentRpcManager } from '../../electron/main/agent-rpc'
-import type { HarnessId, PrimeModelDescriptor, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
+import type { HarnessId, AgentModelDescriptor, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../src/types/api'
 
 const bridges: AgentCollaborationBridge[] = []
 configurePiRigAgentMessageSigning(Buffer.alloc(32, 7))
@@ -115,7 +115,7 @@ async function fixture(
   live = true,
   targetTranscript: TranscriptMessage[] = defaultTargetTranscript,
   waitClock?: FakeCollaborationWaitClock,
-  options: { models?: PrimeModelDescriptor[]; source?: SessionRecord; lastSelectedModel?: string; disabledModels?: string[] } = {},
+  options: { models?: AgentModelDescriptor[]; source?: SessionRecord; lastSelectedModel?: string; disabledModels?: string[] } = {},
 ) {
   const sourceRecord = options.source ?? source
   const records = [sourceRecord, target, foreign, child, archived]
@@ -312,12 +312,12 @@ describe('AgentCollaborationBridge', () => {
   })
 
   it('lists GUI-visible models and creates a readable peer with the selected model and reasoning', async () => {
-    const solModel: PrimeModelDescriptor = {
+    const solModel: AgentModelDescriptor = {
       key: 'openai-codex/gpt-5.6-sol', provider: 'openai-codex', id: 'gpt-5.6-sol', name: 'GPT 5.6 Sol',
       reasoning: true, input: ['text'], contextWindow: 128_000, maxTokens: 8_192, availableThinkingLevels: ['low', 'high', 'max'], fastModeSupported: true, available: true,
     }
-    const secretModel: PrimeModelDescriptor = { ...solModel, key: 'openai-codex/secret-internal', id: 'secret-internal', name: 'Secret Internal', available: false }
-    const hiddenModel: PrimeModelDescriptor = { ...solModel, key: 'openai-codex/desktop-hidden', id: 'desktop-hidden', name: 'Desktop Hidden' }
+    const secretModel: AgentModelDescriptor = { ...solModel, key: 'openai-codex/secret-internal', id: 'secret-internal', name: 'Secret Internal', available: false }
+    const hiddenModel: AgentModelDescriptor = { ...solModel, key: 'openai-codex/desktop-hidden', id: 'desktop-hidden', name: 'Desktop Hidden' }
     const { bridge, call, primeManager } = await fixture(true, defaultTargetTranscript, undefined, {
       models: [solModel, secretModel, hiddenModel],
       disabledModels: ['openai-codex/desktop-hidden'],
@@ -378,7 +378,7 @@ describe('AgentCollaborationBridge', () => {
   })
 
   it('starts a created session on the parent model when the caller omits one', async () => {
-    const parentModel: PrimeModelDescriptor = {
+    const parentModel: AgentModelDescriptor = {
       key: '127/1/sensenova-6.8-flash-lite', provider: '127', id: '1/sensenova-6.8-flash-lite', name: 'SenseNova 6.8 Flash Lite',
       reasoning: false, input: ['text'], contextWindow: 128_000, maxTokens: 8_192, availableThinkingLevels: ['off'], fastModeSupported: false, available: true,
     }
@@ -395,7 +395,7 @@ describe('AgentCollaborationBridge', () => {
   })
 
   it('falls back to the harness last selected model when the parent records none', async () => {
-    const remembered: PrimeModelDescriptor = {
+    const remembered: AgentModelDescriptor = {
       key: '127/1/sensenova-6.8-flash-lite', provider: '127', id: '1/sensenova-6.8-flash-lite', name: 'SenseNova 6.8 Flash Lite',
       reasoning: false, input: ['text'], contextWindow: 128_000, maxTokens: 8_192, availableThinkingLevels: ['off'], fastModeSupported: false, available: true,
     }

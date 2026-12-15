@@ -8,7 +8,7 @@ export {
   applyPrimeEvent,
   createSteerAcceptedEvent,
   createSteerPickupEvent,
-  createPrimeEventBuffer,
+  createAgentEventBuffer,
   replayPrimeEvents,
-  type PrimeEventBuffer,
+  type AgentEventBuffer,
 } from './events/reduce'

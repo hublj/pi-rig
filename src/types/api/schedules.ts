@@ -1,4 +1,4 @@
-import type { PrimeThinkingLevel } from './models'
+import type { AgentThinkingLevel } from './models'
 import type { HarnessId } from './harness'
 export const SCHEDULE_DEFINITION_STATUSES = ['active', 'paused', 'completed', 'blocked'] as const
 export type ScheduleDefinitionStatus = (typeof SCHEDULE_DEFINITION_STATUSES)[number]
@@ -13,7 +13,7 @@ export type ScheduleTiming =
   | { kind: 'rrule'; dtstartLocal: string; timeZone: string; rrule: string }
 export interface ScheduleExecution {
   model: 'auto' | string
-  thinking: 'auto' | PrimeThinkingLevel
+  thinking: 'auto' | AgentThinkingLevel
   speed: 'normal' | 'fast'
 }
 export interface ScheduleRunRecord {

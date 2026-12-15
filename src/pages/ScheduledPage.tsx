@@ -27,8 +27,8 @@ import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'reac
 import type {
   AutomationScheduleRecord,
   HarnessId,
-  PrimeModelDescriptor,
-  PrimeThinkingLevel,
+  AgentModelDescriptor,
+  AgentThinkingLevel,
   ProjectRecord,
   ScheduleInput,
   SchedulePatch,
@@ -37,7 +37,7 @@ import type {
   ScheduleTiming,
   SessionRecord,
 } from '@/types/api'
-import { PRIME_THINKING_LEVELS } from '@/types/api'
+import { AGENT_THINKING_LEVELS } from '@/types/api'
 import { formatRelative } from '@/lib/data'
 import { HARNESS_SHORT_NAMES } from '@/lib/harness'
 import { archivableScheduleSessions } from '@/lib/schedule-archive'
@@ -60,7 +60,7 @@ interface ScheduledPageProps {
   schedules: AutomationScheduleRecord[]
   projects: ProjectRecord[]
   sessions: SessionRecord[]
-  models: PrimeModelDescriptor[]
+  models: AgentModelDescriptor[]
   lastSelectedModel: string
   error?: string
   initialProjectId?: string
@@ -93,7 +93,7 @@ const WEEKDAYS = [
   { value: 'SU', label: 'schedule.weekday.short.sunday', long: 'schedule.weekday.sunday' },
 ] as const satisfies ReadonlyArray<{ value: string; label: MessageKey; long: MessageKey }>
 
-const THINKING_LEVELS: readonly PrimeThinkingLevel[] = PRIME_THINKING_LEVELS
+const THINKING_LEVELS: readonly AgentThinkingLevel[] = AGENT_THINKING_LEVELS
 const FREQUENCIES: Array<{ value: Frequency; label: MessageKey }> = [
   { value: 'hourly', label: 'schedule.frequency.hourly' },
   { value: 'daily', label: 'schedule.frequency.daily' },

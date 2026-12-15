@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { modelListing, rankedModelMatches, resolveModel } from '../../electron/main/model-selection'
-import type { PrimeModelDescriptor, PrimeThinkingLevel } from '../../src/types/api'
+import type { AgentModelDescriptor, AgentThinkingLevel } from '../../src/types/api'
 
-function model(key: string, name: string, levels: PrimeThinkingLevel[] = ['medium']): PrimeModelDescriptor {
+function model(key: string, name: string, levels: AgentThinkingLevel[] = ['medium']): AgentModelDescriptor {
   const separator = key.indexOf('/')
   return {
     key, provider: key.slice(0, separator), id: key.slice(separator + 1), name,

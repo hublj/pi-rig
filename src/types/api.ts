@@ -1,13 +1,13 @@
 import type { AgentRpcCommand } from './agent-command'
 // Domain contracts are re-exported here so existing bridge imports keep one entry point.
 import type { HarnessId, HarnessStatus } from './api/harness'
-import type { PrimeModelDescriptor, PrimeThinkingLevel, PrimeModelCatalog, ProviderAuthEvent } from './api/models'
+import type { AgentModelDescriptor, AgentThinkingLevel, AgentModelCatalog, ProviderAuthEvent } from './api/models'
 import type { CustomModelProbeRequest, CustomModelProbeResult, CustomProvidersSnapshot, CustomProviderSaveInput } from './api/custom-providers'
 import type { AppSettings, ThemeMode, AgentShellCandidate, CustomSkinImage } from './api/settings'
 import type { ProjectRecord, ProjectFileListing, ProjectScripts } from './api/projects'
 import type { CheckoutCatalog, CheckoutAction, CheckoutChangeResult, GitStatus, GitDiff, GitCommitLog, GitStashEntry, GitTag, GitRemote, LocalGitBranch } from './api/git'
 import type { SessionRecord, TranscriptMessage, PromptDeliveryIntent, SessionChangeEvent } from './api/sessions'
-import type { RuntimeInfo, PrimeEventEnvelope } from './api/runtime'
+import type { RuntimeInfo, AgentEventEnvelope } from './api/runtime'
 import type { PluginCatalog, ExtensionInstallInput, McpConnectionInput, McpStateInput, CapabilityMutationInput } from './api/plugins'
 import type { AgentBrowserState, AgentBrowserPointerEvent, AgentBrowserActivityEvent } from './api/browser'
 import type { AutomationScheduleRecord, ScheduleTiming, SchedulePreview, ScheduleInput, SchedulePatch, ScheduleRunRecord, ScheduleChangeEvent } from './api/schedules'
@@ -162,15 +162,15 @@ export interface PiRigApi {
     stop(runtimeId: string): Promise<boolean>
     cancelBackgroundTask(runtimeId: string, toolCallId: string): Promise<boolean>
     list(): Promise<RuntimeInfo[]>
-    onEvent(callback: (envelope: PrimeEventEnvelope) => void): () => void
+    onEvent(callback: (envelope: AgentEventEnvelope) => void): () => void
   }
   providers: {
-    catalog(force?: boolean, harness?: HarnessId): Promise<PrimeModelCatalog>
-    saveApiKey(providerId: string, apiKey: string, harness?: HarnessId): Promise<PrimeModelCatalog>
-    logout(providerId: string, harness?: HarnessId): Promise<PrimeModelCatalog>
-    setEnabled(providerId: string, enabled: boolean, harness?: HarnessId): Promise<PrimeModelCatalog>
-    setDisabled(providerIds: string[], harness?: HarnessId): Promise<PrimeModelCatalog>
-    setModelEnabled(modelKey: string, enabled: boolean, harness?: HarnessId): Promise<PrimeModelCatalog>
+    catalog(force?: boolean, harness?: HarnessId): Promise<AgentModelCatalog>
+    saveApiKey(providerId: string, apiKey: string, harness?: HarnessId): Promise<AgentModelCatalog>
+    logout(providerId: string, harness?: HarnessId): Promise<AgentModelCatalog>
+    setEnabled(providerId: string, enabled: boolean, harness?: HarnessId): Promise<AgentModelCatalog>
+    setDisabled(providerIds: string[], harness?: HarnessId): Promise<AgentModelCatalog>
+    setModelEnabled(modelKey: string, enabled: boolean, harness?: HarnessId): Promise<AgentModelCatalog>
     startOAuth(providerId: string, harness?: HarnessId): Promise<{ flowId: string }>
     respondOAuth(flowId: string, promptId: string, value?: string): Promise<boolean>
     cancelOAuth(flowId: string): Promise<boolean>

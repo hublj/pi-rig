@@ -1,5 +1,5 @@
 import type { BackgroundTask, BackgroundTaskKind } from '@/types/api'
-import type { PrimeEventEnvelope } from '@/types/api'
+import type { AgentEventEnvelope } from '@/types/api'
 import { record, resultText, string } from '@/lib/events/parse'
 
 const MAX_OUTPUT_CHARS = 700
@@ -220,7 +220,7 @@ function endingTask(task: BackgroundTask, status: BackgroundTask['status'], at: 
 }
 
 /** Replays agent events into the small background-task list shown in the title bar. */
-export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: PrimeEventEnvelope, sessionFile?: string): BackgroundTask[] {
+export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: AgentEventEnvelope, sessionFile?: string): BackgroundTask[] {
   const raw = record(envelope.event)
   if (!raw) return tasks
   const type = string(raw.type)

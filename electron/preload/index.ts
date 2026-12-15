@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AgentBrowserActivityEvent, AgentBrowserPointerEvent, AgentBrowserState, AppUpdateState, PrimeEventEnvelope, PiRigApi, ProviderAuthEvent, ScheduleChangeEvent, SessionChangeEvent, TerminalDataEvent, TerminalExitEvent } from '../../src/types/api'
+import type { AgentBrowserActivityEvent, AgentBrowserPointerEvent, AgentBrowserState, AppUpdateState, AgentEventEnvelope, PiRigApi, ProviderAuthEvent, ScheduleChangeEvent, SessionChangeEvent, TerminalDataEvent, TerminalExitEvent } from '../../src/types/api'
 
 function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
   if (typeof callback !== 'function') throw new TypeError('callback must be a function')
@@ -82,7 +82,7 @@ const api: PiRigApi = {
     stop: (runtimeId) => invoke('agent:stop', runtimeId),
     cancelBackgroundTask: (runtimeId, toolCallId) => invoke('agent:cancel-background-task', runtimeId, toolCallId),
     list: () => invoke('agent:list'),
-    onEvent: (callback) => subscribe<PrimeEventEnvelope>('agent:event', callback),
+    onEvent: (callback) => subscribe<AgentEventEnvelope>('agent:event', callback),
   },
   providers: {
     catalog: (force, harness) => invoke('providers:catalog', force, harness),

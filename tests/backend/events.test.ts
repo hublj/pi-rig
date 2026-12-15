@@ -1,6 +1,6 @@
 import { resetTranscriptIdsForTests } from '../../src/lib/events/ids'
 import { describe, expect, it, vi } from 'vitest'
-import { applyPrimeEvent, createPrimeEventBuffer, replayPrimeEvents } from '../../src/lib/events'
+import { applyPrimeEvent, createAgentEventBuffer, replayPrimeEvents } from '../../src/lib/events'
 import { keepLiveCompactionReasons } from '../../src/lib/events/compaction'
 import type { TranscriptMessage } from '../../src/types/api'
 
@@ -73,13 +73,13 @@ describe('agent transport events', () => {
     const applied = applyPrimeEvent([streamingMessage()], event)
     expect(applied[0].parts.at(-1)).toMatchObject({ type: 'agentMessage', text: 'Review complete.', agentName: 'reviewer' })
 
-    const buffered = createPrimeEventBuffer()
+    const buffered = createAgentEventBuffer()
     buffered.push(event)
     expect(buffered.replay([streamingMessage()])[0].parts.at(-1)).toMatchObject({ type: 'agentMessage', text: 'Review complete.', agentName: 'reviewer' })
   })
 
   it('replays live events over an older transcript load result', () => {
-    const pendingLoadEvents = createPrimeEventBuffer()
+    const pendingLoadEvents = createAgentEventBuffer()
     pendingLoadEvents.push({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: ' plus live output' } })
     pendingLoadEvents.push({ type: 'agent_end' })
 
@@ -109,7 +109,7 @@ describe('agent transport events', () => {
     }
 
     assertContinuousTurn(events.reduce((messages, event) => applyPrimeEvent(messages, event), [streamingMessage()]))
-    const buffered = createPrimeEventBuffer()
+    const buffered = createAgentEventBuffer()
     for (const event of events) buffered.push(event)
     assertContinuousTurn(buffered.replay([streamingMessage()]))
   })
@@ -186,7 +186,7 @@ describe('agent transport events', () => {
     ]
     resetTranscriptIdsForTests()
     const sequential = events.reduce((current, event) => applyPrimeEvent(current, event), [streamingMessage()])
-    const buffered = createPrimeEventBuffer()
+    const buffered = createAgentEventBuffer()
     for (const event of events) buffered.push(event)
     resetTranscriptIdsForTests()
     expect(buffered.replay([streamingMessage()])).toEqual(sequential)
@@ -257,7 +257,7 @@ describe('agent transport events', () => {
       id: 'persisted-compaction', role: 'system',
       parts: [{ type: 'compaction', status: 'done', reason: 'overflow', tokensBefore: 99_175, firstKeptEntryId: 'kept-1', summary: 'Earlier work.' }],
     }]
-    const replayed = createPrimeEventBuffer()
+    const replayed = createAgentEventBuffer()
     replayed.push({ type: 'compaction_start', reason: 'overflow' })
     replayed.push({ type: 'compaction_end', reason: 'overflow', aborted: false, willRetry: true, result: { summary: 'Earlier work.', tokensBefore: 99_175, firstKeptEntryId: 'kept-1' } })
     const result = replayed.replay(loaded)

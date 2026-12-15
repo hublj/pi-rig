@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
-import type { HarnessId, PrimeModelDescriptor, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../../src/types/api'
+import type { HarnessId, AgentModelDescriptor, RuntimeInfo, SessionRecord, TranscriptMessage } from '../../../src/types/api'
 import { assertNoMcpAuthenticationCommand } from '../../../src/lib/mcp-policy'
 import { isRuntimeIdle } from '../../../src/lib/session-actions'
 import { startPromptedRuntime } from '../delegated-task'
@@ -288,7 +288,7 @@ export class AgentCollaborationBridge extends CapabilityBridge {
     }))
   }
 
-  private async modelsFor(source: CollaborationTarget): Promise<PrimeModelDescriptor[]> {
+  private async modelsFor(source: CollaborationTarget): Promise<AgentModelDescriptor[]> {
     const harness = source.session.harness
     return availableModels(this.options.catalogs[harness], this.options.disabledProviders[harness](), this.options.disabledModels[harness]())
   }
@@ -300,7 +300,7 @@ export class AgentCollaborationBridge extends CapabilityBridge {
    * own default provider, which PiRig never validated and which surfaces as a
    * raw provider error (e.g. HTTP 403 "Request not allowed") instead of a session.
    */
-  private inheritedModel(source: CollaborationTarget, models: readonly PrimeModelDescriptor[]): PrimeModelDescriptor | undefined {
+  private inheritedModel(source: CollaborationTarget, models: readonly AgentModelDescriptor[]): AgentModelDescriptor | undefined {
     const remembered = this.options.lastSelectedModel?.[source.session.harness]()
     for (const key of [sessionModelKey(source.session), remembered]) {
       const match = key ? models.find((model) => model.key === key) : undefined

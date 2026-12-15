@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAgentEvents } from '../../src/hooks/useAgentEvents'
 import { createWorkspaceActions, type WorkspaceActionsDeps } from '../../src/hooks/useWorkspaceActions'
 import { useWorkspaceRuntime } from '../../src/hooks/useWorkspaceRuntime'
-import type { PrimeEventEnvelope, PiRigApi, ProjectRecord, RuntimeInfo, SessionRecord } from '../../src/types/api'
+import type { AgentEventEnvelope, PiRigApi, ProjectRecord, RuntimeInfo, SessionRecord } from '../../src/types/api'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -78,13 +78,13 @@ function renderApp() {
   const start = deferred<RuntimeInfo>()
   // The harness writes the started session's file once its runtime runs.
   let catalog = [existing]
-  let emitEvent: ((envelope: PrimeEventEnvelope) => void) | undefined
+  let emitEvent: ((envelope: AgentEventEnvelope) => void) | undefined
   const agent = {
     list: vi.fn(async (): Promise<RuntimeInfo[]> => []),
     start: vi.fn(() => start.promise),
     command: vi.fn(async (_runtimeId: string, _command: Record<string, unknown>) => ({})),
     stop: vi.fn(async () => true),
-    onEvent: (callback: (envelope: PrimeEventEnvelope) => void) => { emitEvent = callback; return () => undefined },
+    onEvent: (callback: (envelope: AgentEventEnvelope) => void) => { emitEvent = callback; return () => undefined },
   }
   const read = vi.fn(async () => [])
   const bridge = {

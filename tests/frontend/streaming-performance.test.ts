@@ -1,4 +1,4 @@
-import type { PrimeEventReplayStats } from '../../src/lib/events/reduce'
+import type { AgentEventReplayStats } from '../../src/lib/events/reduce'
 import { resetTranscriptIdsForTests } from '../../src/lib/events/ids'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PendingAgentEvent } from '../../src/app/agent-events'
@@ -10,7 +10,7 @@ import {
   updateActivityCriteria,
   type ActivityViewState,
 } from '../../src/pages/ActivityPage'
-import { applyPrimeEvent, createPrimeEventBuffer, createSteerAcceptedEvent, createSteerPickupEvent, replayPrimeEvents } from '../../src/lib/events'
+import { applyPrimeEvent, createAgentEventBuffer, createSteerAcceptedEvent, createSteerPickupEvent, replayPrimeEvents } from '../../src/lib/events'
 import { reconcileTranscripts } from '../../src/app/transcript-reconcile'
 import { createSidebarActionProxy } from '../../src/hooks/useSidebarActions'
 import { mergeSessionCatalog } from '../../src/hooks/useBootstrap'
@@ -40,7 +40,7 @@ const transcriptText = (messages: TranscriptMessage[]) => {
 }
 
 function runTranscriptRace(frameBeforeRead: boolean): TranscriptMessage[] {
-  const eventBuffer = createPrimeEventBuffer()
+  const eventBuffer = createAgentEventBuffer()
   const pendingLoad = { generation: 4, eventBuffer }
   const frameQueue: PendingAgentEvent[] = []
   const events = [delta('one'), delta('-two')]
@@ -430,7 +430,7 @@ describe('linear event batches', () => {
     let commits = 0
     for (let batch = 0; batch < 50; batch += 1) {
       const events = Array.from({ length: 200 }, () => delta('x'))
-      const stats: PrimeEventReplayStats = { messageScans: 0, eventScans: 0, partScans: 0, transcriptCopies: 0 }
+      const stats: AgentEventReplayStats = { messageScans: 0, eventScans: 0, partScans: 0, transcriptCopies: 0 }
       const next = replayPrimeEvents(state, events, stats)
       commits += 1
       expect(stats.messageScans).toBe(500)

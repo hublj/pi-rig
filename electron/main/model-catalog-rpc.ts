@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os'
 import { StrictJsonlDecoder } from './jsonl'
-import { PRIME_THINKING_LEVELS, type PrimeModelDescriptor, type PrimeThinkingLevel } from '../../src/types/api'
+import { AGENT_THINKING_LEVELS, type AgentModelDescriptor, type AgentThinkingLevel } from '../../src/types/api'
 import { CliModelCatalogService, validateModelEntry, type ValidatedModelEntry } from './model-catalog-cli'
 import { killProcessTree, prepareExecutableSpawn, spawnTrackedChild, safeChildEnvironment, waitForProcessExit } from './process-utils'
 
@@ -15,9 +15,9 @@ const PROBE_COMMAND = 'get_available_models'
  * map names them, and every other level is supported by default. Hostile
  * (non-string, non-null) map values are treated as absent.
  */
-export function thinkingLevelsFromMap(hasThinking: boolean, rawMap: Record<string, unknown> | undefined): PrimeThinkingLevel[] {
+export function thinkingLevelsFromMap(hasThinking: boolean, rawMap: Record<string, unknown> | undefined): AgentThinkingLevel[] {
   if (!hasThinking) return ['off']
-  return PRIME_THINKING_LEVELS.filter((level) => {
+  return AGENT_THINKING_LEVELS.filter((level) => {
     const mapped = rawMap && Object.hasOwn(rawMap, level) ? rawMap[level] : undefined
     if (mapped === null) return false
     if (level === 'xhigh' || level === 'max') return typeof mapped === 'string'
@@ -152,7 +152,7 @@ export abstract class RpcModelCatalogService extends CliModelCatalogService {
   /** Variables set on the probe's environment only, never on a session runtime's. */
   protected readonly probeEnvironment: Readonly<Record<string, string>> = {}
   /** Maps a validated entry and its optional thinking-level map to a descriptor. */
-  protected abstract describeModel(entry: ValidatedModelEntry, thinkingLevelMap: Record<string, unknown> | undefined): PrimeModelDescriptor
+  protected abstract describeModel(entry: ValidatedModelEntry, thinkingLevelMap: Record<string, unknown> | undefined): AgentModelDescriptor
 
   protected async fetchModelEntries(executable: string): Promise<unknown[]> {
     const frame = await runModelProbe(executable, this.probeArgs, { harnessLabel: this.harnessLabel, cliName: this.cliName }, {
@@ -172,7 +172,7 @@ export abstract class RpcModelCatalogService extends CliModelCatalogService {
   }
 
   /** Validates one untrusted RPC model entry; returns null when any field is hostile or malformed. */
-  protected toModelDescriptor(value: unknown): PrimeModelDescriptor | null {
+  protected toModelDescriptor(value: unknown): AgentModelDescriptor | null {
     const entry = validateModelEntry(value)
     if (!entry) return null
     const { thinkingLevelMap } = entry.record
