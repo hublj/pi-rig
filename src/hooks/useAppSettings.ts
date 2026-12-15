@@ -137,13 +137,19 @@ export function useAppSettings({ bridge, reportError }: UseAppSettingsOptions) {
       // A custom skin owns the palette and title bar until it is removed.
       if (document.documentElement.dataset.skin === 'custom') return
       document.documentElement.dataset.theme = theme
-      void bridge?.app?.setTitleBarTheme?.(theme)?.catch(() => undefined)
+      // A custom skin owns the caption colours; a theme flip must not repaint it.
+      if (document.documentElement.dataset.skin !== 'custom') {
+        void bridge?.app?.setTitleBarTheme?.(theme)?.catch(() => undefined)
+      }
     }
     applyTheme(settings.theme === 'system' ? media.matches ? 'dark' : 'light' : settings.theme)
     document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion)
     // One knob moves both chat bubbles and the composer: 0 leaves the wallpaper
     // visible, 100 keeps the solid surfaces the rest of the design assumes.
     document.documentElement.style.setProperty('--surface-opacity', `${settings.surfaceOpacity}%`)
+    // The frost rides the same knob: at 0 there is no surface left to frost, so
+    // keeping the blur would smear the wallpaper into a mosaic behind empty bubbles.
+    document.documentElement.style.setProperty('--surface-blur', settings.surfaceOpacity > 0 ? '14px' : '0px')
     const sync = () => {
       if (settings.theme === 'system') applyTheme(media.matches ? 'dark' : 'light')
     }

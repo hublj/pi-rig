@@ -47,7 +47,7 @@
    pane widens assistant prose without stretching user messages. */
 /* Frosted so the wallpaper can show through a translucent bubble without the
    picture cutting into the text. Zero blur when no custom skin is active. */
-.user-bubble { max-width: min(88%, 668.8px); padding: 9px 13px; border-radius: 15px; border-bottom-right-radius: 5px; background: var(--chat-user-surface); backdrop-filter: blur(var(--app-glass-blur, 0px)) saturate(1.06); color: color-mix(in srgb, var(--chat-user) 12%, var(--text)); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.user-bubble { max-width: min(88%, 668.8px); padding: 9px 13px; border-radius: 15px; border-bottom-right-radius: 5px; background: var(--chat-user-surface); backdrop-filter: blur(var(--surface-blur, 0px)) saturate(1.06); color: color-mix(in srgb, var(--chat-user) 12%, var(--text)); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 .user-bubble::selection { color: var(--text); background: color-mix(in srgb, var(--chat-user) 22%, transparent); }
 .user-annotations { margin-top: 6px; }
 .user-annotations > summary { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border: 1px solid color-mix(in srgb, var(--annotation) 35%, var(--border)); border-radius: 15px; border-bottom-right-radius: 5px; color: var(--annotation); background: color-mix(in srgb, var(--annotation) 8%, transparent); cursor: pointer; font-size: 11px; font-weight: 600; list-style: none; user-select: none; }
@@ -58,7 +58,7 @@
 .message--assistant { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; }
 .assistant-mark { padding-top: 1px; }
 .message__content { min-width: 0; font-size: 14px; line-height: 1.62; }
-.message--assistant .message__content.has-narrative { padding: 10px 14px 3px; border: 1px solid var(--chat-assistant-border); border-radius: 4px 15px 15px 15px; background: var(--chat-assistant-surface); backdrop-filter: blur(var(--app-glass-blur, 0px)) saturate(1.06); color: color-mix(in srgb, var(--chat-assistant) 7%, var(--text)); }
+.message--assistant .message__content.has-narrative { padding: 10px 14px 3px; border: 1px solid var(--chat-assistant-border); border-radius: 4px 15px 15px 15px; background: var(--chat-assistant-surface); backdrop-filter: blur(var(--surface-blur, 0px)) saturate(1.06); color: color-mix(in srgb, var(--chat-assistant) 7%, var(--text)); }
 .message--assistant .message__content.has-narrative .message-actions { margin-bottom: 2px; }
 .message--assistant .prose h1,
 .message--assistant .prose h2,

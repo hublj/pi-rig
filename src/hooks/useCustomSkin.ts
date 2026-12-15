@@ -141,9 +141,10 @@ export function useCustomSkin({ bridge, path, theme, reportError }: UseCustomSki
     }
     applyPalette(analysis.palette)
     // Paint the native caption strip with the skin palette; otherwise Windows
-    // keeps drawing it flat black (dark) or flat white (light).
+    // keeps drawing it flat black (dark) or flat white (light). The panel colour
+    // reads as the toolbar because the caption sits on top of it.
     void bridge?.app?.setTitleBarTheme?.(analysis.palette.base, {
-      color: analysis.palette.canvas,
+      color: analysis.palette.surface,
       symbolColor: analysis.palette.text,
     })?.catch(() => undefined)
   }, [analysis, bridge, image, theme])
