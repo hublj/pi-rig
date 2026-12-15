@@ -72,9 +72,6 @@ describe('removed legacy preferences', () => {
     // Exact equality rejects both unexpected references and stale/missing allowlist entries.
     // It does not detect computed, indirect, or aliased consumers and must not be cited as
     // semantic proof that no telemetry consumer or transport exists.
-    expect(references).toStrictEqual([
-      // The Rust Prime model-catalog probe sets PRIME_AGENT_TELEMETRY=0 for that internal process only.
-      { file: 'electron/main/providers-prime-rust.ts', source: "// started, so it must not report usage or mark Rust's telemetry notice shown." },
-    ])
+    expect(references).toStrictEqual([])
   })
 })

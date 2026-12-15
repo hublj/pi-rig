@@ -1111,7 +1111,7 @@ describe('PluginService MCP connections', () => {
     const settings = join(agentDir, 'settings.json')
     writeFileSync(actual, JSON.stringify({ packages: ['npm:tools'], keep: true }))
     symlinkSync(actual, settings)
-    const service = new PluginService(null, async (path) => resolve(path), { agentDir })
+    const service = new PluginService(null, async (path) => resolve(path), { agentDir, harness: 'pi' })
     expect((await service.mutateCapability({ kind: 'package', action: 'disable', name: 'tools', source: 'npm:tools', scope: 'user' })).ok).toBe(true)
     expect(lstatSync(settings).isSymbolicLink()).toBe(true)
     expect(JSON.parse(readFileSync(actual, 'utf8'))).toMatchObject({ keep: true, packages: [{ source: 'npm:tools', skills: [] }] })
@@ -1437,7 +1437,7 @@ describe('PluginService MCP connections', () => {
     expect(settings.mcpServers).toBeUndefined()
   })
 
-  it('registers a standalone project extension through Prime package install --local', async () => {
+  it('registers a standalone project extension through Pi package install --local', async () => {
     const root = temp()
     const agentDir = join(root, '.omp', 'agent')
     const project = join(root, 'project')
@@ -1449,7 +1449,7 @@ describe('PluginService MCP connections', () => {
     writeFileSync(extension, 'export default () => undefined\n')
     writeFileSync(executable, `#!/usr/bin/env node\nrequire('node:fs').writeFileSync(${JSON.stringify(capture)}, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }))\n`)
     chmodSync(executable, 0o755)
-    const service = new PluginService(executable, async (path) => realpathSync(path), { agentDir })
+    const service = new PluginService(executable, async (path) => realpathSync(path), { agentDir, harness: 'pi' })
 
     expect((await service.installExtension({ source: extension, scope: 'project', projectPath: project })).ok).toBe(true)
     expect(JSON.parse(readFileSync(capture, 'utf8'))).toEqual({ args: ['package', 'install', '--local', realpathSync(extension)], cwd: realpathSync(project) })
