@@ -115,7 +115,7 @@ export abstract class CliModelCatalogService implements ModelCatalogProvider {
     const executable = resolveExecutable(this.executable)
     this.prepareExecutable(executable)
     if (!executable) {
-      return { primeVersion: 'unknown', refreshedAt: new Date().toISOString(), models: [], providers: [], warning: this.notInstalledWarning }
+      return { harnessVersion: 'unknown', refreshedAt: new Date().toISOString(), models: [], providers: [], warning: this.notInstalledWarning }
     }
     if (!force && this.cachedCatalog && Date.now() - this.cachedAt < CATALOG_TTL_MS) {
       return withModelVisibility(this.cachedCatalog, disabledProviders, disabledModels)
@@ -215,7 +215,7 @@ export abstract class CliModelCatalogService implements ModelCatalogProvider {
     ].filter((warning): warning is string => Boolean(warning))
 
     const catalog: AgentModelCatalog = {
-      primeVersion: version,
+      harnessVersion: version,
       refreshedAt: new Date().toISOString(),
       models: relation.models,
       providers: relation.providers,

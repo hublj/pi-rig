@@ -92,14 +92,14 @@ describe('Pi model catalog service', () => {
     await expect(service.catalog()).resolves.toMatchObject({ models: [], warning: PI_NOT_INSTALLED_WARNING })
 
     executable = fakePiWithCatalog(sampleCatalog)
-    await expect(service.catalog()).resolves.toMatchObject({ primeVersion: '0.84.1', models: expect.any(Array) })
+    await expect(service.catalog()).resolves.toMatchObject({ harnessVersion: '0.84.1', models: expect.any(Array) })
   })
 
   it('parses the RPC probe response into Prime descriptor shapes, skipping noise lines', async () => {
     const service: ModelCatalogProvider = new PiModelCatalogService(fakePiWithCatalog(sampleCatalog))
     const catalog = await service.catalog(true)
 
-    expect(catalog.primeVersion).toBe('0.84.1')
+    expect(catalog.harnessVersion).toBe('0.84.1')
     expect(catalog.warning).toBeUndefined()
     expect(catalog.models.map((model) => model.key)).toEqual([
       'openai-codex/gpt-5.6-luna',
@@ -183,7 +183,7 @@ process.stdout.write(JSON.stringify({ type: 'response', id: '1', command: 'get_a
     expect(catalog.models).toEqual([])
     expect(catalog.providers).toEqual([])
     expect(catalog.warning).toBe(PI_NOT_INSTALLED_WARNING)
-    expect(catalog.primeVersion).toBe('unknown')
+    expect(catalog.harnessVersion).toBe('unknown')
     await expect(service.requireAvailableModel('google/gemini-2.5-pro')).rejects.toThrow(/not found/)
   })
 

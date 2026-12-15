@@ -40,7 +40,7 @@ afterEach(() => {
 describe('AgentSettings model routing', () => {
   it('lists usable models per harness and writes the selected route', async () => {
     const catalog = vi.fn(async () => ({
-      primeVersion: '1',
+      harnessVersion: '1',
       refreshedAt: new Date(0).toISOString(),
       models: [model('provider-a/fast', 'Fast'), model('provider-a/deep', 'Deep')],
       providers: [{ id: 'provider-a', name: 'Provider A', authMethod: 'api_key', configured: true, modelCount: 2, availableModelCount: 2, enabled: true }],

@@ -46,7 +46,11 @@ export function questionnaireContents(requests: readonly QuestionnaireSelectRequ
 const MAX_TITLE_LENGTH = 4_000
 const MAX_OPTION_LENGTH = 500
 const MAX_OPTIONS = 32
-const ASK_USER_RPC_MARKER = '__prime_ask_user__'
+const ASK_USER_RPC_MARKER = '__pirig_ask_user__'
+// Extensions packaged before the rename still emit the legacy marker. Keep
+// recognizing it so an installed extension keeps asking questions; drop the
+// entry once no shipped extension can be that old.
+const LEGACY_ASK_USER_RPC_MARKERS = ['__prime_ask_user__'] as const
 export const ASK_USER_TIMEOUT_MS = 120_000
 
 function stringValue(value: unknown, max: number): string | undefined {
@@ -58,8 +62,9 @@ function timeoutValue(value: unknown): number | undefined {
 }
 
 function questionnaireMeta(value: string): ExtensionUiQuestionnaireMeta | undefined {
-  if (!value.startsWith(ASK_USER_RPC_MARKER)) return undefined
-  const parts = value.slice(ASK_USER_RPC_MARKER.length).split(':')
+  const marker = [ASK_USER_RPC_MARKER, ...LEGACY_ASK_USER_RPC_MARKERS].find((candidate) => value.startsWith(candidate))
+  if (!marker) return undefined
+  const parts = value.slice(marker.length).split(':')
   if (parts.length !== 3) return undefined
   const [groupId, indexText, totalText] = parts
   const index = Number(indexText)

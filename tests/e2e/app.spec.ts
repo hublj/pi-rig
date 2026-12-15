@@ -342,8 +342,8 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
       { question: 'Which release channel?', options: ['Stable', 'Beta'] },
       { question: 'What should I optimize for?', options: ['Speed', 'Safety'] },
     ] } })
-    send({ type: 'extension_ui_request', id: 'fixture-question-1', method: 'select', title: 'Which release channel?', options: ['__prime_ask_user__fixture-group:0:2', 'Stable', 'Beta', 'Other (type your own answer)'] })
-    send({ type: 'extension_ui_request', id: 'fixture-question-2', method: 'select', title: 'What should I optimize for?', options: ['__prime_ask_user__fixture-group:1:2', 'Speed', 'Safety', 'Other (type your own answer)'] })
+    send({ type: 'extension_ui_request', id: 'fixture-question-1', method: 'select', title: 'Which release channel?', options: ['__pirig_ask_user__fixture-group:0:2', 'Stable', 'Beta', 'Other (type your own answer)'] })
+    send({ type: 'extension_ui_request', id: 'fixture-question-2', method: 'select', title: 'What should I optimize for?', options: ['__pirig_ask_user__fixture-group:1:2', 'Speed', 'Safety', 'Other (type your own answer)'] })
   } else if (command.type === 'extension_ui_response' && pendingPrompt) {
     pendingPrompt.values = { ...(pendingPrompt.values || {}), [command.id]: command.value }
     if (Object.keys(pendingPrompt.values).length < 2) return
@@ -421,8 +421,8 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
       { question: 'Which OMP release channel?', options: ['Stable', 'Beta'] },
       { question: 'What should OMP optimize for?', options: ['Speed', 'Safety'] },
     ] } })
-    send({ type: 'extension_ui_request', id: 'omp-fixture-question-1', method: 'select', title: 'Which OMP release channel?', options: ['__prime_ask_user__omp-fixture-group:0:2', 'Stable', 'Beta', 'Other (type your own answer)'] })
-    send({ type: 'extension_ui_request', id: 'omp-fixture-question-2', method: 'select', title: 'What should OMP optimize for?', options: ['__prime_ask_user__omp-fixture-group:1:2', 'Speed', 'Safety', 'Other (type your own answer)'] })
+    send({ type: 'extension_ui_request', id: 'omp-fixture-question-1', method: 'select', title: 'Which OMP release channel?', options: ['__pirig_ask_user__omp-fixture-group:0:2', 'Stable', 'Beta', 'Other (type your own answer)'] })
+    send({ type: 'extension_ui_request', id: 'omp-fixture-question-2', method: 'select', title: 'What should OMP optimize for?', options: ['__pirig_ask_user__omp-fixture-group:1:2', 'Speed', 'Safety', 'Other (type your own answer)'] })
   } else if (command.type === 'extension_ui_response') {
     answers[command.id] = command.value
     send({ id: command.id, type: 'response', command: command.type, success: true, data: {} })
@@ -490,8 +490,8 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
         { question: 'Which Pi release channel?', options: ['Stable', 'Beta'] },
         { question: 'What should Pi optimize for?', options: ['Speed', 'Safety'] },
       ] } })
-      send({ type: 'extension_ui_request', id: 'pi-fixture-question-1', method: 'select', title: 'Which Pi release channel?', options: ['__prime_ask_user__pi-fixture-group:0:2', 'Stable', 'Beta', 'Other (type your own answer)'] })
-      send({ type: 'extension_ui_request', id: 'pi-fixture-question-2', method: 'select', title: 'What should Pi optimize for?', options: ['__prime_ask_user__pi-fixture-group:1:2', 'Speed', 'Safety', 'Other (type your own answer)'] })
+      send({ type: 'extension_ui_request', id: 'pi-fixture-question-1', method: 'select', title: 'Which Pi release channel?', options: ['__pirig_ask_user__pi-fixture-group:0:2', 'Stable', 'Beta', 'Other (type your own answer)'] })
+      send({ type: 'extension_ui_request', id: 'pi-fixture-question-2', method: 'select', title: 'What should Pi optimize for?', options: ['__pirig_ask_user__pi-fixture-group:1:2', 'Speed', 'Safety', 'Other (type your own answer)'] })
       return
     }
     send({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'Pi fixture response.' } })

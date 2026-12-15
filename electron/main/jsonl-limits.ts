@@ -9,7 +9,7 @@
  *
  * Frame tiers, largest to smallest:
  * - SESSION_FILE_RECORD_LIMIT_BYTES (64 MiB): records in harness session
- *   .jsonl files (`~/.prime`, `~/.omp`, `~/.pi`), read by the session catalog
+ *   .jsonl files (`~/.omp/agent`, `~/.pi/agent`), read by the session catalog
  *   and transcript readers. Session files are produced by the local harness
  *   CLI, so this tier is deliberately generous; downstream display budgets
  *   (`MAX_TRANSCRIPT_GRAPH_BYTES` and friends) bound retained memory.

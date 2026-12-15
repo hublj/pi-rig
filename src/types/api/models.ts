@@ -30,7 +30,7 @@ export interface AgentProviderDescriptor {
   enabled: boolean
 }
 export interface AgentModelCatalog {
-  primeVersion: string
+  harnessVersion: string
   refreshedAt: string
   models: AgentModelDescriptor[]
   providers: AgentProviderDescriptor[]

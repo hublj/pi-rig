@@ -1443,7 +1443,6 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'markdown.imageFallbackAlt': '附件',
   'markdown.projectRelativeLink': '项目相对链接: {href}',
   'error.requestFailed': '请求失败: {detail}',
-  'error.primeRequestFailed': '智能体无法处理该请求。',
   'transcript.emptyTurn': '完成，但无文本响应。',
   'transcript.fallbackSwitched': '因服务商回退已切换到 {label}',
   'transcript.fallbackSwitchedFrom': '因服务商回退已切换到 {label}（原始: {from}）',

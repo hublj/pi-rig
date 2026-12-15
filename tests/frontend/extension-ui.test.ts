@@ -26,13 +26,26 @@ describe('extension UI request parsing', () => {
       id: 'question-1',
       method: 'select',
       title: 'Choose a release channel',
-      options: ['__prime_ask_user__group-1:0:2', 'Stable', 'Beta', 'Other (type your own answer)'],
+      options: ['__pirig_ask_user__group-1:0:2', 'Stable', 'Beta', 'Other (type your own answer)'],
     })).toEqual({
       method: 'select',
       id: 'question-1',
       title: 'Choose a release channel',
       options: ['Stable', 'Beta', 'Other (type your own answer)'],
       questionnaire: { groupId: 'group-1', index: 0, total: 2 },
+    })
+  })
+
+  it('still unwraps the legacy marker emitted by already packaged extensions', () => {
+    expect(parseExtensionUiRequest({
+      type: 'extension_ui_request',
+      id: 'question-legacy',
+      method: 'select',
+      title: 'Choose a release channel',
+      options: ['__prime_ask_user__legacy-group:0:2', 'Stable', 'Beta'],
+    })).toMatchObject({
+      options: ['Stable', 'Beta'],
+      questionnaire: { groupId: 'legacy-group', index: 0, total: 2 },
     })
   })
 
@@ -63,16 +76,16 @@ describe('extension UI request parsing', () => {
 
   it('treats an unusable questionnaire marker as a plain option', () => {
     const request = (marker: string) => parseExtensionUiRequest({ type: 'extension_ui_request', id: 'x', method: 'select', title: 'Pick', options: [marker, 'Stable'] })
-    expect(request('__prime_ask_user__group-1:0')).toMatchObject({ options: ['__prime_ask_user__group-1:0', 'Stable'] })
-    expect(request('__prime_ask_user__:0:2')).toMatchObject({ options: ['__prime_ask_user__:0:2', 'Stable'] })
-    expect(request('__prime_ask_user__group 1:0:2')).toMatchObject({ options: ['__prime_ask_user__group 1:0:2', 'Stable'] })
-    expect(request('__prime_ask_user__group-1:1:1')).toMatchObject({ options: ['__prime_ask_user__group-1:1:1', 'Stable'] })
-    expect(request('__prime_ask_user__group-1:0:6')).toMatchObject({ options: ['__prime_ask_user__group-1:0:6', 'Stable'] })
-    expect(request('__prime_ask_user__group-1:0.5:2')).toMatchObject({ options: ['__prime_ask_user__group-1:0.5:2', 'Stable'] })
+    expect(request('__pirig_ask_user__group-1:0')).toMatchObject({ options: ['__pirig_ask_user__group-1:0', 'Stable'] })
+    expect(request('__pirig_ask_user__:0:2')).toMatchObject({ options: ['__pirig_ask_user__:0:2', 'Stable'] })
+    expect(request('__pirig_ask_user__group 1:0:2')).toMatchObject({ options: ['__pirig_ask_user__group 1:0:2', 'Stable'] })
+    expect(request('__pirig_ask_user__group-1:1:1')).toMatchObject({ options: ['__pirig_ask_user__group-1:1:1', 'Stable'] })
+    expect(request('__pirig_ask_user__group-1:0:6')).toMatchObject({ options: ['__pirig_ask_user__group-1:0:6', 'Stable'] })
+    expect(request('__pirig_ask_user__group-1:0.5:2')).toMatchObject({ options: ['__pirig_ask_user__group-1:0.5:2', 'Stable'] })
   })
 
   it('rejects a questionnaire marker with no visible options left', () => {
-    expect(parseExtensionUiRequest({ type: 'extension_ui_request', id: 'x', method: 'select', title: 'Pick', options: ['__prime_ask_user__group-1:0:2'] })).toBeUndefined()
+    expect(parseExtensionUiRequest({ type: 'extension_ui_request', id: 'x', method: 'select', title: 'Pick', options: ['__pirig_ask_user__group-1:0:2'] })).toBeUndefined()
   })
 
   it('rejects a confirm request without a message and an input request with an unusable placeholder', () => {

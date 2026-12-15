@@ -4,7 +4,7 @@ import { defaultSettings } from '../../electron/main/store'
 import { type AppSettings, HARNESS_IDS, type AgentModelCatalog } from '../../src/types/api'
 
 const catalog: AgentModelCatalog = {
-  primeVersion: 'test',
+  harnessVersion: 'test',
   refreshedAt: '2026-08-13T00:00:00.000Z',
   providers: [{ id: 'openai', name: 'OpenAI', authMethod: 'external', configured: true, modelCount: 2, availableModelCount: 2, enabled: true }],
   models: [

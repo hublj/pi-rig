@@ -24,7 +24,7 @@ const model: AgentModelDescriptor = {
   contextWindow: 1_000, maxTokens: 1_000, availableThinkingLevels: ['medium'], fastModeSupported: false, available: true,
 }
 const modelCatalog: AgentModelCatalog = {
-  primeVersion: 'test', refreshedAt: '2026-01-01T00:00:00.000Z', models: [model],
+  harnessVersion: 'test', refreshedAt: '2026-01-01T00:00:00.000Z', models: [model],
   providers: [{ id: 'provider', name: 'Provider', authMethod: 'api_key', configured: true, modelCount: 1, availableModelCount: 1, enabled: true }],
 }
 const meta: AppMeta = {

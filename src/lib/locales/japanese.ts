@@ -1470,7 +1470,6 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
 
   // coordinator-2
   'error.requestFailed': 'リクエストに失敗しました: {detail}',
-  'error.primeRequestFailed': 'エージェントがリクエストを処理できませんでした。',
   'transcript.emptyTurn': 'テキスト応答のないまま完了しました。',
   'transcript.fallbackSwitched': 'プロバイダーのフォールバックにより {label} に切り替えました',
   'transcript.fallbackSwitchedFrom': 'プロバイダーのフォールバックにより {label} に切り替えました（元: {from}）',

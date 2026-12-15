@@ -1,11 +1,10 @@
 /**
  * The "add a model provider in the app" surface.
  *
- * PiRig never executes models itself: each harness (Prime, OMP, Pi) reads its
- * own model configuration file, so a provider added in the UI is written to the
+ * PiRig never executes models itself: each harness (OMP, Pi) reads its own
+ * model configuration file, so a provider added in the UI is written to the
  * exact file that harness already reloads:
  *
- * - Prime  `~/.prime/agent/models.json`  (JSON, see prime-agent docs/models.md)
  * - Pi     `~/.pi/agent/models.json`     (JSON)
  * - OMP    `~/.omp/agent/models.yml`     (YAML, the format the OMP app writes)
  *
@@ -128,7 +127,7 @@ async function writeJsonAtomic(file: string, value: Record<string, unknown>): Pr
 }
 
 /**
- * Drop a provider's stored credential. Pi, Prime and OMP keep API keys (and OAuth
+ * Drop a provider's stored credential. Pi and OMP keep API keys (and OAuth
  * accounts) in `<agentDir>/auth.json` under the provider id; removing that entry is
  * what "delete the provider config" means for a key the GUI did not write itself.
  */

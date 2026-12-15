@@ -94,7 +94,7 @@ async function resolveHostTypebox(): Promise<OmpTypebox> {
   }
 }
 
-const ASK_USER_RPC_MARKER = '__prime_ask_user__'
+const ASK_USER_RPC_MARKER = '__pirig_ask_user__'
 const OTHER_OPTION = 'Other (type your own answer)'
 const MAX_QUESTION_LENGTH = 4_000
 const MAX_OPTION_LENGTH = 500

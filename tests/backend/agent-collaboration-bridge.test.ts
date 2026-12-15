@@ -122,7 +122,7 @@ async function fixture(
   const catalogModels = options.models ?? []
   const catalog = {
     catalog: vi.fn(async (_force: boolean, disabled: ReadonlySet<string> = new Set(), disabledModels: ReadonlySet<string> = new Set()) => ({
-      primeVersion: 'test',
+      harnessVersion: 'test',
       refreshedAt: '',
       providers: [...new Set(catalogModels.map((model) => model.provider))]
         .map((id) => ({ id, name: id, authMethod: 'api-key', configured: true, modelCount: 0, availableModelCount: 0, enabled: !disabled.has(id) })),

@@ -1496,7 +1496,6 @@ export const englishCatalog = {
 
   // coordinator-2
   'error.requestFailed': 'Request failed: {detail}',
-  'error.primeRequestFailed': 'The agent could not process the request.',
   'transcript.emptyTurn': 'Completed without a text response.',
   // Must stay byte-identical to `fallbackNoticeText` in
   // `src/lib/events/model-fallback.ts`: the notice reaches the renderer as

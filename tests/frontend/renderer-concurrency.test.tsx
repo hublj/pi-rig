@@ -748,11 +748,11 @@ describe('extension UI runtime ownership', () => {
     await act(async () => {
       state.showExtensionUi('runtime', {
         type: 'extension_ui_request', id: 'question-1', method: 'select', title: 'First question',
-        options: ['__prime_ask_user__group-1:0:2', 'A', 'B'],
+        options: ['__pirig_ask_user__group-1:0:2', 'A', 'B'],
       })
       state.showExtensionUi('runtime', {
         type: 'extension_ui_request', id: 'question-2', method: 'select', title: 'Second question',
-        options: ['__prime_ask_user__group-1:1:2', 'C', 'D'],
+        options: ['__pirig_ask_user__group-1:1:2', 'C', 'D'],
       })
     })
 
@@ -791,7 +791,7 @@ describe('extension UI runtime ownership', () => {
     await act(async () => {
       state.showExtensionUi('runtime', {
         type: 'extension_ui_request', id: 'question-1', method: 'select', title: 'First question',
-        options: ['__prime_ask_user__group-1:0:1', 'A', 'B'],
+        options: ['__pirig_ask_user__group-1:0:1', 'A', 'B'],
       })
     })
     await act(async () => { await state.respondToExtensionUi({ cancelled: true }) })
@@ -821,7 +821,7 @@ describe('extension UI runtime ownership', () => {
       await act(async () => {
         state.showExtensionUi('runtime', {
           type: 'extension_ui_request', id: 'question-1', method: 'select', title: 'First question',
-          options: ['__prime_ask_user__group-1:0:1', 'A', 'B'],
+          options: ['__pirig_ask_user__group-1:0:1', 'A', 'B'],
         })
       })
       expect(state.extensionUi?.request.method === 'questionnaire' ? state.extensionUi.request.timeout : undefined).toBe(120_000)
@@ -850,7 +850,7 @@ describe('extension UI runtime ownership', () => {
         state = useExtensionUi({ bridge, activeRuntimeId: 'runtime', askUserTimeoutMs: timeout, runtimeSessionsRef: { current: new Map() }, setSessions: vi.fn(), setRuntime: vi.fn(), reportError: vi.fn() })
         return <Probe />
       }
-      const question = (group: string) => ({ type: 'extension_ui_request', id: group, method: 'select', title: 'Question', options: [`__prime_ask_user__${group}:0:1`, 'A'] })
+      const question = (group: string) => ({ type: 'extension_ui_request', id: group, method: 'select', title: 'Question', options: [`__pirig_ask_user__${group}:0:1`, 'A'] })
       await act(async () => root.render(<ExtensionProbe timeout={300_000} />))
       await act(async () => state.showExtensionUi('runtime', question('timed')))
       await act(async () => { vi.advanceTimersByTime(299_999) })
@@ -878,7 +878,7 @@ describe('extension UI runtime ownership', () => {
         return <Probe />
       }
       await act(async () => root.render(<ExtensionProbe activeRuntimeId="other" />))
-      await act(async () => state.showExtensionUi('runtime', { type: 'extension_ui_request', id: 'hidden', method: 'select', title: 'Question', options: ['__prime_ask_user__hidden:0:1', 'A'] }))
+      await act(async () => state.showExtensionUi('runtime', { type: 'extension_ui_request', id: 'hidden', method: 'select', title: 'Question', options: ['__pirig_ask_user__hidden:0:1', 'A'] }))
       await act(async () => { vi.advanceTimersByTime(20 * 60_000) })
       expect(command).not.toHaveBeenCalled()
       await act(async () => root.render(<ExtensionProbe activeRuntimeId="runtime" />))
@@ -908,7 +908,7 @@ describe('extension UI runtime ownership', () => {
       await act(async () => {
         state.showExtensionUi('background', {
           type: 'extension_ui_request', id: 'question-1', method: 'select', title: 'First question',
-          options: ['__prime_ask_user__group-1:0:1', 'A', 'B'],
+          options: ['__pirig_ask_user__group-1:0:1', 'A', 'B'],
         })
       })
       await act(async () => { vi.advanceTimersByTime(10 * 60_000) })
@@ -948,7 +948,7 @@ describe('extension UI runtime ownership', () => {
       await act(async () => {
         state.showExtensionUi('runtime', {
           type: 'extension_ui_request', id: 'question-1', method: 'select', title: 'First question',
-          options: ['__prime_ask_user__group-1:0:1', 'A', 'B'],
+          options: ['__pirig_ask_user__group-1:0:1', 'A', 'B'],
         })
       })
       await act(async () => { vi.advanceTimersByTime(60_000) })
@@ -989,7 +989,7 @@ describe('extension UI runtime ownership', () => {
       await act(async () => {
         state.showExtensionUi('runtime', {
           type: 'extension_ui_request', id: 'question-1', method: 'select', title: 'First question',
-          options: ['__prime_ask_user__group-1:0:2', 'A', 'B'],
+          options: ['__pirig_ask_user__group-1:0:2', 'A', 'B'],
         })
       })
       await act(async () => { vi.advanceTimersByTime(30_000) })
@@ -997,7 +997,7 @@ describe('extension UI runtime ownership', () => {
       await act(async () => {
         state.showExtensionUi('runtime', {
           type: 'extension_ui_request', id: 'question-2', method: 'select', title: 'Second question',
-          options: ['__prime_ask_user__group-1:1:2', 'C', 'D'],
+          options: ['__pirig_ask_user__group-1:1:2', 'C', 'D'],
         })
       })
       await act(async () => { vi.advanceTimersByTime(10 * 60_000) })
@@ -1036,7 +1036,7 @@ describe('extension UI runtime ownership', () => {
       await act(async () => {
         state.showExtensionUi('runtime', {
           type: 'extension_ui_request', id: 'question-1', method: 'select', title: 'First question',
-          options: ['__prime_ask_user__group-1:0:1', 'A', 'B'],
+          options: ['__pirig_ask_user__group-1:0:1', 'A', 'B'],
         })
       })
       await act(async () => { vi.advanceTimersByTime(30_000) })
@@ -1073,7 +1073,7 @@ describe('extension UI runtime ownership', () => {
     await act(async () => {
       state.showExtensionUi('runtime', {
         type: 'extension_ui_request', id: 'question-1', method: 'select', title: 'First question',
-        options: ['__prime_ask_user__group-1:0:2', 'A', 'B'],
+        options: ['__pirig_ask_user__group-1:0:2', 'A', 'B'],
       })
       state.showExtensionUi('runtime', { type: 'extension_ui_request', id: 'cancel-0', method: 'cancel', targetId: 'unrelated' })
     })
@@ -1088,7 +1088,7 @@ describe('extension UI runtime ownership', () => {
     await act(async () => {
       state.showExtensionUi('runtime', {
         type: 'extension_ui_request', id: 'question-2', method: 'select', title: 'Second question',
-        options: ['__prime_ask_user__group-1:1:2', 'C', 'D'],
+        options: ['__pirig_ask_user__group-1:1:2', 'C', 'D'],
       })
     })
     expect(state.extensionUi).toBeNull()
@@ -1171,7 +1171,7 @@ describe('extension UI runtime ownership', () => {
       await act(async () => {
         state.showExtensionUi('background', {
           type: 'extension_ui_request', id: 'question-1', method: 'select', title: 'First question',
-          options: ['__prime_ask_user__group-1:0:1', 'A', 'B'], timeout: 30_000,
+          options: ['__pirig_ask_user__group-1:0:1', 'A', 'B'], timeout: 30_000,
         })
       })
       await act(async () => { vi.advanceTimersByTime(29_999) })
@@ -1260,7 +1260,7 @@ it('sends questionnaire answers concurrently and releases only failed response i
   }
   await act(async () => root.render(<ExtensionProbe />))
   await act(async () => {
-    for (const [index, id] of ['q1', 'q2'].entries()) state.showExtensionUi('runtime', { type: 'extension_ui_request', method: 'select', id, title: id, options: [`__prime_ask_user__group:${index}:2`, 'A'] })
+    for (const [index, id] of ['q1', 'q2'].entries()) state.showExtensionUi('runtime', { type: 'extension_ui_request', method: 'select', id, title: id, options: [`__pirig_ask_user__group:${index}:2`, 'A'] })
   })
   let reply: Promise<void> | undefined
   act(() => { reply = state.respondToExtensionUi({ values: { q1: 'A', q2: 'A' } }) })
@@ -1294,12 +1294,12 @@ it.each([false, true])('restores only unanswered questionnaire members with auth
   let state!: ReturnType<typeof useExtensionUi>
   function Probe() { state = useExtensionUi({ bridge, activeRuntimeId: 'runtime', runtimeSessionsRef, setSessions, setRuntime, reportError }); return null }
   await act(async () => root.render(<Probe />))
-  const question = { type: 'extension_ui_request', method: 'select', id: 'q2', title: 'Remaining question', options: ['__prime_ask_user__group:1:2', 'A'] }
+  const question = { type: 'extension_ui_request', method: 'select', id: 'q2', title: 'Remaining question', options: ['__pirig_ask_user__group:1:2', 'A'] }
   const snapshot = { runtimeId: 'runtime', pendingExtensionUi: late ? undefined : [question], pendingExtensionUiGroups: [{ groupId: 'group', total: 2, arrived: late ? [0] : [0, 1], settled: [0] }] }
   act(() => state.rehydrateExtensionUi(snapshot))
   if (late) {
     expect(state.extensionUi).toBeNull()
-    act(() => state.showExtensionUi('runtime', { ...question, id: 'q1', options: ['__prime_ask_user__group:0:2', 'A'] }))
+    act(() => state.showExtensionUi('runtime', { ...question, id: 'q1', options: ['__pirig_ask_user__group:0:2', 'A'] }))
     expect(state.extensionUi).toBeNull()
     act(() => state.showExtensionUi('runtime', question))
   } else {
@@ -1321,9 +1321,9 @@ it('does not infer completion from a partial snapshot and completes only after t
   let state!: ReturnType<typeof useExtensionUi>
   function Probe() { state = useExtensionUi({ bridge, activeRuntimeId: 'runtime', runtimeSessionsRef, setSessions, setRuntime, reportError }); return null }
   await act(async () => root.render(<Probe />))
-  act(() => state.rehydrateExtensionUi({ runtimeId: 'runtime', pendingExtensionUi: [{ type: 'extension_ui_request', method: 'select', id: 'q1', title: 'First', options: ['__prime_ask_user__group:0:2', 'A'] }], pendingExtensionUiGroups: [{ groupId: 'group', total: 2, arrived: [0], settled: [] }] }))
+  act(() => state.rehydrateExtensionUi({ runtimeId: 'runtime', pendingExtensionUi: [{ type: 'extension_ui_request', method: 'select', id: 'q1', title: 'First', options: ['__pirig_ask_user__group:0:2', 'A'] }], pendingExtensionUiGroups: [{ groupId: 'group', total: 2, arrived: [0], settled: [] }] }))
   expect(state.extensionUi?.request).toMatchObject({ complete: false, total: 2 })
-  act(() => state.showExtensionUi('runtime', { type: 'extension_ui_request', method: 'select', id: 'q2', title: 'Second', options: ['__prime_ask_user__group:1:2', 'B'] }))
+  act(() => state.showExtensionUi('runtime', { type: 'extension_ui_request', method: 'select', id: 'q2', title: 'Second', options: ['__pirig_ask_user__group:1:2', 'B'] }))
   expect(state.extensionUi?.request).toMatchObject({ complete: true, total: 2 })
   expect(command).not.toHaveBeenCalled()
 })

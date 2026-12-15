@@ -8,7 +8,7 @@ const select = (id: string, extra = {}) => ({ type: 'extension_ui_request', meth
 describe('pending extension dialogs', () => {
   it('retains only answerable validated fields and preserves questionnaire grouping on replay', () => {
     const pending = new PendingExtensionUi()
-    pending.track(select('question', { options: ['__prime_ask_user__group:0:2', 'Yes'], ignored: 'x'.repeat(100_000) }))
+    pending.track(select('question', { options: ['__pirig_ask_user__group:0:2', 'Yes'], ignored: 'x'.repeat(100_000) }))
     pending.track({ type: 'extension_ui_request', method: 'notify', id: 'notice', title: 'Notice' })
     const frames = pending.list()
     expect(frames).toHaveLength(1)
@@ -56,7 +56,7 @@ describe('pending extension dialogs', () => {
 })
 
 
-const grouped = (id: string, index: number, group = 'group', total = 2, extra = {}) => select(id, { options: [`__prime_ask_user__${group}:${index}:${total}`, 'Yes'], ...extra })
+const grouped = (id: string, index: number, group = 'group', total = 2, extra = {}) => select(id, { options: [`__pirig_ask_user__${group}:${index}:${total}`, 'Yes'], ...extra })
 describe('questionnaire replay membership', () => {
   it('retains a settled first index before the second question arrives', () => {
     const pending = new PendingExtensionUi()
