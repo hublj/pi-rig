@@ -13,8 +13,9 @@ const MIB = 1024 * KIB
  * bundle-size creep still fails the release build.
  */
 export const BUNDLE_SIZE_BUDGETS = Object.freeze({
-  // 552 KiB after the 1.0.20 background-task close fix (measured 558,525 bytes on 2026-12-14).
-  mainBytes: 552 * KIB,
+  // 560 KiB after the 1.0.32 read-only kernel health service joined main
+  // (measured 567,305 bytes on 2026-12-15; discovery + version + flags + handshake).
+  mainBytes: 560 * KIB,
   preloadBytes: 16 * KIB,
   initialRendererBytes: 1280 * KIB,
   largestRendererChunkBytes: 600 * KIB,
