@@ -5,6 +5,7 @@
 - [Run from source](../README.md#run-from-source)
 - [Contributing and isolated development](../CONTRIBUTING.md)
 - [Toolchain, local checks, CI, and release validation](validation.md)
+- [Release runbook: how to ship a version](releasing.md)
 - [Coverage measurement and thresholds](coverage.md)
 - [Desktop verification driver](../.cursor/skills/verify-pirig/SKILL.md)
 

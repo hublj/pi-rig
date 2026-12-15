@@ -139,6 +139,8 @@ A passing audit therefore does not mean the production graph carries no known ad
 
 ## Public release validation
 
+The fixed step-by-step release procedure lives in [releasing.md](releasing.md); this section describes what the workflow enforces.
+
 The [release workflow](../.github/workflows/release.yml) runs for a semantic-version tag or a manual request naming an existing tag. It first verifies that the tag matches both package manifests and resolves to a commit on `main`; downstream jobs check out the resulting immutable commit SHA.
 
 | Release job | Responsibility |

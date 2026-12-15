@@ -53,6 +53,27 @@ After editing skills or agent instructions, run
 [repository routing policy](.agents/scripts/audit-model-routing.py), including
 skill references, helpers, and agent prompts.
 
+## Releases
+
+Follow [docs/releasing.md](docs/releasing.md) for every release; these rules are
+fixed and not optional:
+
+- A release is cut only by bumping `package.json` and `package-lock.json` to the
+  same stable `X.Y.Z`, adding a `CHANGELOG.md` section, committing to `main`, and
+  pushing a matching annotated tag `vX.Y.Z`. The pushed tag makes GitHub Actions
+  build Linux (x64 + arm64 native runners) and unsigned Windows packages and
+  publish the GitHub Release. Never upload local `release/` artifacts as a
+  release and never move or reuse a pushed tag; a published Release is never
+  overwritten, so changes ship as a new version.
+- Published platforms are Linux (arm64 + x64) and Windows (x64 unsigned beta,
+  enabled by the `RELEASE_WINDOWS_UNSIGNED_ENABLED` Actions variable). No
+  secrets are required. macOS is not published: do not add it back without the
+  user buying a paid signing identity, and do not ask the user to buy one.
+- The release workflow contract is pinned by `tests/release-scripts.test.ts`.
+  Any change to `.github/workflows/release.yml` must update that test and
+  `docs/validation.md`; never delete or weaken its assertions to make a release
+  pass. `docs/releasing.md` lists known CI flakes and how to handle them.
+
 ## Architecture and boundaries
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [documentation index](docs/README.md)
