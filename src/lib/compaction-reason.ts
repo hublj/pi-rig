@@ -15,7 +15,7 @@ export function isCompactionReason(value: unknown): value is CompactionReason {
   return typeof value === 'string' && Object.hasOwn(COMPACTION_REASONS, value)
 }
 
-/** Whether someone asked for the compaction rather than a trigger: Pi and TypeScript Prime call it manual, the Rust harness calls it requested. */
+/** Whether someone asked for the compaction rather than a trigger: Pi and the TypeScript kernel call it manual, the Rust harness calls it requested. */
 export function isRequestedCompactionReason(value: unknown): value is 'manual' | 'requested' {
   return value === 'manual' || value === 'requested'
 }

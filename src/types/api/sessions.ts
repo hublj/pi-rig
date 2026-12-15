@@ -98,7 +98,7 @@ export interface TranscriptMessage {
   streaming?: boolean
   /**
    * What the harness itself put in the prompt prefix, when it records that in
-   * the session file. Absent for harnesses that build it internally (Prime) and
+   * the session file. Absent for harnesses that build it internally (the legacy kernel) and
    * for every non-prefix row. The transcript never renders these rows; the
    * context breakdown reads them so the prefix is itemized instead of guessed.
    */

@@ -23,7 +23,7 @@ export const MAX_DIAGNOSTICS_BYTES = 64 * 1024
 export const SMOKE_TIMEOUT_MS = 45_000
 /** How long helpers that inherited stdio may hold the pipes open after the application process exits. */
 export const SMOKE_EXIT_GRACE_MS = 5_000
-/** Prime runs the schedule skill from this user-data mirror, and a failed mirror only logs before falling back to the signed bundle. */
+/** The legacy kernel runs the schedule skill from this user-data mirror, and a failed mirror only logs before falling back to the signed bundle. */
 export const MIRRORED_SCHEDULE_SKILL = join('bundled-skills', 'pirig-schedules', 'SKILL.md')
 
 /** Headless CI runners have no display, so the Linux executable runs under Xvfb. */

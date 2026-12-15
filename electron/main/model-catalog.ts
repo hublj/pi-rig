@@ -11,7 +11,7 @@ import type { ProviderCatalog } from './agent-rpc'
  * - The `providers:catalog` IPC handler calls `catalog(force, disabledProviders, disabledModels)`.
  *
  * Auth mutations (API keys, logout, OAuth flows) are intentionally excluded:
- * the manager never touches them and they are Prime-specific — OMP
+ * the manager never touches them and they are legacy-specific — OMP
  * authentication is owned by the omp CLI itself.
  */
 export interface ModelCatalogProvider extends ProviderCatalog {

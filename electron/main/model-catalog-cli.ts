@@ -23,7 +23,7 @@ const VERSION_MAX_OUTPUT_BYTES = 4_096
 
 /**
  * Neither CLI carries per-model fast-mode metadata, so both delegate to the
- * same `supportsFastMode` predicate Prime uses and the model family can never
+ * same `supportsFastMode` predicate the legacy kernel uses and the model family can never
  * drift between harnesses. The API variant is not reported either, but the
  * openai-codex provider maps 1:1 onto the openai-codex-responses API the
  * predicate requires, and every other provider fails its provider check

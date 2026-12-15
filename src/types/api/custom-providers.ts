@@ -1,6 +1,6 @@
 import type { HarnessId } from './harness'
 
-/** The streaming APIs a models config may name; the same set Prime/Pi/OMP accept. */
+/** The streaming APIs a models config may name; the same set Pi and OMP accept. */
 export const CUSTOM_PROVIDER_APIS = [
   'openai-completions',
   'openai-responses',

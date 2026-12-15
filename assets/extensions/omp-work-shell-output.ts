@@ -106,7 +106,6 @@ async function resolveShell(): Promise<string> {
     import('node:path'),
   ])
   const agentDir = process.env.PI_CODING_AGENT_DIR
-    || process.env.PRIME_AGENT_DIR
     || join(homedir(), process.platform === 'win32' ? '.pi' : '.pi', 'agent')
   try {
     const settings = JSON.parse(await (await import('node:fs/promises')).readFile(join(agentDir, 'settings.json'), 'utf8')) as { shellPath?: unknown }

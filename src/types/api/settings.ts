@@ -123,9 +123,9 @@ export interface AppSettings {
   browserEnabled: boolean
   /** Expose the separately installed TryCUA driver to new sessions through its official CLI. */
   computerUseEnabled: boolean
-  /** Providers hidden from PiRig's Prime model picker. */
+  /** Providers hidden from PiRig's model picker. */
   disabledProviders: string[]
-  /** Models hidden from PiRig's Prime model picker, stored as provider/model keys. */
+  /** Models hidden from PiRig's model picker, stored as provider/model keys. */
   disabledModels: string[]
   /** Providers hidden from PiRig's OMP model picker; OMP config is untouched. */
   ompDisabledProviders: string[]

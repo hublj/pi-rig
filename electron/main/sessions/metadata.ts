@@ -146,7 +146,7 @@ function ingestMetadataLine(state: MetadataAccumulator, line: string): void {
 
 function metadataFromAccumulator(state: MetadataAccumulator, filePath: string, fallbackUpdated: string): SessionMetadata {
   const title = sessionTitle(state.sessionName, state.firstUser)
-  // Prime verdicts describe exactly the message count they were generated from.
+  // Legacy verdicts describe exactly the message count they were generated from.
   const taskState = typeof state.taskStateBasedOnMessageCount !== 'number'
     || state.taskStateBasedOnMessageCount === state.messageCount
     ? state.taskState

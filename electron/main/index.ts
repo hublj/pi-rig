@@ -276,7 +276,7 @@ async function bootstrap(): Promise<void> {
     pi: new CheckoutService(() => stateStore.getSettings().checkoutStrategy, piProjects, repositoryUseGate),
   }
   // Git and terminals are harness-agnostic: a cwd (or bound session) is valid
-  // when any harness's own grants authorize it. Prime is consulted first so
+  // when any harness's own grants authorize it. The legacy kernel is consulted first so
   // legacy-only setups keep their exact behavior and error text.
   const authorizeEitherCwd = (cwd: string): Promise<string> =>
     firstAccepted([ompProjects, piProjects].map((project) => () => project.authorizeCwd(cwd)))

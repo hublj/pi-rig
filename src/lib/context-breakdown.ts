@@ -165,7 +165,7 @@ export function contextBreakdown(
   const freeTokens = usedTokens !== null && contextWindow !== null ? Math.max(0, contextWindow - usedTokens) : null
 
   // One row per prefix piece the harness declared, in a stable reading order,
-  // then whatever the harness counts that no record explains (Prime records no
+  // then whatever the harness counts that no record explains (the legacy kernel records no
   // prefix at all, so its whole prefix lands here).
   const prefixRows: ContextRow[] = (['prompt', 'tools', 'skills', 'instructions'] as const)
     .map((kind) => ({ key: `prefix:${kind}`, kind: `prefix-${kind}` as ContextRow['kind'], label: kind, tokens: toTokens(prefixChars.get(kind) ?? 0) }))

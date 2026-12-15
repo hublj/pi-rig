@@ -122,7 +122,7 @@ export interface IpcRegistration {
   dispose(): void
   /**
    * Signals that the main process re-detected the harnesses on its own (a
-   * Prime start recovery). The renderer then reloads harness status the way
+   * legacy-kernel start recovery). The renderer then reloads harness status the way
    * Settings' Refresh does.
    */
   notifyHarnessesChanged(): void
@@ -196,7 +196,7 @@ export function registerIpc(services: Services, expectedRendererUrl: string): Ip
   /**
    * Routes a session file to the harness whose validated session root contains
    * it, using each service's own canonicalizing path authorization (never
-   * substring checks). Paths no root accepts rethrow the Prime error, so
+   * substring checks). Paths no root accepts rethrow the legacy error, so
    * rejection shape and text are unchanged.
    */
   const sessionsForPath = (filePath: unknown): Promise<{ harness: HarnessId; service: SessionService }> =>

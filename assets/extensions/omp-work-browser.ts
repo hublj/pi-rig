@@ -9,7 +9,7 @@
  * Everything read back from a page is untrusted content.
  *
  * Unlike the legacy harness, OMP has no --skill injection, so the usage guidance
- * that ships as a skill on the Prime side is folded into the tool
+ * that ships as a skill on the legacy side is folded into the tool
  * descriptions here. The file is deliberately self-contained: OMP imports it
  * directly under Bun from the app's resources, so it must not depend on repo
  * modules or npm packages. The Omp* interfaces below type only the

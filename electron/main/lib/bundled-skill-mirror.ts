@@ -30,11 +30,11 @@ async function skillDigest(root: string): Promise<string> {
  * complete copy is staged beside it and renamed into place. Any failure is
  * logged and the bundled path is returned, so startup never depends on the mirror.
  *
- * Prime editable-installs a bundled Python skill from the path PiRig hands it
+ * The legacy kernel editable-installs a bundled Python skill from the path PiRig hands it
  * and imports it in every kernel, so CPython writes `__pycache__` next to the
  * source. Inside a code-signed app bundle that adds unsealed files and breaks
  * the macOS signature, and the install also follows the bundle wherever the app
- * is moved or mounted, so packaged builds hand Prime this writable mirror instead.
+ * is moved or mounted, so packaged builds hand the legacy kernel this writable mirror instead.
  */
 export async function mirrorBundledSkill(
   sourceDir: string,

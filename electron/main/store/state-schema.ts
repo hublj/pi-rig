@@ -228,7 +228,7 @@ export function parseState(value: unknown, statePath: string): { sourceVersion: 
   const preHarnessProjectState = version === 1 || version === 2
   const preHarnessScheduleState = version === 2
   // Versions 1 and 2 predate harness scoping. Their absent harness fields are
-  // the only project records allowed to inherit Prime; schedules first existed
+  // the only project records allowed to inherit the legacy kernel; schedules first existed
   // in v2, so a v1 schedule is never eligible for legacy authority migration.
   const state: DesktopState = {
     version: CURRENT_DESKTOP_STATE_VERSION,

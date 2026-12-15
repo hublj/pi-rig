@@ -73,7 +73,7 @@ interface ComposerProps {
   terminalSelection?: TerminalSelectionContext
   /** Reads the active xterm buffer only at submit time, avoiding output-driven renderer updates. */
   getTerminalContext?(): TerminalPromptContext | undefined
-  /** Messages accepted by Prime but waiting for a turn boundary. */
+  /** Messages accepted by the legacy kernel but waiting for a turn boundary. */
   queuedMessages?: QueuedPrompt[]
   /** Messages held inside the harness when it exposes only a count, not previews. */
   harnessQueuedMessageCount?: number

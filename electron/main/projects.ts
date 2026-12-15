@@ -44,7 +44,7 @@ interface AuthorizationContext {
 /**
  * One ProjectService instance exists per harness. Instances share the one
  * desktop state store but each sees, creates, and authorizes only records of
- * its own harness: a grant made for Prime never authorizes an OMP runtime's
+ * its own harness: a grant made for the legacy kernel never authorizes an OMP runtime's
  * cwd and vice versa. Dismissed inferred-project paths remain shared, matching
  * the single dismissedProjectPaths list in persisted state.
  */

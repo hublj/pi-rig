@@ -2,7 +2,7 @@ export const AGENT_THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high',
 export type AgentThinkingLevel = (typeof AGENT_THINKING_LEVELS)[number]
 export type AgentServiceTier = 'auto' | 'default' | 'flex' | 'scale' | 'priority' | null
 export type ProviderAuthMethod = 'oauth' | 'api_key' | 'external'
-export type ProviderAuthSource = 'stored' | 'runtime' | 'environment' | 'prime_cli' | 'fallback' | 'models_json_key' | 'models_json_command' | 'stale'
+export type ProviderAuthSource = 'stored' | 'runtime' | 'environment' | 'fallback' | 'models_json_key' | 'models_json_command' | 'stale'
 export interface AgentModelDescriptor {
   key: string
   provider: string

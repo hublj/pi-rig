@@ -405,7 +405,7 @@ function addMcpSettingsMetadata(
   output: SkillRecord[],
   warnings: PluginWarning[],
   harness: HarnessId = 'omp',
-  // Only Prime loaded MCP definitions from settings.json; OMP and Pi read the
+  // Only the legacy kernel loaded MCP definitions from settings.json; OMP and Pi read the
   // same mcp.json layout, so surfacing a stray settings.json key would make UI
   // actions target a different definition.
   includeMcpServers: boolean = false,
@@ -577,7 +577,7 @@ export async function discoverPlugins(agentDir: string, safeProjectPath: string 
       samePath(join(homedir(), '.agents', 'skills'), projectSkillsDir),
     ])
     const projectRoots = [safeProjectPath]
-    // A project can point back at the same Prime settings and shared skills
+    // A project can point back at the same legacy settings and shared skills
     // directories. Discover those paths once as user-scoped records instead
     // of presenting every entry twice.
     if (!sameSettingsFile) {

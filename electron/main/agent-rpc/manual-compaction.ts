@@ -21,7 +21,7 @@ export type CompactAnswer = { result: unknown } | { error: string; refusal: bool
 
 /**
  * Whether a compact command failed only because there is nothing to compact
- * yet. TypeScript Prime marks such an end itself, as a warning; for the other
+ * yet. the TypeScript kernel marks such an end itself, as a warning; for the other
  * harnesses the adapter recognizes the refusal by its error.
  */
 export function isCompactRefusal(adapter: Pick<HarnessRpcAdapter, 'compactRefusal'>, streamed: RpcObject | undefined, error: string): boolean {

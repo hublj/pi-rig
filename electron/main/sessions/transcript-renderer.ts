@@ -65,7 +65,7 @@ function stringLength(value: unknown): number {
  *
  * Pi 1.3 and OMP both persist what they send ahead of the conversation, in two
  * shapes: Pi writes a `system` message with a `sections` map plus `toolsAdded`,
- * OMP writes a `session_init` entry with `systemPrompt` and `tools`. Prime
+ * OMP writes a `session_init` entry with `systemPrompt` and `tools`. The legacy kernel
  * records neither, so it reports nothing and the caller falls back to the
  * measured remainder.
  */
@@ -100,7 +100,7 @@ function promptPrefixSections(entry: JsonRecord): PromptPrefixSection[] | undefi
   }
 
   // The reporter extension every harness loads measures the wire prefix and
-  // records the split itself, so this reading is the same on Prime, OMP, and pi.
+  // records the split itself, so this reading is the same on the legacy kernel, OMP, and pi.
   if (entry.customType === CONTEXT_PREFIX_CUSTOM_TYPE) {
     const data = isRecord(entry.data) ? entry.data : undefined
     const reported = data && Array.isArray(data.sections) ? data.sections : []
@@ -365,8 +365,8 @@ export async function renderTranscriptLines(lines: AsyncIterable<string>, isStre
       failedTurn = undefined
     }
     if (entry.type === 'compaction') {
-      // Pi, OMP and both Prime builds persist no trigger with a completed
-      // compaction, so the row names no reason; only a Prime
+      // Pi, OMP and both legacy builds persist no trigger with a completed
+      // compaction, so the row names no reason; only a legacy
       // compaction_outcome row below records one.
       const tokensBefore = typeof entry.tokensBefore === 'number' && Number.isFinite(entry.tokensBefore) && entry.tokensBefore >= 0 ? entry.tokensBefore : undefined
       const summary = typeof entry.summary === 'string' ? boundedString(entry.summary, MAX_PART_TEXT_CHARS) : undefined

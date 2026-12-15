@@ -22,7 +22,7 @@ interface UseHarnessRefreshOptions {
  * the Capabilities records when the active harness is still installed.
  *
  * The same refresh runs when the main process re-detects the harnesses on
- * its own (a Prime start that found a different build), so every view shows
+ * its own (a legacy start that found a different build), so every view shows
  * the new version, implementation and capabilities without a manual Refresh.
  */
 export function useHarnessRefresh({ bridge, activeHarness, refreshHarnesses, reconcileExternalSettings, refreshProviders, refreshCapabilities, reportError }: UseHarnessRefreshOptions) {

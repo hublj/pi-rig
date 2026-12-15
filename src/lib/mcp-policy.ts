@@ -2,7 +2,7 @@ import type { HarnessId } from '../types/api'
 
 /**
  * PiRig does not own the network transport or OAuth discovery performed by
- * Prime, OMP, or Pi. Keep network MCP management outside the app instead of
+ * the legacy kernel, OMP, or Pi. Keep network MCP management outside the app instead of
  * implying that selected app-side validation can secure an upstream runtime.
  */
 export const NETWORK_MCP_UNAVAILABLE_DETAIL = 'Network MCP servers are managed outside PiRig. PiRig does not create, enable, disable, or authenticate HTTP/SSE servers; use the harness directly. Externally configured definitions are read-only here except explicit definition removal. Authorization is never inspected or changed by PiRig.'
