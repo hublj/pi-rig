@@ -205,6 +205,7 @@ function applyReportedJobs(tasks: BackgroundTask[], options: {
         updatedAt: now,
         output: '',
         detached: true,
+        jobId: job.id,
         ...(job.status === 'completed' ? { endedAt: now, progress: 100 } : {}),
         ...(job.status === 'failed' || job.status === 'stopped' ? { endedAt: now } : {}),
       }]
@@ -387,6 +388,14 @@ export function reduceBackgroundTasks(tasks: BackgroundTask[], envelope: AgentEv
   }
 
   return stable
+}
+
+/** The harness's own job name for a detached row, falling back to the row id suffix. */
+export function backgroundTaskJobId(task: BackgroundTask): string | undefined {
+  if (task.jobId) return task.jobId
+  const marker = ':job:'
+  const index = task.id.indexOf(marker)
+  return index < 0 ? undefined : task.id.slice(index + marker.length) || undefined
 }
 
 /** Turns a running row into the visible "stopping" state before the harness answers. */

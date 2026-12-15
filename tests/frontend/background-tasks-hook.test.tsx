@@ -32,7 +32,7 @@ function startEvent(toolCallId = 'call-1'): AgentEventEnvelope {
 function fakeBridge(overrides: Partial<{ cancelBackgroundTask: PiRigApi['agent']['cancelBackgroundTask']; command: PiRigApi['agent']['command']; stop: PiRigApi['agent']['stop'] }> = {}) {
   let listener: ((envelope: AgentEventEnvelope) => void) | undefined
   const cancelBackgroundTask = overrides.cancelBackgroundTask ?? vi.fn(async () => true)
-  const command = overrides.command ?? vi.fn(async () => ({}))
+  const command = overrides.command ?? vi.fn(async () => ({ type: 'response', command: 'prompt', success: true, data: { agentInvoked: false } }))
   const stop = overrides.stop ?? vi.fn(async () => true)
   const bridge = {
     agent: {
@@ -118,7 +118,7 @@ describe('useBackgroundTasks stop path', () => {
     expect(fake.command).toHaveBeenCalledWith('runtime-1', { type: 'abort' })
   })
 
-  it('stops a harness-detached job by stopping the runtime that owns it', async () => {
+  it('cancels a harness-detached job through the kernel without touching the runtime', async () => {
     const fake = fakeBridge()
     let latest: BackgroundTasksController | undefined
     function Harness() {
@@ -129,7 +129,7 @@ describe('useBackgroundTasks stop path', () => {
     await act(async () => { fake.emit(detachedJobEvent('sh-2')) })
 
     expect(latest?.tasks).toHaveLength(1)
-    expect(latest?.tasks[0]).toMatchObject({ id: 'runtime-1:job:sh-2', status: 'running', detached: true })
+    expect(latest?.tasks[0]).toMatchObject({ id: 'runtime-1:job:sh-2', status: 'running', detached: true, jobId: 'sh-2' })
     expect(latest?.tasks[0].toolCallId).toBeUndefined()
 
     let stopped = false
@@ -137,14 +137,18 @@ describe('useBackgroundTasks stop path', () => {
 
     expect(stopped).toBe(true)
     expect(fake.cancelBackgroundTask).not.toHaveBeenCalled()
-    expect(fake.stop).toHaveBeenCalledWith('runtime-1')
+    // The kernel must stay resident: its prefix cache dies with it, and the job
+    // is only a shell command the kernel already supervises.
+    expect(fake.stop).not.toHaveBeenCalled()
+    expect(fake.command).toHaveBeenCalledWith('runtime-1', { type: 'prompt', message: '/jobs kill sh-2' })
     expect(latest?.tasks[0].status).toBe('stopped')
     expect(latest?.count).toBe(0)
   })
 
-  it('puts a detached row back when the runtime could not be stopped', async () => {
+  it('withdraws the turn and puts the row back when the kernel treats the cancel as a prompt', async () => {
     const reportError = vi.fn()
-    const fake = fakeBridge({ stop: vi.fn(async () => { throw new Error('runtime is gone') }) })
+    const command = vi.fn(async () => ({ type: 'response', command: 'prompt', success: true, data: { agentInvoked: true } }))
+    const fake = fakeBridge({ command })
     let latest: BackgroundTasksController | undefined
     function Harness() {
       latest = useBackgroundTasks(fake.bridge, { activeSessionFile: '/sessions/one.jsonl', reportError })
@@ -157,12 +161,15 @@ describe('useBackgroundTasks stop path', () => {
     await act(async () => { stopped = await latest!.stop(latest!.tasks[0].id) })
 
     expect(stopped).toBe(false)
+    expect(command).toHaveBeenCalledWith('runtime-1', { type: 'prompt', message: '/jobs kill sh-3' })
+    expect(command).toHaveBeenCalledWith('runtime-1', { type: 'abort' })
+    expect(fake.stop).not.toHaveBeenCalled()
     expect(latest?.tasks[0].status).toBe('running')
     expect(latest?.count).toBe(1)
     expect(reportError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('Could not stop background task') }))
   })
 
-  it('stops the detached jobs of one runtime once for stop-all', async () => {
+  it('cancels every detached job of a stop-all without stopping the kernel', async () => {
     const fake = fakeBridge()
     let latest: BackgroundTasksController | undefined
     function Harness() {
@@ -178,9 +185,10 @@ describe('useBackgroundTasks stop path', () => {
 
     await act(async () => { await latest!.stopAll() })
 
-    expect(fake.stop).toHaveBeenCalledTimes(1)
-    expect(fake.stop).toHaveBeenCalledWith('runtime-1')
-    expect(fake.command).not.toHaveBeenCalled()
+    expect(fake.command).toHaveBeenCalledWith('runtime-1', { type: 'prompt', message: '/jobs kill sh-4' })
+    expect(fake.command).toHaveBeenCalledWith('runtime-1', { type: 'prompt', message: '/jobs kill sh-5' })
+    expect(fake.command).toHaveBeenCalledTimes(2)
+    expect(fake.stop).not.toHaveBeenCalled()
     expect(latest?.tasks.every((task) => task.status === 'stopped')).toBe(true)
   })
 })

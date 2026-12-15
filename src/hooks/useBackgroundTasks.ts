@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import type { BackgroundTask, PiRigApi } from '@/types/api'
 import {
   activeBackgroundTaskCount,
+  backgroundTaskJobId,
   backgroundTaskSessionCounts,
   markBackgroundTaskStopped,
   markBackgroundTaskStopping,
@@ -29,14 +30,19 @@ export interface BackgroundTasksController {
   stopAll(): Promise<void>
 }
 
+/** Harness job names are short tokens; anything else never reaches a slash command. */
+const JOB_ID = /^[A-Za-z0-9_.-]{1,64}$/
+
+function responseField(value: unknown, key: string): unknown {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined
+}
+
 /** Watches every runtime's tool events, but only surfaces rows for the active session. */
 export function useBackgroundTasks(bridge: PiRigApi | null, options: BackgroundTasksOptions = {}): BackgroundTasksController {
   const { activeSessionFile, activeRuntimeId, runtimeSessionsRef, reportError } = options
   const [tasks, setTasks] = useState<BackgroundTask[]>([])
   const tasksRef = useRef(tasks)
   tasksRef.current = tasks
-  // One runtime stop per runtime: sibling rows that share it only wait for it.
-  const runtimeStopsRef = useRef<Set<string>>(new Set())
 
   const activeSessionFileRef = useRef(activeSessionFile)
   const activeRuntimeIdRef = useRef(activeRuntimeId)
@@ -91,17 +97,30 @@ export function useBackgroundTasks(bridge: PiRigApi | null, options: BackgroundT
       setTasks((current) => markBackgroundTaskStopping(current, id, requestedAt))
 
       // A job the harness detached from its tool call carries neither a tool call
-      // id nor a PID: cancelling it and aborting the turn both miss it, because the
-      // command outlives the tool call that started it. The runtime's own process
-      // tree is the only handle the shell still has, so stopping the runtime is
-      // what actually ends the download (and settles every row it owned).
+      // id nor a PID. Aborting the turn misses it because the command outlives the
+      // turn, and the runtime must never be stopped for it: the kernel stays
+      // resident (its prefix cache dies with it) and the model is not involved in
+      // a shell command at all. OMP cancels one job through its own `/jobs` slash
+      // command, which it executes in-process with `agentInvoked: false`.
       if (!task.toolCallId) {
-        const alreadyStopping = runtimeStopsRef.current.has(task.runtimeId)
-        runtimeStopsRef.current.add(task.runtimeId)
+        const jobId = backgroundTaskJobId(task)
+        if (!jobId || !JOB_ID.test(jobId)) {
+          reportError?.(new Error('Could not stop background task: the harness did not name the job'))
+          setTasks((current) => revertBackgroundTaskStopping(current, id, requestedAt))
+          return false
+        }
         try {
-          if (!alreadyStopping) await bridge?.agent.stop(task.runtimeId)
+          const response = await bridge?.agent.command(task.runtimeId, { type: 'prompt', message: `/jobs kill ${jobId}` })
+          // A kernel without the command would hand the line to the model as a
+          // user message; that phantom turn has to be withdrawn, not kept.
+          if (responseField(responseField(response, 'data'), 'agentInvoked') === true) {
+            try { await bridge?.agent.command(task.runtimeId, { type: 'abort' }) } catch { /* the phantom turn ends on its own */ }
+            reportError?.(new Error('Could not stop background task: this kernel cannot cancel a single job'))
+            setTasks((current) => revertBackgroundTaskStopping(current, id, requestedAt))
+            return false
+          }
+          if (responseField(response, 'success') === false) throw new Error('the harness rejected the cancel')
         } catch (error) {
-          runtimeStopsRef.current.delete(task.runtimeId)
           reportError?.(new Error(`Could not stop background task: ${errorMessage(error)}`))
           setTasks((current) => revertBackgroundTaskStopping(current, id, requestedAt))
           return false
@@ -151,13 +170,13 @@ export function useBackgroundTasks(bridge: PiRigApi | null, options: BackgroundT
   const stopAll = useCallback(async (): Promise<void> => {
     const targets = visibleRef.current.filter((task) => task.status === 'running')
     if (targets.length === 0) return
-    // Rows whose runtime tree is being stopped take their runtime's other rows
-    // with them, so those runtimes need no separate abort afterwards.
-    const killedByRuntime = [...new Set(targets.filter((task) => !task.toolCallId).map((task) => task.runtimeId))]
+    // A download row only cancels its own command, so its runtime's turn keeps
+    // running: those runtimes must not be aborted afterwards.
+    const detachedRuntimes = [...new Set(targets.filter((task) => !task.toolCallId).map((task) => task.runtimeId))]
     await Promise.all(targets.map((task) => stop(task.id)))
     const runtimes = new Set(targets
       .map((task) => task.runtimeId)
-      .filter((runtimeId) => !killedByRuntime.includes(runtimeId)))
+      .filter((runtimeId) => !detachedRuntimes.includes(runtimeId)))
     // Every runtime that had a live row also gets its turn closed. Cancelling
     // the process alone can leave the tool call pending and the run streaming.
     await Promise.all([...runtimes].map(async (runtimeId) => {

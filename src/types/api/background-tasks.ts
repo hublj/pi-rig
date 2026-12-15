@@ -34,4 +34,9 @@ export interface BackgroundTask {
    * that started it, so the turn ending must not close the row.
    */
   detached?: boolean
+  /**
+   * The harness's own name for a detached job (`sh-2`), used to cancel that one
+   * job through the harness instead of touching its process.
+   */
+  jobId?: string
 }
