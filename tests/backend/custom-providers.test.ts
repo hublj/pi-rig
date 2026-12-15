@@ -47,7 +47,7 @@ describe('custom providers: JSON harnesses', () => {
 
   it('keeps unrendered fields, the stored key and other providers', async () => {
     const root = home()
-    const file = join(root, '.prime', 'agent', 'models.json')
+    const file = join(root, '.omp', 'agent', 'models.json')
     const existing = {
       providers: {
         demo: { baseUrl: 'https://old.test/v1', api: 'openai-completions', apiKey: 'sk-stored', compat: { supportsDeveloperRole: false }, discovery: { type: 'ollama' }, models: [{ id: 'demo-chat', premiumMultiplier: 2 }] },

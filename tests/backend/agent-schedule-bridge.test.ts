@@ -81,13 +81,13 @@ describe('AgentScheduleBridge', () => {
     expect(list.body.result).toEqual(expect.arrayContaining([expect.objectContaining({ title: 'Follow up' })]))
   })
 
-  it('attributes OMP-created tasks to OMP and never lists same-project Prime tasks', async () => {
+  it('attributes OMP-created tasks to OMP and never lists same-project Pi tasks', async () => {
     const { service, call } = await fixture('omp')
     await service.create({
-      prompt: 'Prime-only', target: { kind: 'project', projectId: 'project-one' },
+      prompt: 'Pi-only', target: { kind: 'project', projectId: 'project-one' },
       timing: { kind: 'once', at: '2030-01-02T00:00:00Z' },
       execution: { model: 'auto', thinking: 'auto', speed: 'normal' },
-    })
+    }, 'user', 'pi')
     await call('create', {
       target: 'current_project',
       input: { prompt: 'OMP-only', timing: { kind: 'once', at: '2030-01-02T00:00:00Z' }, execution: { model: 'auto', thinking: 'auto', speed: 'normal' } },

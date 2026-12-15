@@ -115,18 +115,18 @@ async function fixture(
   live = true,
   targetTranscript: TranscriptMessage[] = defaultTargetTranscript,
   waitClock?: FakeCollaborationWaitClock,
-  options: { models?: PrimeModelDescriptor[]; source?: SessionRecord; lastSelectedModel?: string } = {},
+  options: { models?: PrimeModelDescriptor[]; source?: SessionRecord; lastSelectedModel?: string; disabledModels?: string[] } = {},
 ) {
   const sourceRecord = options.source ?? source
   const records = [sourceRecord, target, foreign, child, archived]
   const catalogModels = options.models ?? []
   const catalog = {
-    catalog: vi.fn(async () => ({
+    catalog: vi.fn(async (_force: boolean, disabled: ReadonlySet<string> = new Set(), disabledModels: ReadonlySet<string> = new Set()) => ({
       primeVersion: 'test',
       refreshedAt: '',
       providers: [...new Set(catalogModels.map((model) => model.provider))]
-        .map((id) => ({ id, name: id, authMethod: 'api-key', configured: true, modelCount: 0, availableModelCount: 0, enabled: true })),
-      models: catalogModels,
+        .map((id) => ({ id, name: id, authMethod: 'api-key', configured: true, modelCount: 0, availableModelCount: 0, enabled: !disabled.has(id) })),
+      models: catalogModels.map((model) => ({ ...model, enabled: !disabledModels.has(model.key) })),
     })),
   }
   const primeSessions = service(records, {
@@ -147,7 +147,7 @@ async function fixture(
       pi: catalog,
     } as unknown as ConstructorParameters<typeof AgentCollaborationBridge>[0]['catalogs'],
     disabledProviders: { omp: () => new Set(), pi: () => new Set() },
-    disabledModels: { omp: () => new Set(), pi: () => new Set() },
+    disabledModels: { omp: () => new Set(options.disabledModels ?? []), pi: () => new Set(options.disabledModels ?? []) },
     lastSelectedModel: { omp: () => options.lastSelectedModel ?? '', pi: () => '' },
     ...(waitClock ? { waitClock } : {}),
   })
@@ -312,7 +312,16 @@ describe('AgentCollaborationBridge', () => {
   })
 
   it('lists GUI-visible models and creates a readable peer with the selected model and reasoning', async () => {
-    const { bridge, call, primeManager } = await fixture()
+    const solModel: PrimeModelDescriptor = {
+      key: 'openai-codex/gpt-5.6-sol', provider: 'openai-codex', id: 'gpt-5.6-sol', name: 'GPT 5.6 Sol',
+      reasoning: true, input: ['text'], contextWindow: 128_000, maxTokens: 8_192, availableThinkingLevels: ['low', 'high', 'max'], fastModeSupported: true, available: true,
+    }
+    const secretModel: PrimeModelDescriptor = { ...solModel, key: 'openai-codex/secret-internal', id: 'secret-internal', name: 'Secret Internal', available: false }
+    const hiddenModel: PrimeModelDescriptor = { ...solModel, key: 'openai-codex/desktop-hidden', id: 'desktop-hidden', name: 'Desktop Hidden' }
+    const { bridge, call, primeManager } = await fixture(true, defaultTargetTranscript, undefined, {
+      models: [solModel, secretModel, hiddenModel],
+      disabledModels: ['openai-codex/desktop-hidden'],
+    })
     const createdEnvironment = bridge.environmentFor({ cwd: '/project', harness: 'omp' })
     bridge.bindSession(createdEnvironment.PIRIG_COLLABORATION_TOKEN, undefined, 'runtime-created')
     const models = await call('models', { query: 'GPT five six sol' })
@@ -404,7 +413,7 @@ describe('AgentCollaborationBridge', () => {
   it('rejects an MCP auth creation prompt before starting a peer runtime', async () => {
     const { call, primeManager } = await fixture()
 
-    const response = await call('create', { prompt: '/mcp login notion' })
+    const response = await call('create', { prompt: '/mcp reauth notion' })
 
     expect(response.status).toBe(400)
     expect(response.body.error).toContain('Network MCP authentication is managed outside PiRig')
@@ -414,7 +423,7 @@ describe('AgentCollaborationBridge', () => {
   it('rejects an MCP auth delivery before waking or queuing a peer runtime', async () => {
     const { call, primeManager } = await fixture(false)
 
-    const response = await call('send', { target_session_id: target.id, message: '/mcp login notion' })
+    const response = await call('send', { target_session_id: target.id, message: '/mcp reauth notion' })
 
     expect(response.status).toBe(400)
     expect(response.body.error).toContain('Network MCP authentication is managed outside PiRig')
