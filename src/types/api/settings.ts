@@ -1,6 +1,7 @@
 import type { CheckoutStrategy } from './git'
 import type { HarnessId } from './harness'
 import type { MediaEndpoint, MediaRouting } from './media'
+import type { TtsEndpoint, TtsSettings } from './tts'
 export const THEME_MODES = ['system', 'light', 'dark'] as const
 export type ThemeMode = (typeof THEME_MODES)[number]
 /** One image chosen for the custom skin. The data URL is renderer-only and is never persisted in settings. */
@@ -113,6 +114,10 @@ export interface AppSettings {
   mediaEndpoints: MediaEndpoint[]
   /** Endpoint and model the injected image tool uses; blank ids keep image generation off. */
   mediaImage: MediaRouting
+  /** Read-aloud engine, voice, and rate; the main process does the speaking. */
+  tts: TtsSettings
+  /** Speech endpoints the user added for the OpenAI-compatible engine. */
+  ttsEndpoints: TtsEndpoint[]
   /** Optional absolute executable overrides; blank keeps automatic discovery. */
   runtimePaths: Record<HarnessId, string>
   /** PiRig-managed ask_user tool, shared by every interactive harness. */

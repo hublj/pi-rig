@@ -182,6 +182,8 @@ describe('settings field ownership', () => {
       computerUseEnabled: 'agent',
       mediaEndpoints: 'agent',
       mediaImage: 'agent',
+      tts: 'voice',
+      ttsEndpoints: 'voice',
       disabledProviders: 'providers',
       disabledModels: 'providers',
       ompDisabledProviders: 'providers',

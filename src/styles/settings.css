@@ -219,3 +219,24 @@
 .kernel-check__label { color: var(--text-secondary); font-weight: 560; }
 .kernel-check__detail { color: var(--text-tertiary); overflow-wrap: anywhere; }
 .kernel-check.is-bad .kernel-check__label, .kernel-check.is-bad .kernel-check__detail { color: var(--danger); }
+
+/* Voice section: read-aloud engine, voices, and speech endpoints. */
+.voice-settings__slider input[type='range'] { width: min(260px, 46%); min-width: 160px; padding: 0; accent-color: var(--accent); }
+.voice-settings__actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.voice-settings__actions small { color: var(--text-tertiary); font-size: 10.5px; }
+.voice-endpoints { display: grid; gap: 10px; margin-top: 12px; }
+.tts-endpoint { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); display: grid; gap: 8px; }
+.tts-endpoint.is-selected { border-color: color-mix(in srgb, var(--accent) 46%, var(--border)); }
+.tts-endpoint__head { display: flex; align-items: center; gap: 6px; }
+.tts-endpoint__name { flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 7px; outline: 0; background: var(--surface); font-size: 11.5px; font-weight: 560; }
+.tts-endpoint__field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tts-endpoint__field span { color: var(--text-tertiary); font-size: 10px; }
+.tts-endpoint__field input { height: 32px; min-width: 0; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 7px; outline: 0; background: var(--surface); font-size: 11.5px; }
+.tts-endpoint__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.tts-endpoint__check { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 10.5px; }
+.tts-endpoint__key { display: flex; gap: 6px; align-items: center; }
+.tts-endpoint__key input { flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 7px; outline: 0; background: var(--surface); font-size: 11.5px; }
+.tts-endpoint__keys { display: grid; gap: 6px; }
+.tts-endpoint__keyLabel { flex: 0 0 auto; min-width: 84px; color: var(--text-secondary); font-size: 10.5px; }
+.voice-settings__add { justify-self: start; }
+.tts-endpoint .button.is-active { border-color: color-mix(in srgb, var(--accent) 52%, var(--border)); color: var(--accent); }

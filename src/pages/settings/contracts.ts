@@ -1,6 +1,6 @@
 import type { AppMeta, AppSettings } from '@/types/api'
 
-export type SettingsSection = 'general' | 'appearance' | 'agent' | 'kernel' | 'providers' | 'browser' | 'terminal' | 'archived' | 'privacy' | 'about'
+export type SettingsSection = 'general' | 'appearance' | 'agent' | 'kernel' | 'voice' | 'providers' | 'browser' | 'terminal' | 'archived' | 'privacy' | 'about'
 
 export type SettingsUpdate = (patch: Partial<AppSettings>) => Promise<boolean | void> | void
 
@@ -52,7 +52,9 @@ export const SETTINGS_FIELD_SECTIONS = {
   browserEnabled: 'agent',
   computerUseEnabled: 'agent',
   mediaEndpoints: 'agent',
-  mediaImage: 'agent',  disabledProviders: 'providers',
+  mediaImage: 'agent',
+  tts: 'voice',
+  ttsEndpoints: 'voice',  disabledProviders: 'providers',
   disabledModels: 'providers',
   ompDisabledProviders: 'providers',
   ompDisabledModels: 'providers',

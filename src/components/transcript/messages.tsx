@@ -1,22 +1,24 @@
+import { Check, ChevronDown, ChevronRight, Copy, FileText, GitBranch, Pencil, Quote, RefreshCw, Square, Target, Undo2, Volume2 } from 'lucide-react'
+import { Fragment, memo, type MouseEvent as ReactMouseEvent, type ReactNode, useId, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCopyFeedback } from '@/hooks/useCopyFeedback'
 import { scanAtMentions } from '@/lib/at-mentions'
-import { Fragment, memo, useMemo, useId, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
-import { Check, ChevronDown, ChevronRight, Copy, FileText, GitBranch, Pencil, Quote, RefreshCw, Target, Undo2 } from 'lucide-react'
-import type { HarnessId, MessagePart, TranscriptMessage } from '@/types/api'
 import { splitAnnotationBlock } from '@/lib/browser-annotations'
 import { splitCapabilityRouting } from '@/lib/capability-mentions'
-import { splitFileAttachmentBlock, type TextFileAttachment } from '@/lib/file-attachments'
-import { routedSessionReferences, splitSessionRouting, type RoutedSessionReference } from '@/lib/session-mentions'
-import { splitTerminalContextBlock } from '@/lib/terminal-context'
-import { useCopyFeedback } from '@/hooks/useCopyFeedback'
 import { requestComposerInsert } from '@/lib/composer-insert'
+import { splitFileAttachmentBlock, type TextFileAttachment } from '@/lib/file-attachments'
+import { HARNESS_SHORT_NAMES } from '@/lib/harness'
+import { useI18n } from '@/lib/i18n'
 import { quoteBlock } from '@/lib/quote'
 import { boundText } from '@/lib/render-bounds'
-import { HARNESS_SHORT_NAMES } from '@/lib/harness'
+import { type RoutedSessionReference, routedSessionReferences, splitSessionRouting } from '@/lib/session-mentions'
 import { isSystemReport } from '@/lib/system-rows'
-import { useI18n } from '@/lib/i18n'
+import { splitTerminalContextBlock } from '@/lib/terminal-context'
 import { transcriptText } from '@/lib/transcript-notes'
-import { MarkdownText } from '../MarkdownText'
+import { speakingSnapshot, subscribeSpeaking } from '@/lib/tts-player'
+import { speakMessage } from '@/lib/tts-speak'
+import type { HarnessId, MessagePart, TranscriptMessage } from '@/types/api'
 import { HarnessMark } from '../HarnessMark'
+import { MarkdownText } from '../MarkdownText'
 import { InlineText } from './syntax'
 import { TranscriptImage } from './TranscriptImage'
 import { TurnArtifacts } from './TurnArtifacts'
@@ -32,13 +34,7 @@ function imageSource(part: Extract<MessagePart, { type: 'image' }>): string | un
 function ImageAttachment({ part }: { part: Extract<MessagePart, { type: 'image' }> }) {
   const { t } = useI18n()
   const source = useMemo(() => imageSource(part), [part.data, part.dataTruncated, part.mimeType])
-  return source ? (
-    <TranscriptImage source={source} alt={t('transcript.userAttachment')} />
-  ) : (
-    <div className="image-part image-part--unavailable">
-      {t('transcript.imageUnavailable')}
-    </div>
-  )
+  return source ? <TranscriptImage source={source} alt={t('transcript.userAttachment')} /> : <div className="image-part image-part--unavailable">{t('transcript.imageUnavailable')}</div>
 }
 
 function NarrativeText({ part, streaming }: { part: Extract<MessagePart, { type: 'text' }>; streaming: boolean }) {
@@ -84,7 +80,7 @@ function isNarrative(part: MessagePart): part is Extract<MessagePart, { type: 't
 function primaryNarrativeStart(parts: MessagePart[], start: number): number {
   let bestStart = -1
   let bestScore = 0
-  for (let index = start; index < parts.length;) {
+  for (let index = start; index < parts.length; ) {
     if (!isNarrative(parts[index])) {
       index += 1
       continue
@@ -114,7 +110,15 @@ function messageText(message: TranscriptMessage): string {
 import type { ForkRequest } from '@/lib/fork-targets'
 import { formatFullStamp, formatMessageStamp, timestampMs } from '@/lib/time-format'
 
-function MessageActions({ message, text: suppliedText, onFork, forkEntryId, forkPrompt, branchEntryId, stamp }: {
+function MessageActions({
+  message,
+  text: suppliedText,
+  onFork,
+  forkEntryId,
+  forkPrompt,
+  branchEntryId,
+  stamp,
+}: {
   message: TranscriptMessage
   text?: string
   onFork?(request: ForkRequest): void
@@ -126,7 +130,11 @@ function MessageActions({ message, text: suppliedText, onFork, forkEntryId, fork
 }) {
   const { t, locale } = useI18n()
   const { copied, copy } = useCopyFeedback()
+  const speaking = useSyncExternalStore(subscribeSpeaking, speakingSnapshot, speakingSnapshot)
+  const [speakError, setSpeakError] = useState('')
+  const isSpeaking = speaking.speaking && speaking.messageId === message.id
   const text = suppliedText ?? messageText(message)
+  const canSpeak = (message.role === 'assistant' || message.role === 'agent') && Boolean(text.trim())
   const roleKey = message.role === 'assistant' ? 'transcript.role.assistant' : message.role === 'agent' ? 'transcript.role.agent' : 'transcript.role.user'
   const stampText = formatMessageStamp(stamp, locale)
   const stampMs = timestampMs(stamp)
@@ -138,52 +146,91 @@ function MessageActions({ message, text: suppliedText, onFork, forkEntryId, fork
   const quote = (event: ReactMouseEvent<HTMLButtonElement>): void => {
     const messageElement = event.currentTarget.closest('.message')
     const selection = window.getSelection()
-    const selected = selection && !selection.isCollapsed && messageElement && selection.anchorNode && messageElement.contains(selection.anchorNode)
-      ? selection.toString()
-      : ''
+    const selected = selection && !selection.isCollapsed && messageElement && selection.anchorNode && messageElement.contains(selection.anchorNode) ? selection.toString() : ''
     const block = quoteBlock(selected || text)
     if (block) requestComposerInsert(block)
   }
 
   return (
     <div className="message-meta">
-      {stampText && stampMs !== undefined ? <time className="message__stamp" dateTime={new Date(stampMs).toISOString()} title={formatFullStamp(stamp, locale)}>{stampText}</time> : null}
-      {text ? <div className="message-actions">
-      <button type="button" disabled={!text} aria-label={t('transcript.copyMessage', { action: t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy'), role: t(roleKey) })} onClick={() => void copy(text)}>
-        {copied ? <Check size={12} /> : <Copy size={12} />} {t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy')}
-      </button>
-      <button type="button" aria-label={t('transcript.quoteMessage', { role: t(roleKey) })} title={t('transcript.quoteMessage', { role: t(roleKey) })} onClick={quote}>
-        <Quote size={12} /> {t('transcript.quote')}
-      </button>
-      {onFork && message.role === 'user' && forkEntryId ? (
-        <>
-          {forkPrompt ? (
-            <button type="button" title={t('transcript.action.editHint')} onClick={() => onFork({ mode: 'edit', entryId: forkEntryId, prompt: forkPrompt })}>
-              <Pencil size={12} /> {t('transcript.action.edit')}
+      {stampText && stampMs !== undefined ? (
+        <time className="message__stamp" dateTime={new Date(stampMs).toISOString()} title={formatFullStamp(stamp, locale)}>
+          {stampText}
+        </time>
+      ) : null}
+      {text ? (
+        <div className="message-actions">
+          {canSpeak ? (
+            <button
+              type="button"
+              className={isSpeaking ? 'is-speaking' : undefined}
+              aria-label={t(isSpeaking ? 'transcript.action.stopSpeaking' : 'transcript.action.speak')}
+              title={t(isSpeaking ? 'transcript.action.stopSpeaking' : 'transcript.action.speak')}
+              onClick={() => {
+                setSpeakError('')
+                void speakMessage(message).catch((cause: unknown) => {
+                  setSpeakError(cause instanceof Error ? cause.message : String(cause))
+                })
+              }}
+            >
+              {isSpeaking ? <Square size={12} /> : <Volume2 size={12} />} {t(isSpeaking ? 'transcript.action.stopSpeaking' : 'transcript.action.speak')}
             </button>
           ) : null}
-          <button type="button" title={t('transcript.action.rewindHint')} onClick={() => onFork({ mode: 'rewind', entryId: forkEntryId })}>
-            <Undo2 size={12} /> {t('transcript.action.rewind')}
+          {speakError ? (
+            <span className="message-actions__error" role="alert" title={speakError}>
+              {t('transcript.action.speakFailed')}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            disabled={!text}
+            aria-label={t('transcript.copyMessage', { action: t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy'), role: t(roleKey) })}
+            onClick={() => void copy(text)}
+          >
+            {copied ? <Check size={12} /> : <Copy size={12} />} {t(copied ? 'transcript.copyAction.copied' : 'transcript.copyAction.copy')}
           </button>
-        </>
+          <button type="button" aria-label={t('transcript.quoteMessage', { role: t(roleKey) })} title={t('transcript.quoteMessage', { role: t(roleKey) })} onClick={quote}>
+            <Quote size={12} /> {t('transcript.quote')}
+          </button>
+          {onFork && message.role === 'user' && forkEntryId ? (
+            <>
+              {forkPrompt ? (
+                <button type="button" title={t('transcript.action.editHint')} onClick={() => onFork({ mode: 'edit', entryId: forkEntryId, prompt: forkPrompt })}>
+                  <Pencil size={12} /> {t('transcript.action.edit')}
+                </button>
+              ) : null}
+              <button type="button" title={t('transcript.action.rewindHint')} onClick={() => onFork({ mode: 'rewind', entryId: forkEntryId })}>
+                <Undo2 size={12} /> {t('transcript.action.rewind')}
+              </button>
+            </>
+          ) : null}
+          {onFork && message.role === 'assistant' && forkEntryId && forkPrompt ? (
+            <button type="button" title={t('transcript.action.regenerateHint')} onClick={() => onFork({ mode: 'regenerate', entryId: forkEntryId, prompt: forkPrompt })}>
+              <RefreshCw size={12} /> {t('transcript.action.regenerate')}
+            </button>
+          ) : null}
+          {onFork && message.role === 'assistant' && branchEntryId ? (
+            <button type="button" title={t('transcript.action.branchHint')} onClick={() => onFork({ mode: 'branch', entryId: branchEntryId })}>
+              <GitBranch size={12} /> {t('transcript.action.branch')}
+            </button>
+          ) : null}
+        </div>
       ) : null}
-      {onFork && message.role === 'assistant' && forkEntryId && forkPrompt ? (
-        <button type="button" title={t('transcript.action.regenerateHint')} onClick={() => onFork({ mode: 'regenerate', entryId: forkEntryId, prompt: forkPrompt })}>
-          <RefreshCw size={12} /> {t('transcript.action.regenerate')}
-        </button>
-      ) : null}
-      {onFork && message.role === 'assistant' && branchEntryId ? (
-        <button type="button" title={t('transcript.action.branchHint')} onClick={() => onFork({ mode: 'branch', entryId: branchEntryId })}>
-          <GitBranch size={12} /> {t('transcript.action.branch')}
-        </button>
-      ) : null}
-      </div> : null}
     </div>
   )
 }
 
 export const AssistantMessage = memo(
-  function AssistantMessage({ message, harness = 'pi', showReasoning, showTools, onFork, forkEntryId, forkPrompt, branchEntryId }: {
+  function AssistantMessage({
+    message,
+    harness = 'pi',
+    showReasoning,
+    showTools,
+    onFork,
+    forkEntryId,
+    forkPrompt,
+    branchEntryId,
+  }: {
     message: TranscriptMessage
     harness?: HarnessId
     showReasoning: boolean
@@ -228,13 +275,30 @@ export const AssistantMessage = memo(
           )}
           {renderNarrativeWithActivity(after, 'after', showReasoning, showTools, message.streaming)}
           <TurnArtifacts parts={message.parts} streaming={message.streaming} />
-          {!message.streaming ? <MessageActions message={message} text={copyableText} onFork={onFork} forkEntryId={forkEntryId} forkPrompt={forkPrompt} branchEntryId={branchEntryId} stamp={message.completedAt ?? message.timestamp} /> : null}
+          {!message.streaming ? (
+            <MessageActions
+              message={message}
+              text={copyableText}
+              onFork={onFork}
+              forkEntryId={forkEntryId}
+              forkPrompt={forkPrompt}
+              branchEntryId={branchEntryId}
+              stamp={message.completedAt ?? message.timestamp}
+            />
+          ) : null}
         </div>
       </article>
     )
   },
-  (previous, next) => previous.message === next.message && previous.harness === next.harness && previous.showReasoning === next.showReasoning && previous.showTools === next.showTools
-    && previous.onFork === next.onFork && previous.forkEntryId === next.forkEntryId && previous.forkPrompt === next.forkPrompt && previous.branchEntryId === next.branchEntryId,
+  (previous, next) =>
+    previous.message === next.message &&
+    previous.harness === next.harness &&
+    previous.showReasoning === next.showReasoning &&
+    previous.showTools === next.showTools &&
+    previous.onFork === next.onFork &&
+    previous.forkEntryId === next.forkEntryId &&
+    previous.forkPrompt === next.forkPrompt &&
+    previous.branchEntryId === next.branchEntryId,
 )
 
 function SessionReferenceText({ text, references, onOpen }: { text: string; references: RoutedSessionReference[]; onOpen?(sessionId: string, harness: HarnessId): void }) {
@@ -242,18 +306,37 @@ function SessionReferenceText({ text, references, onOpen }: { text: string; refe
   if (!references.length) return <InlineText text={text} />
   const ordered = [...references].sort((left, right) => right.label.length - left.label.length)
   const lines = text.split('\n')
-  return <>{lines.map((line, lineIndex) => {
-    const parts: ReactNode[] = []
-    let cursor = 0
-    for (const mention of scanAtMentions(line, ordered, (reference) => reference.label.slice(1), { caseSensitive: true })) {
-      if (mention.start > cursor) parts.push(line.slice(cursor, mention.start))
-      const reference = mention.candidate
-      parts.push(<button type="button" key={`${reference.harness}:${reference.sessionId}:${mention.start}`} className="session-reference" aria-label={t('transcript.openSession', { label: reference.label.slice(1) })} onClick={() => onOpen?.(reference.sessionId, reference.harness)}>{mention.text}</button>)
-      cursor = mention.end
-    }
-    if (cursor < line.length) parts.push(line.slice(cursor))
-    return <Fragment key={`${lineIndex}-${line.slice(0, 12)}`}>{parts}{lineIndex < lines.length - 1 ? <br /> : null}</Fragment>
-  })}</>
+  return (
+    <>
+      {lines.map((line, lineIndex) => {
+        const parts: ReactNode[] = []
+        let cursor = 0
+        for (const mention of scanAtMentions(line, ordered, (reference) => reference.label.slice(1), { caseSensitive: true })) {
+          if (mention.start > cursor) parts.push(line.slice(cursor, mention.start))
+          const reference = mention.candidate
+          parts.push(
+            <button
+              type="button"
+              key={`${reference.harness}:${reference.sessionId}:${mention.start}`}
+              className="session-reference"
+              aria-label={t('transcript.openSession', { label: reference.label.slice(1) })}
+              onClick={() => onOpen?.(reference.sessionId, reference.harness)}
+            >
+              {mention.text}
+            </button>,
+          )
+          cursor = mention.end
+        }
+        if (cursor < line.length) parts.push(line.slice(cursor))
+        return (
+          <Fragment key={`${lineIndex}-${line.slice(0, 12)}`}>
+            {parts}
+            {lineIndex < lines.length - 1 ? <br /> : null}
+          </Fragment>
+        )
+      })}
+    </>
+  )
 }
 
 function parseUserPrompt(text: string) {
@@ -274,7 +357,10 @@ function AttachedFile({ file }: { file: TextFileAttachment }) {
   const [open, setOpen] = useState(false)
   return (
     <details className="user-annotations user-file-attachment" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary><FileText size={11} aria-hidden="true" />{t('transcript.attachedFile', { name: file.name })}</summary>
+      <summary>
+        <FileText size={11} aria-hidden="true" />
+        {t('transcript.attachedFile', { name: file.name })}
+      </summary>
       {open ? <pre>{file.text}</pre> : null}
     </details>
   )
@@ -290,7 +376,9 @@ function UserText({ text, onOpenSessionReference }: { text: string; onOpenSessio
   return (
     <>
       {sessions.text && !ATTACHMENT_PLACEHOLDERS.has(sessions.text) ? <SessionReferenceText text={sessions.text} references={references} onOpen={onOpenSessionReference} /> : null}
-      {files.files.map((file, index) => <AttachedFile key={`${index}-${file.name}`} file={file} />)}
+      {files.files.map((file, index) => (
+        <AttachedFile key={`${index}-${file.name}`} file={file} />
+      ))}
       {annotations.block ? (
         <details className="user-annotations">
           <summary>{annotations.count > 0 ? t('transcript.pageAnnotations', { count: annotations.count }) : t('transcript.pageAnnotations.title')}</summary>
@@ -307,16 +395,38 @@ function UserText({ text, onOpenSessionReference }: { text: string; onOpenSessio
   )
 }
 
-export const UserMessage = memo(function UserMessage({ message, onOpenSessionReference, onFork }: { message: TranscriptMessage; onOpenSessionReference?(sessionId: string, harness: HarnessId): void; onFork?(request: ForkRequest): void }) {
+export const UserMessage = memo(function UserMessage({
+  message,
+  onOpenSessionReference,
+  onFork,
+}: {
+  message: TranscriptMessage
+  onOpenSessionReference?(sessionId: string, harness: HarnessId): void
+  onFork?(request: ForkRequest): void
+}) {
   const { t } = useI18n()
-  const copyableText = message.parts.filter((part) => part.type === 'text').map((part) => parseUserPrompt(part.text).sessions.text).filter(Boolean).join('\n')
+  const copyableText = message.parts
+    .filter((part) => part.type === 'text')
+    .map((part) => parseUserPrompt(part.text).sessions.text)
+    .filter(Boolean)
+    .join('\n')
   const promptText = messageText(message).trim()
   return (
     <article className="message message--user" data-turn-id={message.id}>
       <div className="user-bubble">
-        {message.parts.map((part, index) => (part.type === 'text' ? <UserText key={index} text={part.text} onOpenSessionReference={onOpenSessionReference} /> : part.type === 'image' ? <ImageAttachment key={`user-${index}`} part={part} /> : null))}
+        {message.parts.map((part, index) =>
+          part.type === 'text' ? (
+            <UserText key={index} text={part.text} onOpenSessionReference={onOpenSessionReference} />
+          ) : part.type === 'image' ? (
+            <ImageAttachment key={`user-${index}`} part={part} />
+          ) : null,
+        )}
       </div>
-      {message.steerState ? <div className={`message__steer-state is-${message.steerState}`} role="status">{message.steerState === 'accepted' ? t('transcript.steer.accepted') : t('transcript.steer.read')}</div> : null}
+      {message.steerState ? (
+        <div className={`message__steer-state is-${message.steerState}`} role="status">
+          {message.steerState === 'accepted' ? t('transcript.steer.accepted') : t('transcript.steer.read')}
+        </div>
+      ) : null}
       <MessageActions message={message} text={copyableText} onFork={onFork} forkEntryId={message.id} forkPrompt={promptText} stamp={message.timestamp} />
     </article>
   )
@@ -324,7 +434,11 @@ export const UserMessage = memo(function UserMessage({ message, onOpenSessionRef
 
 export const SteerReadMarker = memo(function SteerReadMarker({ message }: { message: TranscriptMessage }) {
   const { t } = useI18n()
-  return <div className="message message--steer-read" role="status"><span>{message.parts.flatMap((part) => part.type === 'text' ? [transcriptText(part, t)] : []).join('\n')}</span></div>
+  return (
+    <div className="message message--steer-read" role="status">
+      <span>{message.parts.flatMap((part) => (part.type === 'text' ? [transcriptText(part, t)] : [])).join('\n')}</span>
+    </div>
+  )
 })
 
 export const ActivityMessage = memo(function ActivityMessage({ message, harness = 'pi' }: { message: TranscriptMessage; harness?: HarnessId }) {
@@ -332,7 +446,14 @@ export const ActivityMessage = memo(function ActivityMessage({ message, harness 
   const activityLabel = t('transcript.harnessMessage', { harness: HARNESS_SHORT_NAMES[harness] })
   const noticePart = message.role === 'system' && message.parts.length === 1 ? message.parts[0] : undefined
   const notice = noticePart?.type === 'text' && noticePart.notice ? transcriptText(noticePart, t) : null
-  if (notice !== null) return <div className="message message--activity" role="note"><div className="activity-line activity-line--note"><MarkdownText text={notice} /></div></div>
+  if (notice !== null)
+    return (
+      <div className="message message--activity" role="note">
+        <div className="activity-line activity-line--note">
+          <MarkdownText text={notice} />
+        </div>
+      </div>
+    )
 
   // A report other than a compaction row is an error. A notice keeps its text, which renders as a neutral note.
   const sourceParts: MessagePart[] =
@@ -343,21 +464,29 @@ export const ActivityMessage = memo(function ActivityMessage({ message, harness 
         ]
       : message.parts
   const parts = sourceParts.flatMap((part, index) =>
-    part.type === 'toolResult' && sourceParts[index - 1]?.type !== 'toolCall' ? [{ type: 'toolCall' as const, id: `${message.id}-${index}`, name: part.name ?? t('transcript.toolFallback') }, part] : [part],
+    part.type === 'toolResult' && sourceParts[index - 1]?.type !== 'toolCall'
+      ? [{ type: 'toolCall' as const, id: `${message.id}-${index}`, name: part.name ?? t('transcript.toolFallback') }, part]
+      : [part],
   )
   const timeline = <WorkTimeline parts={parts} showReasoning showTools noticeMode={message.kind === 'notice'} />
   if (message.notice?.kind === 'branch-summary') {
-    return <div className="message message--activity" role="note">
-      <details className="branch-summary">
-        <summary>{t('transcript.branchSummary')}</summary>
-        {timeline}
-      </details>
-    </div>
+    return (
+      <div className="message message--activity" role="note">
+        <details className="branch-summary">
+          <summary>{t('transcript.branchSummary')}</summary>
+          {timeline}
+        </details>
+      </div>
+    )
   }
   // An article cannot take the note role, so a notice renders as a div, like the steer-read marker.
-  return message.kind === 'notice'
-    ? <div className="message message--activity" role="note">{timeline}</div>
-    : <article className="message message--activity">{timeline}</article>
+  return message.kind === 'notice' ? (
+    <div className="message message--activity" role="note">
+      {timeline}
+    </div>
+  ) : (
+    <article className="message message--activity">{timeline}</article>
+  )
 })
 
 export const AgentMessage = memo(function AgentMessage({ message, harness = 'pi' }: { message: TranscriptMessage; harness?: HarnessId }) {

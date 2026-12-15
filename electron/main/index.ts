@@ -45,6 +45,7 @@ import { AgentBrowserBridge } from './browser/agent-bridge'
 import { MediaBridge } from './media/agent-bridge'
 import { MediaCredentials } from './media/credentials'
 import { MediaService } from './media/service'
+import { TtsService } from './tts/service'
 import { AgentBrowserService } from './browser/agent-service'
 import { stopProjectResources } from './browser/project-cleanup'
 import { AgentCollaborationBridge } from './collaboration/agent-bridge'
@@ -513,6 +514,9 @@ const gitAdvanced = new GitAdvancedService(git)
   const mediaCredentials = new MediaCredentials(join(app.getPath('userData'), 'media-keys.json'))
   const mediaService = new MediaService({ credentials: mediaCredentials, settings: () => stateStore.getSettings() })
   const mediaBridge = new MediaBridge({ service: mediaService, extensionPath: mediaExtensionPath })
+  // Speech endpoint keys get their own file for the same reason image keys do.
+  const ttsCredentials = new MediaCredentials(join(app.getPath('userData'), 'tts-keys.json'))
+  const ttsService = new TtsService(settings, ttsCredentials)
   const collaborationBridge = new AgentCollaborationBridge({
     extensionPath: collaborationExtensionPath,
     sessions: { omp: ompSessions, pi: piSessions },
@@ -626,6 +630,7 @@ const gitAdvanced = new GitAdvancedService(git)
   ipc = registerIpc({
     meta, refreshHarnesses, checkouts, terminals, git, gitAdvanced, settings, updates, cuaDriver, kernelHealth, schedules, browser: browserService,
     media: { credentials: mediaCredentials, service: mediaService },
+    tts: { credentials: ttsCredentials, service: ttsService },
     popupApplicationMenu, setTitleBarTheme,
     omp: { projects: ompProjects, sessions: ompSessions, agents: ompManager, catalog: ompCatalog, plugins: ompPlugins },
     pi: { projects: piProjects, sessions: piSessions, agents: piManager, catalog: piCatalog, plugins: piPlugins },

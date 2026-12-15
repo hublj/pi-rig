@@ -1,10 +1,33 @@
-import { session } from 'electron'
 import { isAbsolute } from 'node:path'
-import { THEME_MODES, CHECKOUT_STRATEGIES, INSPECTOR_TABS, MESSAGE_ENTER_ACTIONS, CHILD_CARD_SHAPES, PI_SUBAGENT_MODES, MODEL_ROUTE_FIELDS, MEDIA_PROTOCOLS, OMP_APPROVAL_MODES, BROWSER_PARTITION, HARNESS_IDS, INTERFACE_FONT_SCALES, LOCALE_PREFERENCES, PROJECT_SORT_MODES, type AppSettings, type MediaEndpoint } from '../../src/types/api'
-import { MAX_CATALOG_PROVIDERS } from './model-catalog'
+import { session } from 'electron'
+import { BUILTIN_TTS_ENDPOINTS } from '../../src/lib/default-settings'
+import {
+  type AppSettings,
+  BROWSER_PARTITION,
+  CHECKOUT_STRATEGIES,
+  CHILD_CARD_SHAPES,
+  HARNESS_IDS,
+  INSPECTOR_TABS,
+  INTERFACE_FONT_SCALES,
+  LOCALE_PREFERENCES,
+  MEDIA_PROTOCOLS,
+  MESSAGE_ENTER_ACTIONS,
+  type MediaEndpoint,
+  MODEL_ROUTE_FIELDS,
+  OMP_APPROVAL_MODES,
+  PI_SUBAGENT_MODES,
+  PROJECT_SORT_MODES,
+  THEME_MODES,
+  TTS_ENGINES,
+  TTS_PITCH_RANGE,
+  TTS_PROTOCOLS,
+  TTS_RATE_RANGE,
+  type TtsEndpoint,
+} from '../../src/types/api'
 import { createKeyedMutex } from './lib/async'
+import { MAX_CATALOG_PROVIDERS } from './model-catalog'
 import type { JsonStateStore } from './store'
-import { isProviderId, isModelKey, isOneOf, isRecord, rejectUnknownKeys, requireBoolean, requireInteger, requireString, requireWebUrl } from './validation'
+import { isModelKey, isOneOf, isProviderId, isRecord, rejectUnknownKeys, requireBoolean, requireInteger, requireString, requireWebUrl } from './validation'
 
 export class SettingsService {
   private readonly updates = createKeyedMutex<'settings'>()
@@ -15,13 +38,19 @@ export class SettingsService {
     private readonly onDidUpdate: (previous: AppSettings, next: AppSettings) => void | Promise<void> = () => undefined,
   ) {}
 
-  get(): AppSettings { return this.store.getSettings() }
+  get(): AppSettings {
+    return this.store.getSettings()
+  }
 
   async update(raw: unknown): Promise<AppSettings> {
     if (!isRecord(raw)) throw new TypeError('settings patch must be an object')
     // One validator per AppSettings field, compiler-enforced: adding a field
     // without a validator (or vice versa) is a type error, so a patch can
     // never be silently rejected or silently dropped.
+    // A patch may add an endpoint and select it in the same write (the settings
+    // page does exactly that), so the tts check below has to see the incoming
+    // list instead of only what is already stored.
+    const patchedEndpoints = raw.ttsEndpoints === undefined ? undefined : this.ttsEndpoints(raw.ttsEndpoints)
     const validators: { [K in keyof AppSettings]: (value: unknown) => AppSettings[K] } = {
       theme: (value) => {
         if (!isOneOf(THEME_MODES, value)) throw new TypeError('Invalid theme')
@@ -196,6 +225,22 @@ export class SettingsService {
         if (!endpoint.models.includes(model)) throw new TypeError(`mediaImage.model ${model} is not offered by ${endpoint.label}`)
         return { endpointId, model }
       },
+      tts: (value) => {
+        if (!isRecord(value)) throw new TypeError('tts must be an object')
+        rejectUnknownKeys(value, ['autoRead', 'engine', 'edgeVoice', 'rate', 'pitch', 'endpointId'], 'tts')
+        if (typeof value.autoRead !== 'boolean') throw new TypeError('tts.autoRead must be a boolean')
+        if (!isOneOf(TTS_ENGINES, value.engine)) throw new TypeError('tts.engine is not supported')
+        const edgeVoice = requireString(value.edgeVoice, 'tts.edgeVoice', { min: 1, max: 120, trim: true })
+        const rate = requireInteger(value.rate, 'tts.rate', TTS_RATE_RANGE.min, TTS_RATE_RANGE.max)
+        const pitch = requireInteger(value.pitch, 'tts.pitch', TTS_PITCH_RANGE.min, TTS_PITCH_RANGE.max)
+        const endpointId = requireString(value.endpointId, 'tts.endpointId', { max: 40, trim: true })
+        const known = patchedEndpoints ?? this.get().ttsEndpoints
+        if (endpointId && !known.some((entry) => entry.id === endpointId)) {
+          throw new TypeError(`tts.endpointId ${endpointId} is not configured`)
+        }
+        return { autoRead: value.autoRead, engine: value.engine, edgeVoice, rate, pitch, endpointId }
+      },
+      ttsEndpoints: (value) => patchedEndpoints ?? this.ttsEndpoints(value),
     }
     const keys = Object.keys(validators) as Array<keyof AppSettings>
     rejectUnknownKeys(raw, keys, 'settings patch')
@@ -216,7 +261,9 @@ export class SettingsService {
       } catch (error) {
         // Tray and other settings have already applied; only the refused login-item change failed.
         if (patch.launchAtLogin !== undefined && previous!.launchAtLogin !== next.launchAtLogin) {
-          await this.store.update((state) => { state.settings.launchAtLogin = previous!.launchAtLogin })
+          await this.store.update((state) => {
+            state.settings.launchAtLogin = previous!.launchAtLogin
+          })
         }
         throw error
       }
@@ -226,20 +273,28 @@ export class SettingsService {
 
   private disabledProviders(value: unknown, label: string): string[] {
     if (!Array.isArray(value) || value.length > MAX_CATALOG_PROVIDERS) throw new TypeError(`${label} must be a bounded array`)
-    return [...new Set(value.map((entry, index) => {
-      const id = requireString(entry, `${label}[${index}]`, { min: 1, max: 128, trim: true })
-      if (!isProviderId(id)) throw new TypeError(`${label}[${index}] is not a valid provider ID`)
-      return id
-    }))]
+    return [
+      ...new Set(
+        value.map((entry, index) => {
+          const id = requireString(entry, `${label}[${index}]`, { min: 1, max: 128, trim: true })
+          if (!isProviderId(id)) throw new TypeError(`${label}[${index}] is not a valid provider ID`)
+          return id
+        }),
+      ),
+    ]
   }
 
   private disabledModels(value: unknown, label: string): string[] {
     if (!Array.isArray(value) || value.length > 5_000) throw new TypeError(`${label} must be a bounded array`)
-    return [...new Set(value.map((entry, index) => {
-      const key = requireString(entry, `${label}[${index}]`, { min: 3, max: 385, trim: true })
-      if (!isModelKey(key)) throw new TypeError(`${label}[${index}] is not a valid model key`)
-      return key
-    }))]
+    return [
+      ...new Set(
+        value.map((entry, index) => {
+          const key = requireString(entry, `${label}[${index}]`, { min: 3, max: 385, trim: true })
+          if (!isModelKey(key)) throw new TypeError(`${label}[${index}] is not a valid model key`)
+          return key
+        }),
+      ),
+    ]
   }
 
   private mediaEndpoints(value: unknown): MediaEndpoint[] {
@@ -256,11 +311,50 @@ export class SettingsService {
       const label = requireString(entry.label, `mediaEndpoints[${index}].label`, { max: 60, trim: true }) || id
       const baseUrl = requireWebUrl(entry.baseUrl, { max: 2_048 })
       if (!Array.isArray(entry.models) || entry.models.length > 24) throw new TypeError(`mediaEndpoints[${index}].models must be a bounded array`)
-      const models = [...new Set(entry.models.map((model, modelIndex) => (
-        requireString(model, `mediaEndpoints[${index}].models[${modelIndex}]`, { min: 1, max: 120, trim: true })
-      )))]
+      const models = [...new Set(entry.models.map((model, modelIndex) => requireString(model, `mediaEndpoints[${index}].models[${modelIndex}]`, { min: 1, max: 120, trim: true })))]
       return { id, label, protocol: entry.protocol, baseUrl, models }
     })
+  }
+
+  private ttsEndpoints(value: unknown): TtsEndpoint[] {
+    if (!Array.isArray(value) || value.length > 16) throw new TypeError('ttsEndpoints must be a bounded array')
+    const ids = new Set<string>()
+    const endpoints = value.map((entry, index): TtsEndpoint => {
+      if (!isRecord(entry)) throw new TypeError(`ttsEndpoints[${index}] must be an object`)
+      rejectUnknownKeys(entry, ['id', 'label', 'protocol', 'baseUrl', 'voice', 'model', 'voices', 'models', 'needsKey', 'builtin'], `ttsEndpoints[${index}]`)
+      const id = requireString(entry.id, `ttsEndpoints[${index}].id`, { min: 1, max: 40, trim: true })
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new TypeError(`ttsEndpoints[${index}].id must be a lowercase slug`)
+      if (ids.has(id)) throw new TypeError(`ttsEndpoints[${index}].id ${id} is duplicated`)
+      ids.add(id)
+      if (!isOneOf(TTS_PROTOCOLS, entry.protocol)) throw new TypeError(`ttsEndpoints[${index}].protocol is not supported`)
+      const label = requireString(entry.label, `ttsEndpoints[${index}].label`, { max: 60, trim: true }) || id
+      // Blank is legal here: an endpoint is added before its URL is known.
+      const rawUrl = requireString(entry.baseUrl, `ttsEndpoints[${index}].baseUrl`, { max: 2_048, trim: true })
+      const baseUrl = rawUrl ? requireWebUrl(rawUrl, { max: 2_048 }) : ''
+      const voice = requireString(entry.voice, `ttsEndpoints[${index}].voice`, { max: 120, trim: true })
+      const model = requireString(entry.model, `ttsEndpoints[${index}].model`, { max: 120, trim: true })
+      if (typeof entry.needsKey !== 'boolean') throw new TypeError(`ttsEndpoints[${index}].needsKey must be a boolean`)
+      return {
+        id,
+        label,
+        protocol: entry.protocol,
+        baseUrl,
+        voice,
+        model,
+        voices: suggestions(entry.voices, `ttsEndpoints[${index}].voices`, 40),
+        models: suggestions(entry.models, `ttsEndpoints[${index}].models`, 20),
+        needsKey: entry.needsKey,
+        builtin: entry.builtin === true,
+      }
+    })
+    // Presets are permanent: without them the page loses a provider it has no
+    // way to bring back except by editing the state file by hand.
+    for (const preset of BUILTIN_TTS_ENDPOINTS) {
+      if (!endpoints.some((entry) => entry.id === preset.id)) {
+        throw new TypeError(`ttsEndpoints must keep the built-in ${preset.id} endpoint`)
+      }
+    }
+    return endpoints
   }
 
   async resetBrowserData(): Promise<boolean> {
@@ -268,8 +362,12 @@ export class SettingsService {
       this.cancelBrowserDownloads()
       const browserSession = session.fromPartition(BROWSER_PARTITION)
       await Promise.all([
-        browserSession.clearStorageData(), browserSession.clearCache(), browserSession.clearAuthCache(),
-        session.defaultSession.clearStorageData(), session.defaultSession.clearCache(), session.defaultSession.clearAuthCache(),
+        browserSession.clearStorageData(),
+        browserSession.clearCache(),
+        browserSession.clearAuthCache(),
+        session.defaultSession.clearStorageData(),
+        session.defaultSession.clearCache(),
+        session.defaultSession.clearAuthCache(),
       ])
       return true
     } catch (error) {
@@ -277,4 +375,15 @@ export class SettingsService {
       return false
     }
   }
+}
+
+/** Bounded, de-duplicated suggestion list for a speech endpoint's boxes. */
+function suggestions(value: unknown, label: string, max: number): string[] {
+  if (!Array.isArray(value) || value.length > max) throw new TypeError(`${label} must be a bounded array`)
+  const list: string[] = []
+  for (const entry of value) {
+    const text = requireString(entry, label, { max: 120, trim: true })
+    if (text && !list.includes(text)) list.push(text)
+  }
+  return list
 }

@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, Bot, Boxes, ChevronRight, Cpu, Info, LockKeyhole, Settings2, Sun, Terminal } from 'lucide-react'
+import { Archive, ArrowLeft, Bot, Boxes, ChevronRight, Cpu, Info, LockKeyhole, Settings2, Sun, Terminal, Volume2 } from 'lucide-react'
 import { memo, useEffect, useState, type ComponentType } from 'react'
 import { errorMessage } from '@/lib/errors'
 import { useI18n, type MessageKey } from '@/lib/i18n'
@@ -16,12 +16,14 @@ import { KernelSettings } from './settings/KernelSettings'
 import { PrivacySettings } from './settings/PrivacySettings'
 import { ProvidersSettings } from './settings/ProviderSettings'
 import { TerminalSettings } from './settings/TerminalSettings'
+import { VoiceSettings } from './settings/VoiceSettings'
 
 const sections: Array<{ id: SettingsSection; label: MessageKey; icon: ComponentType<{ size?: number }> }> = [
   { id: 'general', label: 'settings.general', icon: Settings2 },
   { id: 'appearance', label: 'settings.appearance', icon: Sun },
   { id: 'agent', label: 'settings.harness', icon: Bot },
   { id: 'kernel', label: 'settings.kernel', icon: Cpu },
+  { id: 'voice', label: 'settings.voice', icon: Volume2 },
   { id: 'providers', label: 'settings.providers', icon: Boxes },
   { id: 'browser', label: 'settings.browser', icon: BrowserGlobe },
   { id: 'terminal', label: 'settings.terminal', icon: Terminal },
@@ -94,6 +96,7 @@ export const SettingsPage = memo(function SettingsPage({ settings, meta, provide
       case 'appearance': return <AppearanceSettings settings={settings} onUpdate={onUpdate} customSkinPreview={customSkinPreview} onChooseCustomSkin={onChooseCustomSkin} />
       case 'agent': return <AgentSettings settings={settings} meta={meta} onUpdate={onUpdate} onRefreshHarnesses={onRefreshHarnesses} />
       case 'kernel': return <KernelSettings onHealth={onKernelHealth} />
+      case 'voice': return <VoiceSettings settings={settings} onUpdate={onUpdate} />
       case 'providers': return <ProvidersSettings harness={settings.activeHarness} catalog={providerCatalog} onRefresh={onRefreshProviders} onSaveApiKey={onSaveProviderApiKey} onLogout={onLogoutProvider} onSetEnabled={onSetProviderEnabled} onSetAllEnabled={onSetAllProvidersEnabled} onSetAllDisabled={onSetAllProvidersDisabled} onSetModelEnabled={onSetModelEnabled} onStartOAuth={onStartProviderOAuth} onOpenDocs={onOpenDocs} onLoadCustom={onLoadCustomProviders} onSaveCustom={onSaveCustomProvider} onDeleteCustom={onDeleteCustomProvider} onProbeCustom={onProbeCustomModels} onAfterCustomChange={onRefreshProviders} />
       case 'browser': return <BrowserSettings settings={settings} onUpdate={onUpdate} onRequestReset={() => { setResetError(''); setConfirmReset(true) }} />
       case 'terminal': return <TerminalSettings settings={settings} onUpdate={onUpdate} platform={platform} />

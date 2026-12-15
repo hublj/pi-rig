@@ -1,7 +1,7 @@
 import { BrowserWindow, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import { homedir } from 'node:os'
 import { sanitizeTitleBarTint, type TitleBarTint } from './main-window'
-import { APPLICATION_MENU_NAMES, HARNESS_IDS, THEME_MODES, type ApplicationMenuName, type AppMeta, type AppSettings, type HarnessId, type SessionChangeEvent, type ThemeMode } from '../../src/types/api'
+import { APPLICATION_MENU_NAMES, HARNESS_IDS, THEME_MODES, type ApplicationMenuName, type AppMeta, type AppSettings, type HarnessId, type SessionChangeEvent, type ThemeMode, type TtsEndpoint, ttsCredentialFields } from '../../src/types/api'
 import type { AgentRpcManager } from './agent-rpc'
 import { assertRendererCommand } from './agent-rpc/command-schema'
 import type { GitService } from './git'
@@ -27,6 +27,8 @@ import type { AgentShellJobBridge } from './shell-jobs/agent-bridge'
 import type { MediaCredentials } from './media/credentials'
 import { assertUsableMediaKey } from './media/credentials'
 import type { MediaService } from './media/service'
+import type { TtsService } from './tts/service'
+import { EDGE_VOICES } from './tts/voices'
 import { createKeyedMutex } from './lib/async'
 import { appLogFile, logEvent } from './lib/app-log'
 import { deleteCustomProvider, probeCustomModels, readCustomProviders, saveCustomProvider } from './custom-providers'
@@ -53,6 +55,8 @@ interface Services {
   shellJobs?: AgentShellJobBridge
   /** Image endpoints: `service` draws, `credentials` owns the keys the renderer must never see. */
   media: { credentials: MediaCredentials; service: MediaService }
+  /** Read-aloud: `service` synthesises, `credentials` owns speech endpoint keys. */
+  tts: { credentials: MediaCredentials; service: TtsService }
   /** OMP-harness counterparts; always constructed, even when the omp CLI is absent. */
   omp: HarnessServices
   /** Pi-harness counterparts; always constructed, even when the pi CLI is absent. */
@@ -70,6 +74,25 @@ interface HarnessServices {
 }
 
 /** Strict enum gate for the untrusted optional harness argument; absence means 'omp'. */
+/** The credential boxes a stored speech secret already fills, with values. */
+async function readStoredSecrets(credentials: MediaCredentials, endpoint: TtsEndpoint): Promise<Record<string, string>> {
+  const stored = await credentials.read(endpoint.id)
+  if (!stored) return {}
+  try {
+    const parsed: unknown = JSON.parse(stored)
+    if (typeof parsed !== 'object' || parsed === null) return {}
+    const record = parsed as Record<string, unknown>
+    const values: Record<string, string> = {}
+    for (const field of ttsCredentialFields(endpoint.protocol)) {
+      const value = record[field.key]
+      if (typeof value === 'string' && value) values[field.key] = value
+    }
+    return values
+  } catch {
+    return {}
+  }
+}
+
 function requireHarness(value: unknown): HarnessId {
   if (value === undefined) return 'omp'
   if (isOneOf(HARNESS_IDS, value)) return value
@@ -554,6 +577,45 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     const endpointId = requireString(input.endpointId, 'endpointId', { min: 1, max: 40, trim: true })
     const model = input.model === undefined ? undefined : requireString(input.model, 'model', { max: 256, trim: true })
     return await services.media.service.testEndpoint(endpointId, model)
+  })
+  // Read-aloud stays in the main process: the renderer sends text and receives
+  // MP3 bytes, and a speech endpoint's key never crosses the boundary either.
+  handle('tts:speak', async (_event, raw) => {
+    const text = requireString(raw, 'speech text', { min: 1, max: 60_000 })
+    return await services.tts.service.speak(text)
+  })
+  handle('tts:voices', () => EDGE_VOICES)
+  handle('tts:key-presence', async () => {
+    const presence: Record<string, string[]> = {}
+    for (const endpoint of services.settings.get().ttsEndpoints) {
+      presence[endpoint.id] = Object.keys(await readStoredSecrets(services.tts.credentials, endpoint))
+    }
+    return presence
+  })
+  handle('tts:set-key', async (_event, raw) => {
+    const input = requireRecord(raw, 'key request')
+    rejectUnknownKeys(input, ['endpointId', 'values'], 'key request')
+    const endpointId = requireString(input.endpointId, 'endpointId', { min: 1, max: 40, trim: true })
+    const endpoint = services.settings.get().ttsEndpoints.find((entry) => entry.id === endpointId)
+    if (!endpoint) throw new TypeError(`Unknown speech endpoint ${endpointId}`)
+    const incoming = requireRecord(input.values, 'values')
+    const fields = ttsCredentialFields(endpoint.protocol)
+    rejectUnknownKeys(incoming, fields.map((field) => field.key), 'values')
+    // An empty box keeps whatever was stored: Volcengine users often change only
+    // the token, and forcing them to retype the APP ID would be pointless.
+    const existing = await readStoredSecrets(services.tts.credentials, endpoint)
+    const values: Record<string, string> = {}
+    for (const field of fields) {
+      const typed = requireString(incoming[field.key], field.label, { max: 2_048, trim: true })
+      const kept = typed || existing[field.key] || ''
+      if (kept) {
+        assertUsableMediaKey(kept, `${endpoint.label} ${field.label}`)
+        values[field.key] = kept
+      }
+    }
+    const complete = fields.every((field) => values[field.key])
+    await services.tts.credentials.set(endpointId, complete ? JSON.stringify(values) : '')
+    return { hasKey: complete }
   })
   const settingsTransitions = createKeyedMutex<'settings'>()
   const reconcileSettings = async (previous: AppSettings, settings: AppSettings): Promise<void> => {

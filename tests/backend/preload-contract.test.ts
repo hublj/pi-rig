@@ -19,7 +19,7 @@ const INVOKE_CASES: Array<[domain: string, method: string, channel: string, args
   ['app', 'openPath', 'app:open-path', ['/repo/file']],
   ['app', 'revealPath', 'app:reveal-path', ['/repo/file']],
   ['app', 'popupMenu', 'app:popup-menu', ['file', 10, 20]],
-  ['app', 'setTitleBarTheme', 'app:set-title-bar-theme', ['dark']],
+  ['app', 'setTitleBarTheme', 'app:set-title-bar-theme', ['dark', undefined]],
   ['updates', 'getState', 'updates:get-state', []],
   ['updates', 'check', 'updates:check', []],
   ['updates', 'downloadAndInstall', 'updates:download-and-install', []],

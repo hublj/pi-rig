@@ -59,7 +59,9 @@ describe('native menu and title-bar admission', () => {
   })
   it.each(['light', 'dark'])('accepts resolved title-bar theme %s', async (theme) => {
     await invoke('app:set-title-bar-theme', theme)
-    expect(services.setTitleBarTheme).toHaveBeenCalledWith(contents, theme)
+    // The tint slot stays third so a custom skin can pass its colour; without
+    // one the main process sees undefined and keeps the theme default.
+    expect(services.setTitleBarTheme).toHaveBeenCalledWith(contents, theme, undefined)
   })
 })
 

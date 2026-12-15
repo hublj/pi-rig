@@ -194,6 +194,8 @@
 .message:hover .message-actions, .message:focus-within .message-actions { opacity: 1; }
 .message-actions button, .message-actions span { min-height: 23px; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 5px; color: var(--text-tertiary); background: transparent; font-size: 10.5px; }
 .message-actions button:hover { color: var(--text-secondary); background: var(--surface-hover); }
+.message-actions button.is-speaking { color: var(--accent); }
+.message-actions__error { color: var(--danger); font-size: 10px; }
 .message-actions span { margin-left: auto; }
 .message--user .message-actions { justify-content: flex-end; }
 .message--agent { margin: 7px 0 20px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border)); border-radius: 8px; background: color-mix(in srgb, var(--accent-soft) 76%, var(--canvas)); }

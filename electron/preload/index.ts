@@ -159,6 +159,12 @@ const api: PiRigApi = {
     setKey: (endpointId, key) => invoke('media:set-key', { endpointId, key }),
     test: (endpointId, model) => invoke('media:test', { endpointId, model }),
   },
+  tts: {
+    speak: (text) => invoke('tts:speak', text),
+    voices: () => invoke('tts:voices'),
+    keys: () => invoke('tts:key-presence'),
+    setKey: (endpointId, values) => invoke('tts:set-key', { endpointId, values }),
+  },
   settings: {
     get: () => invoke('settings:get'),
     update: (patch) => invoke('settings:update', patch),

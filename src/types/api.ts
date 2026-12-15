@@ -13,6 +13,7 @@ import type { AgentBrowserState, AgentBrowserPointerEvent, AgentBrowserActivityE
 import type { AutomationScheduleRecord, ScheduleTiming, SchedulePreview, ScheduleInput, SchedulePatch, ScheduleRunRecord, ScheduleChangeEvent } from './api/schedules'
 import type { ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
 import type { MediaTestResult } from './api/media'
+import type { TtsKeyPresence, TtsSpeechResult, TtsVoiceOption } from './api/tts'
 export type { ChildSession, ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
 export type { BackgroundTask, BackgroundTaskKind, BackgroundTaskStatus } from './api/background-tasks'
 export type { CustomSkinImage } from './api/settings'
@@ -242,6 +243,14 @@ export interface PiRigApi {
     setKey(endpointId: string, key: string): Promise<{ hasKey: boolean }>
     test(endpointId: string, model?: string): Promise<MediaTestResult>
   }
+  /** Read-aloud: text in, MP3 bytes out; engine details never leave the main process. */
+  tts: {
+    speak(text: string): Promise<TtsSpeechResult>
+    voices(): Promise<TtsVoiceOption[]>
+    /** Per endpoint, which credential boxes are already filled. */
+    keys(): Promise<TtsKeyPresence>
+    setKey(endpointId: string, values: Record<string, string>): Promise<{ hasKey: boolean }>
+  }
   browser: {
     state(): Promise<AgentBrowserState>
     attachTab(tabId: string, webContentsId: number): Promise<boolean>
@@ -287,3 +296,5 @@ export * from './api/sessions'
 export * from './api/runtime'
 
 export * from './api/settings'
+
+export * from './api/tts'
