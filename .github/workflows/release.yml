@@ -163,8 +163,72 @@ jobs:
             release/win/**/latest*.yml
           if-no-files-found: error
 
+  package-linux:
+    # Linux needs no signing keys, so both architectures always ship. Native
+    # runners are required so node-pty and ZeroMQ are built for the matching ABI.
+    needs: [validate, production-audit, quality]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            unpacked_dir: linux-arm64-unpacked
+          - arch: x64
+            runner: ubuntu-22.04
+            unpacked_dir: linux-unpacked
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm run toolchain:bootstrap
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+          key: electron-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Install pacman packaging dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libarchive-tools
+      - run: npm ci
+      - run: npm run release:preflight:toolchain
+      - name: Build and verify Linux packages
+        run: npm run package:linux -- --skip-verify --arch ${{ matrix.arch }}
+      # The Linux packages install chrome-sandbox setuid-root, so restore those
+      # shipped permissions before the launch smoke instead of disabling the sandbox.
+      - name: Restore chrome-sandbox permissions
+        run: |
+          sudo chown root:root release/linux/${{ matrix.arch }}/${{ matrix.unpacked_dir }}/chrome-sandbox
+          sudo chmod 4755 release/linux/${{ matrix.arch }}/${{ matrix.unpacked_dir }}/chrome-sandbox
+      - name: Launch the packaged application
+        run: node scripts/release/smoke-packaged-app.mjs --platform linux --arch ${{ matrix.arch }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: packaged-smoke-diagnostics-linux-${{ matrix.arch }}
+          path: release/linux/${{ matrix.arch }}/packaged-smoke-diagnostics.log
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pirig-public-linux-${{ matrix.arch }}
+          path: |
+            release/linux/${{ matrix.arch }}/*.AppImage
+            release/linux/${{ matrix.arch }}/*.deb
+            release/linux/${{ matrix.arch }}/*.rpm
+            release/linux/${{ matrix.arch }}/*.pacman
+            release/linux/${{ matrix.arch }}/latest*.yml
+          if-no-files-found: error
+
   release-packages:
-    needs: [validate, production-audit, package-windows]
+    needs: [validate, production-audit, package-linux, package-windows]
     # Always run the aggregate gate. A skipped job can satisfy a required check,
     # so failures are asserted by an explicit first step rather than encoded in
     # the job-level condition. Windows may legitimately be skipped.
@@ -179,9 +243,10 @@ jobs:
       - name: Fail if a release prerequisite did not succeed
         if: >-
           always() && (needs.validate.result != 'success' || needs.production-audit.result != 'success' ||
+          needs.package-linux.result != 'success' ||
           (needs.package-windows.result != 'success' && needs.package-windows.result != 'skipped'))
         run: |
-          echo "Release prerequisite results: validate=${{ needs.validate.result }}, production-audit=${{ needs.production-audit.result }}, package-windows=${{ needs.package-windows.result }}"
+          echo "Release prerequisite results: validate=${{ needs.validate.result }}, production-audit=${{ needs.production-audit.result }}, package-linux=${{ needs.package-linux.result }}, package-windows=${{ needs.package-windows.result }}"
           exit 1
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -206,7 +271,8 @@ jobs:
       # matching the package-windows build steps.
       - name: Select release assets and generate SHA-256 checksums
         run: |
-          platforms='win'
+          platforms='linux'
+          if [ "$RELEASE_WINDOWS_ENABLED" = 'true' ]; then platforms="$platforms,win"; fi
           flags=''
           if [ "$RELEASE_WINDOWS_UNSIGNED_ENABLED" = 'true' ] && [ "$RELEASE_WINDOWS_SIGNED_ENABLED" != 'true' ]; then flags='--windows-unsigned'; fi
           node scripts/release/prepare-github-release.mjs --input downloaded-release-artifacts --output release-assets --tag "$RELEASE_TAG" --platforms "$platforms" $flags

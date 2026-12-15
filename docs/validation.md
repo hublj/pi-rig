@@ -14,8 +14,10 @@ The required checks are exactly the seven normal pull-request gates:
 - `packaging-smoke (ubuntu-22.04, linux, x64)`
 - `packaging-smoke (windows-2022, win, x64)`
 
-This fork publishes Windows packages only. CI keeps the Linux and Windows smoke
-and local-QA legs so both stay buildable, and the macOS packaging jobs plus the
+This fork publishes Linux and Windows packages only. The release workflow builds
+Linux on native runners (`arm64` on `ubuntu-24.04-arm`, `x64` on `ubuntu-22.04`)
+and always publishes both architectures; no signing secrets are needed. CI keeps
+the Windows smoke and local-QA legs, and the macOS packaging jobs plus the
 macOS end-to-end job were removed: a macOS package cannot be installed without a
 paid signing identity, so no iteration should wait on a macOS runner. `quality`
 stays on `ubuntu-latest` because it is the coverage gate, not a packaging target.
@@ -144,12 +146,13 @@ The [release workflow](../.github/workflows/release.yml) runs for a semantic-ver
 | `validate` | Enforce the repository toolchain, validate tag/package versions and `main` ancestry, and expose the exact release SHA. |
 | `Production dependency audit` | Apply the exception-aware production dependency audit to that immutable SHA before any package job. |
 | `quality` | Run `release:verify:package` for that SHA. |
+| `package-linux` | Always build both Linux architectures on native runners (`arm64` + `x64`): AppImage, deb, rpm, pacman and the updater feeds, then run the packaged-app launch smoke. No signing secrets required. |
 | `package-windows` | When explicitly enabled, build either Authenticode-signed public packages or unsigned beta packages. Signed mode requires signing secrets and the configured signer subject and/or thumbprint. |
 | `release-packages` | Reject failed prerequisites, collect the enabled platform artifacts, generate checksums, attest provenance, and publish or resume the GitHub Release with write permission scoped to this final job. |
 
 Native release jobs pass `--skip-verify` only after the same immutable SHA has passed the upstream quality job. That flag skips a duplicate pre-package test aggregate; it does not skip bundle creation or the platform-specific post-package verification.
 
-This fork publishes Windows packages only; macOS and Linux packaging is not part of the release workflow. Signed Windows packaging is conditional on repository configuration and secrets. If neither signed nor unsigned Windows release mode is enabled, `package-windows` is expected to be skipped and the aggregate release gate explicitly accepts that skip. Within an enabled Windows job, the signed and unsigned build steps are mutually exclusive, so one of them is normally skipped.
+This fork publishes Linux and Windows packages only; macOS packaging is not part of the release workflow. Linux always builds both architectures and needs no repository configuration. Signed Windows packaging is conditional on repository configuration and secrets. If neither signed nor unsigned Windows release mode is enabled, `package-windows` is expected to be skipped and the aggregate release gate explicitly accepts that skip; the release then contains only the Linux packages. Within an enabled Windows job, the signed and unsigned build steps are mutually exclusive, so one of them is normally skipped.
 
 An explicitly enabled unsigned Windows beta is not trust-ready and must be labelled as such. Ordinary PR smoke packages and manual local-QA artifacts do not replace any credentialed release check.
 

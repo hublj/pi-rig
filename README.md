@@ -84,7 +84,7 @@ Ask User and computer control are off by default. You can enable, disable, or re
 
 PiRig checks common install locations automatically. If a harness is missing, open **Settings → Harness** to refresh detection or choose its executable.
 
-GitHub Releases provides a Windows NSIS installer and ZIP. macOS and Linux packages are not published; build them from source with `npm run package:mac` or `npm run package:linux`.
+GitHub Releases provides a Windows NSIS installer and ZIP, plus Linux AppImage, deb, rpm and pacman packages for x64 and arm64. macOS packages are not published; build them from source with `npm run package:mac`.
 
 macOS 14 Sonoma or later is required.
 

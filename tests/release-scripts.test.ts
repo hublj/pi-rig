@@ -802,6 +802,11 @@ else if (JSON.stringify(args) === ${JSON.stringify(JSON.stringify(expectedInstal
       name?: string
       needs?: string | string[]
       if?: string
+      'runs-on'?: string
+      strategy?: {
+        'fail-fast'?: boolean
+        matrix?: { include?: Array<Record<string, string>> }
+      }
       steps?: Array<{ name?: string; uses?: string; run?: string; if?: string; with?: Record<string, unknown> }>
     }
     type Workflow = { on: Record<string, unknown>; jobs: Record<string, WorkflowJob> }
@@ -825,12 +830,22 @@ else if (JSON.stringify(args) === ${JSON.stringify(JSON.stringify(expectedInstal
     expect(releaseAuditSteps).toHaveLength(1)
     expect(releaseAuditSteps[0].name).toBe(ciAuditSteps[0].name)
 
-    // This fork publishes Windows packages only.
+    // This fork publishes Linux and Windows packages only; macOS still needs a
+    // paid signing identity and stays out of the release workflow.
     expect(release.jobs.package).toBeUndefined()
-    expect(release.jobs['package-linux']).toBeUndefined()
+    const packageLinux = release.jobs['package-linux']
+    expect(packageLinux.needs, 'package-linux must wait for the pinned production audit').toEqual(['validate', 'production-audit', 'quality'])
+    expect(packageLinux['runs-on']).toBe('${{ matrix.runner }}')
+    expect(packageLinux.strategy?.['fail-fast']).toBe(false)
+    expect(packageLinux.strategy?.matrix?.include).toEqual([
+      { arch: 'arm64', runner: 'ubuntu-24.04-arm', unpacked_dir: 'linux-arm64-unpacked' },
+      { arch: 'x64', runner: 'ubuntu-22.04', unpacked_dir: 'linux-unpacked' },
+    ])
     expect(release.jobs['package-windows'].needs, 'package-windows must wait for the pinned production audit').toEqual(['validate', 'production-audit', 'quality'])
-    expect(release.jobs['release-packages'].needs).toEqual(['validate', 'production-audit', 'package-windows'])
-    expect(release.jobs['release-packages'].steps?.find((step) => step.name === 'Fail if a release prerequisite did not succeed')?.if).toContain("needs.production-audit.result != 'success'")
+    expect(release.jobs['release-packages'].needs).toEqual(['validate', 'production-audit', 'package-linux', 'package-windows'])
+    const prerequisiteGate = release.jobs['release-packages'].steps?.find((step) => step.name === 'Fail if a release prerequisite did not succeed')
+    expect(prerequisiteGate?.if).toContain("needs.production-audit.result != 'success'")
+    expect(prerequisiteGate?.if).toContain("needs.package-linux.result != 'success'")
   })
 
   test('keeps the weekly and manual disclosure audit on the same exception-aware evaluator', () => {
@@ -886,15 +901,22 @@ else if (JSON.stringify(args) === ${JSON.stringify(JSON.stringify(expectedInstal
       expect(workflow).toContain('actions/cache@')
     }
     // Release jobs skip the CI-duplicated verification suite and never upload
-    // an unpacked application directory; the Windows job publishes its update feed.
+    // an unpacked application directory; the Linux matrix publishes both native
+    // architectures' installers and updater feeds, and the Windows job its feed.
     expect(releaseWorkflow).not.toContain('package:mac')
-    expect(releaseWorkflow).not.toContain('package:linux')
+    expect(releaseWorkflow.match(/npm run package:linux -- --skip-verify --arch \$\{\{ matrix\.arch \}\}/g)).toHaveLength(1)
+    expect(releaseWorkflow.match(/node scripts\/release\/smoke-packaged-app\.mjs --platform linux --arch \$\{\{ matrix\.arch \}\}/g)).toHaveLength(1)
+    expect(releaseWorkflow).toContain('release/linux/${{ matrix.arch }}/*.AppImage')
+    expect(releaseWorkflow).toContain('release/linux/${{ matrix.arch }}/*.pacman')
+    expect(releaseWorkflow).toContain('release/linux/${{ matrix.arch }}/latest*.yml')
     expect(releaseWorkflow.match(/node scripts\/release\/package\.mjs --(?:public|qa) --platform win --skip-verify/g)).toHaveLength(2)
     expect(releaseWorkflow).toContain('release/win/**/latest*.yml')
     // Differential auto-updates need the blockmaps of the files electron-updater downloads.
     expect(releaseWorkflow).toContain('release/win/**/*.exe.blockmap')
-    expect(releaseWorkflow).toMatch(/needs: \[validate, production-audit, package-windows\]/)
+    expect(releaseWorkflow).toMatch(/needs: \[validate, production-audit, package-linux, package-windows\]/)
     expect(releaseWorkflow).toContain("needs.package-windows.result != 'skipped'")
+    expect(releaseWorkflow).toContain("platforms='linux'")
+    expect(releaseWorkflow).toContain('platforms="$platforms,win"')
     expect(releaseWorkflow).toContain('--platforms "$platforms"')
     expect(ciWorkflow).not.toMatch(/path: release\/(mac|linux|win)\/\s*$/m)
   })
@@ -928,7 +950,7 @@ else if (JSON.stringify(args) === ${JSON.stringify(JSON.stringify(expectedInstal
     expect(workflow).toMatch(/gh release create "\$RELEASE_TAG" release-assets\/\*[\s\S]*?--notes "\$notes"/)
     // always() keeps the aggregate job from being skipped; the first step
     // fails explicitly when a prerequisite failed or was cancelled.
-    expect(workflow).toMatch(/release-packages:\n {4}needs: \[validate, production-audit, package-windows\]\n(?: {4}#.*\n)* {4}if: always\(\)\n {4}runs-on: ubuntu-22\.04/)
+    expect(workflow).toMatch(/release-packages:\n {4}needs: \[validate, production-audit, package-linux, package-windows\]\n(?: {4}#.*\n)* {4}if: always\(\)\n {4}runs-on: ubuntu-22\.04/)
     expect(workflow).toContain('Fail if a release prerequisite did not succeed')
     expect(workflow).toContain("needs.validate.result != 'success'")
     expect(workflow).toContain('exit 1')
@@ -1201,10 +1223,11 @@ describe('GitHub Release publication', () => {
     const workflow = load(readFileSync('.github/workflows/release.yml', 'utf8')) as {
       jobs: Record<string, { strategy?: { matrix?: { include?: Array<{ arch: string }> } }; steps?: Array<{ run?: string }> }>
     }
-    // This fork ships only the Windows leg; macOS and Linux are built locally
-    // from source rather than published from the release workflow.
+    // This fork ships the Linux and Windows legs; macOS still requires a paid
+    // signing identity and is built locally from source rather than published.
     expect(workflow.jobs['package']).toBeUndefined()
-    expect(workflow.jobs['package-linux']).toBeUndefined()
+    const linuxLegs = (workflow.jobs['package-linux'].strategy?.matrix?.include ?? []).map((leg) => leg.arch).sort()
+    expect(linuxLegs).toEqual([...RELEASE_BUILD_MATRIX.linux].sort())
     // The Windows leg is a single non-matrix job.
     expect(workflow.jobs['package-windows'].strategy).toBeUndefined()
     expect(RELEASE_BUILD_MATRIX.win).toEqual(['x64'])
@@ -1569,9 +1592,12 @@ describe('post-package verification helpers', () => {
     const ciWorkflow = readFileSync('.github/workflows/ci.yml', 'utf8')
     const releaseWorkflow = readFileSync('.github/workflows/release.yml', 'utf8')
     expect(ciWorkflow).toContain('release/linux/**/*.pacman')
-    // Linux packages are built by PR smoke and local-QA CI, never published by
-    // the release workflow.
-    expect(releaseWorkflow).not.toContain('release/linux/')
+    // The release workflow publishes the Linux installers through its native
+    // architecture matrix, one artifact per architecture plus the updater feeds.
+    expect(releaseWorkflow).toContain('release/linux/${{ matrix.arch }}/*.AppImage')
+    expect(releaseWorkflow).toContain('release/linux/${{ matrix.arch }}/latest*.yml')
+    expect(releaseWorkflow).not.toContain('release/linux/x64/')
+    expect(releaseWorkflow).not.toContain('release/linux/arm64/')
     // The Windows local-QA upload lists exactly the artifacts a QA build produces.
     const localQa = load(ciWorkflow) as { jobs: { 'local-qa-package': { strategy: { matrix: { include: Array<{ runner: string; path: string }> } } } } }
     const windowsLeg = localQa.jobs['local-qa-package'].strategy.matrix.include.find((leg) => leg.runner.startsWith('windows-'))
