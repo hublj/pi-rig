@@ -28,9 +28,21 @@ export interface CustomSkinAnalysis {
 type Rgb = [number, number, number]
 
 const WHITE: Rgb = [255, 255, 255]
-const INK: Rgb = [18, 19, 24]
 const DARK_FALLBACK_ACCENT: Rgb = [165, 149, 255]
 const LIGHT_FALLBACK_ACCENT: Rgb = [91, 108, 255]
+
+/**
+ * Scales a colour down (or up) to `peak` on its brightest channel while keeping
+ * hue and saturation. Mixing toward a fixed ink instead collapses every wallpaper
+ * onto the same cold grey, which is why bubbles and cards looked detached from
+ * the picture; this keeps a warm wallpaper's panels warm and a cold one's cold.
+ */
+function shade(source: Rgb, peak: number): Rgb {
+  const brightest = Math.max(source[0], source[1], source[2])
+  if (brightest <= 0.5) return [peak, peak, peak]
+  const ratio = peak / brightest
+  return [source[0] * ratio, source[1] * ratio, source[2] * ratio]
+}
 
 function rgbToHex([r, g, b]: Rgb): string {
   return `#${[r, g, b].map((value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0')).join('')}`
@@ -67,9 +79,11 @@ function readableAccent(candidate: Rgb, canvas: Rgb, base: CustomSkinBase): Rgb 
 }
 
 export function customSkinPalette(average: Rgb, accent: Rgb, base: CustomSkinBase): CustomSkinPalette {
-  const canvas = base === 'light' ? mix(average, WHITE, 0.88) : mix(average, INK, 0.82)
-  const sidebar = base === 'light' ? mix(average, WHITE, 0.78) : mix(average, INK, 0.68)
-  const surface = base === 'light' ? mix(canvas, WHITE, 0.55) : mix(canvas, [31, 33, 43], 0.55)
+  // 深色皮肤保留壁纸的色相，只压低亮度：混固定墨色会让每张图都收敛到同一个冷灰，
+  // 气泡、输入框与子代理卡片就会像一块块"黑块"，和壁纸的色调脱节。
+  const canvas = base === 'light' ? mix(average, WHITE, 0.88) : shade(average, 28)
+  const sidebar = base === 'light' ? mix(average, WHITE, 0.78) : shade(average, 19)
+  const surface = base === 'light' ? mix(canvas, WHITE, 0.55) : shade(average, 44)
   const text: Rgb = base === 'light' ? [31, 32, 35] : [240, 241, 242]
   const accentHex = readableAccent(accent, canvas, base)
   return {
