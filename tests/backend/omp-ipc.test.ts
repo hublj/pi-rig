@@ -1,5 +1,5 @@
 import { serviceStub } from '../helpers/ipc-harness'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -22,9 +22,14 @@ import { registerIpc, type IpcRegistration } from '../../electron/main/ipc'
 import { OmpModelCatalogService, MAX_CATALOG_PROVIDERS } from '../../electron/main/providers-omp'
 
 const EXPECTED_URL = 'pirig://app/'
-const PRIME_SESSION = '/home/user/.prime/agent/sessions/session.jsonl'
-const OMP_SESSION = '/home/user/.omp/agent/sessions/bucket/session.jsonl'
-const PI_SESSION = '/home/user/.pi/agent/sessions/--home-user-project--/session.jsonl'
+// Child observation lstats the parent session for its identity, so the fixture
+// paths must exist on disk on every platform, not just look like Unix homes.
+const sessionFixtureRoot = mkdtempSync(join(tmpdir(), 'pirig-omp-ipc-sessions-'))
+const PRIME_SESSION = join(sessionFixtureRoot, 'prime-session.jsonl')
+const OMP_SESSION = join(sessionFixtureRoot, 'omp-session.jsonl')
+const PI_SESSION = join(sessionFixtureRoot, 'pi-session.jsonl')
+for (const file of [PRIME_SESSION, OMP_SESSION, PI_SESSION]) writeFileSync(file, '')
+afterAll(() => rmSync(sessionFixtureRoot, { recursive: true, force: true }))
 const fixtureDirs: string[] = []
 
 function fakeOverflowCatalog(): OmpModelCatalogService {
@@ -59,7 +64,7 @@ interface Harness {
 }
 
 function buildServices() {
-  const settingsState: Pick<AppSettings, 'ompApprovalMode' | 'disabledProviders' | 'disabledModels' | 'ompDisabledProviders' | 'ompDisabledModels' | 'piDisabledProviders' | 'piDisabledModels'> = { ompApprovalMode: 'inherit', disabledProviders: ['blocked'], disabledModels: [], ompDisabledProviders: ['anthropic'], ompDisabledModels: [], piDisabledProviders: ['anthropic'], piDisabledModels: [] }
+  const settingsState: Pick<AppSettings, 'ompApprovalMode' | 'disabledProviders' | 'disabledModels' | 'ompDisabledProviders' | 'ompDisabledModels' | 'piDisabledProviders' | 'piDisabledModels' | 'mediaImage' | 'mediaEndpoints' | 'modelRouting'> = { ompApprovalMode: 'inherit', disabledProviders: ['blocked'], disabledModels: [], ompDisabledProviders: ['anthropic'], ompDisabledModels: [], piDisabledProviders: ['anthropic'], piDisabledModels: [], mediaImage: { endpointId: '', model: '' }, mediaEndpoints: [], modelRouting: { omp: { main: '', subsession: '', subagent: '' }, pi: { main: '', subsession: '', subagent: '' } } }
   const catalog = (from: string, disabled: ReadonlySet<string> = new Set(), disabledModels: ReadonlySet<string> = new Set()) => {
     const models = [
       { key: 'anthropic/claude', provider: 'anthropic', id: 'claude' },
@@ -250,16 +255,15 @@ describe('harness-aware IPC routing', () => {
     expect(harness.services.omp.agents.start).not.toHaveBeenCalled()
   })
 
-  it('gates child history to OMP and authorizes the parent before lazy discovery', async () => {
-    for (const harnessId of ['omp', 'pi']) {
-      await expect(harness.invoke('subagents:list', PRIME_SESSION, harnessId)).resolves.toMatchObject({ supported: false })
-      await expect(harness.invoke('subagents:history', PRIME_SESSION, 'opaque', {}, harnessId)).rejects.toThrow('OMP only')
-    }
+  it('authorizes the parent before child discovery and rejects unknown children on both harnesses', async () => {
+    await expect(harness.invoke('subagents:list', PI_SESSION, 'pi')).resolves.toMatchObject({ supported: true })
+    await expect(harness.invoke('subagents:history', PI_SESSION, 'opaque', {}, 'pi')).rejects.toThrow('Unknown child for this parent')
+    await expect(harness.invoke('subagents:history', OMP_SESSION, 'opaque', {}, 'omp')).rejects.toThrow('Unknown child for this parent')
     await expect(harness.invoke('subagents:list', OMP_SESSION, 'OMP')).rejects.toThrow('Invalid harness')
     await expect(harness.invoke('subagents:history', OMP_SESSION, 'opaque', {}, 'OMP')).rejects.toThrow('Invalid harness')
-    await expect(harness.invoke('subagents:list', PRIME_SESSION, 'omp')).rejects.toThrow('outside')
-    expect(harness.services.omp.sessions.requireSessionPath).toHaveBeenCalledWith(PRIME_SESSION)
-    expect(harness.services.sessions.requireSessionPath).not.toHaveBeenCalled()
+    await expect(harness.invoke('subagents:list', PI_SESSION, 'omp')).rejects.toThrow('outside')
+    expect(harness.services.omp.sessions.requireSessionPath).toHaveBeenCalledWith(PI_SESSION)
+    expect(harness.services.pi.sessions.requireSessionPath).toHaveBeenCalledWith(PI_SESSION)
   })
 
   it('routes agent:start by harness and strips the routing field before the manager sees it', async () => {
@@ -270,22 +274,22 @@ describe('harness-aware IPC routing', () => {
     expect(harness.services.pi.agents.start).toHaveBeenCalledWith({ cwd: '/work' })
 
     await expect(harness.invoke('agent:start', { cwd: '/work' })).resolves.toEqual({ started: 'omp', options: { cwd: '/work' } })
-    expect(harness.services.agents.start).toHaveBeenCalledWith({ cwd: '/work' })
+    expect(harness.services.omp.agents.start).toHaveBeenLastCalledWith({ cwd: '/work' })
   })
 
-  it('routes agent:command and agent:stop by runtime ownership, defaulting unknown ids to prime', async () => {
+  it('routes agent:command and agent:stop by runtime ownership, defaulting unknown ids to OMP', async () => {
     await expect(harness.invoke('agent:command', 'omp-runtime', { type: 'abort' })).resolves.toEqual({ ok: 'omp' })
     expect(harness.services.omp.agents.command).toHaveBeenCalledWith('omp-runtime', { type: 'abort' })
     await expect(harness.invoke('agent:command', 'pi-runtime', { type: 'abort' })).resolves.toEqual({ ok: 'pi' })
     expect(harness.services.pi.agents.command).toHaveBeenCalledWith('pi-runtime', { type: 'abort' })
 
     await expect(harness.invoke('agent:command', 'prime-runtime', { type: 'abort' })).resolves.toEqual({ ok: 'omp' })
-    expect(harness.services.agents.command).toHaveBeenCalledWith('prime-runtime', { type: 'abort' })
+    expect(harness.services.omp.agents.command).toHaveBeenCalledWith('prime-runtime', { type: 'abort' })
 
-    // An id neither manager owns lands on the Prime manager, preserving its
+    // An id neither manager owns lands on the OMP manager, preserving its
     // exact requireRuntime error semantics.
     await harness.invoke('agent:command', 'missing-runtime', { type: 'abort' })
-    expect(harness.services.agents.command).toHaveBeenCalledWith('missing-runtime', { type: 'abort' })
+    expect(harness.services.omp.agents.command).toHaveBeenCalledWith('missing-runtime', { type: 'abort' })
 
     await expect(harness.invoke('agent:stop', 'omp-runtime')).resolves.toBe(true)
     expect(harness.services.omp.agents.stop).toHaveBeenCalledWith('omp-runtime')
@@ -295,29 +299,28 @@ describe('harness-aware IPC routing', () => {
 
   it('allows only renderer-owned command types while preserving internal protocol commands', async () => {
     for (const type of ['send_message', 'manage_heartbeat', 'update_heartbeat', 'switch_session', 'observe', 'get_subagents']) {
-      expect(() => harness.invoke('agent:command', 'prime-runtime', { type })).toThrow('not exposed to the renderer')
+      await expect(harness.invoke('agent:command', 'omp-runtime', { type })).rejects.toThrow('not exposed to the renderer')
     }
-    expect(harness.services.agents.command).not.toHaveBeenCalled()
+    expect(harness.services.omp.agents.command).not.toHaveBeenCalled()
     for (const type of ['abort', 'prompt', 'steer', 'follow_up', 'compact', 'set_model', 'set_thinking_level', 'set_service_tier', 'set_session_name', 'extension_ui_response']) {
-      await expect(harness.invoke('agent:command', 'prime-runtime', { type })).resolves.toEqual({ ok: 'omp' })
+      await expect(harness.invoke('agent:command', 'omp-runtime', { type })).resolves.toEqual({ ok: 'omp' })
     }
   })
 
-  it('concatenates all managers for agent:list', () => {
-    expect(harness.invoke('agent:list')).toEqual([
-      { runtimeId: 'prime-runtime', harness: 'omp' },
+  it('concatenates all managers for agent:list', async () => {
+    await expect(harness.invoke('agent:list')).resolves.toEqual([
       { runtimeId: 'omp-runtime', harness: 'omp' },
       { runtimeId: 'pi-runtime', harness: 'pi' },
     ])
   })
 
-  it('routes sessions:list and projects channels by the harness argument, defaulting to prime', async () => {
-    await expect(harness.invoke('sessions:list', undefined, false)).resolves.toEqual(['prime-sessions'])
+  it('routes sessions:list and projects channels by the harness argument, defaulting to OMP', async () => {
+    await expect(harness.invoke('sessions:list', undefined, false)).resolves.toEqual(['omp-sessions'])
     await expect(harness.invoke('sessions:list', undefined, false, 'omp')).resolves.toEqual(['omp-sessions'])
     await expect(harness.invoke('sessions:list', '/repo', true, 'omp', true)).resolves.toEqual(['omp-sessions'])
     expect(harness.services.omp.sessions.list).toHaveBeenLastCalledWith('/repo', true, true)
     await expect(harness.invoke('sessions:list', undefined, false, 'pi')).resolves.toEqual(['pi-sessions'])
-    await expect(harness.invoke('projects:list')).resolves.toEqual(['prime-projects'])
+    await expect(harness.invoke('projects:list')).resolves.toEqual(['omp-projects'])
     await expect(harness.invoke('projects:list', 'omp')).resolves.toEqual(['omp-projects'])
     await expect(harness.invoke('projects:grant-inferred', '/somewhere', 'omp')).resolves.toBe('omp-grant')
     expect(harness.services.omp.projects.grantInferred).toHaveBeenCalledWith('/somewhere')
@@ -360,12 +363,10 @@ describe('harness-aware IPC routing', () => {
     expect(harness.services.omp.sessions.read).toHaveBeenCalledWith(OMP_SESSION)
     expect(harness.services.sessions.read).not.toHaveBeenCalled()
 
-    await expect(harness.invoke('sessions:read', PRIME_SESSION)).resolves.toEqual(['prime-transcript'])
-    expect(harness.services.sessions.read).toHaveBeenCalledWith(PRIME_SESSION)
     await expect(harness.invoke('sessions:read', PI_SESSION)).resolves.toEqual(['pi-transcript'])
     expect(harness.services.pi.sessions.read).toHaveBeenCalledWith(PI_SESSION)
 
-    // A path neither root contains fails with the Prime service's own error.
+    // A path neither root contains fails with the first root's own error.
     await expect(async () => harness.invoke('sessions:read', '/etc/passwd')).rejects.toThrow('outside the Prime session directory')
 
     await expect(harness.invoke('sessions:rename', OMP_SESSION, 'Title')).resolves.toBe(false)
@@ -395,13 +396,14 @@ describe('harness-aware IPC routing', () => {
     await expect(harness.invoke('sessions:follow-up', PI_SESSION, 'hello', 'queue')).resolves.toBe(false)
     expect(harness.services.pi.sessions.followUp).not.toHaveBeenCalled()
 
-    await expect(harness.invoke('sessions:follow-up', PRIME_SESSION, 'hello', 'queue')).resolves.toBe(true)
-    expect(harness.services.sessions.followUp).toHaveBeenCalledWith(PRIME_SESSION, 'hello', 'queue')
+    // A path no harness root authorizes never reaches any follow-up path.
+    await expect(async () => harness.invoke('sessions:follow-up', PRIME_SESSION, 'hello', 'queue')).rejects.toThrow('outside')
+    expect(harness.services.sessions.followUp).not.toHaveBeenCalled()
   })
 
   it('routes providers:catalog with independent desktop visibility per harness', async () => {
     await expect(harness.invoke('providers:catalog', true)).resolves.toMatchObject({ from: 'omp' })
-    expect(harness.services.providers.catalog).toHaveBeenCalledWith(true)
+    expect(harness.services.omp.catalog.catalog).toHaveBeenCalledWith(true)
 
     await expect(harness.invoke('providers:catalog', true, 'omp')).resolves.toMatchObject({ from: 'omp' })
     expect(harness.services.omp.catalog.catalog).toHaveBeenCalledWith(true)
@@ -537,22 +539,19 @@ describe('harness-aware IPC routing', () => {
     await expect(async () => harness.invoke('providers:set-model-enabled', 'provider-256/model', false, 'omp')).rejects.toThrow('Model was not found')
   })
 
-  it.each([
-    ['omp', 'OMP'],
-    ['pi', 'Pi'],
-  ] as const)('rejects provider credential mutations aimed at the %s harness', async (harnessId, agentName) => {
+  it.each(['omp', 'pi'] as const)('rejects provider credential mutations aimed at the %s harness', async (harnessId) => {
     for (const [channel, args] of [
       ['providers:save-api-key', ['openai', 'key']],
       ['providers:logout', ['openai']],
       ['providers:start-oauth', ['openai']],
     ] as const) {
-      await expect(async () => harness.invoke(channel, ...args, harnessId), channel).rejects.toThrow(`${agentName} provider authentication is managed by the ${harnessId} CLI`)
+      await expect(async () => harness.invoke(channel, ...args, harnessId), channel).rejects.toThrow('Provider authentication is managed by the harness CLI')
     }
     expect(harness.services.providers.saveApiKey).not.toHaveBeenCalled()
   })
 
   it.each(['omp', 'pi'] as const)('routes schedules channels with the %s harness argument', async (harnessId) => {
-    expect(harness.invoke('schedules:list', harnessId)).toBe('scheduled')
+    await expect(harness.invoke('schedules:list', harnessId)).resolves.toBe('scheduled')
     expect(harness.services.schedules.list).toHaveBeenCalledWith(harnessId)
     await expect(harness.invoke('schedules:create', { prompt: 'p' }, harnessId)).resolves.toBe('created')
     expect(harness.services.schedules.create).toHaveBeenCalledWith({ prompt: 'p' }, 'user', harnessId)

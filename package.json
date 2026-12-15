@@ -58,7 +58,8 @@
   },
   "overrides": {
     "basic-ftp": "^6.2.3",
-    "extract-zip": "npm:@electron-internal/extract-zip@1.0.5"
+    "extract-zip": "npm:@electron-internal/extract-zip@1.0.5",
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.8",

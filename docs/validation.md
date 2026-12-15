@@ -12,7 +12,7 @@ The required checks are exactly the seven normal pull-request gates:
 - `quality`
 - `hermetic-e2e`
 - `windows-state-migration`
-- `packaging-smoke (macos-14, mac, arm64, --config.mac.identity=null)`
+- `packaging-smoke (macos-15, mac, arm64, --config.mac.identity=null)`
 - `packaging-smoke (ubuntu-22.04, linux, x64)`
 - `packaging-smoke (windows-2022, win, x64)`
 

@@ -5,8 +5,12 @@ import { resolveCommandInvocation } from './lib.mjs'
 
 // npm audit exits non-zero whenever it reports anything at the requested level, so the status is
 // no help here: the report itself decides, and only an unparseable report is a runner failure.
+// Advisories live only on the official registry: install mirrors (npmmirror and friends) do not
+// implement the bulk advisory endpoint, so the audit must query npmjs.org even when installs
+// ride a mirror.
+const AUDIT_REGISTRY = 'https://registry.npmjs.org'
 function runProductionAudit() {
-  const invocation = resolveCommandInvocation('npm', ['audit', '--omit', 'dev', '--json'])
+  const invocation = resolveCommandInvocation('npm', ['audit', '--omit', 'dev', '--json', '--registry', AUDIT_REGISTRY])
   const result = spawnSync(invocation.file, invocation.args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, shell: invocation.shell })
   if (result.error) throw result.error
   if (!result.stdout?.trim()) throw new Error(`npm audit produced no output${result.stderr ? `: ${result.stderr.trim()}` : ''}`)

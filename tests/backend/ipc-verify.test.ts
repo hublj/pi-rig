@@ -18,6 +18,17 @@ import { registerIpc, type IpcRegistration } from '../../electron/main/ipc'
 
 const EXPECTED_URL = 'pirig://app/'
 
+// reconcileSettings reads these unconditionally; every settings fixture must
+// carry them or the settings:update path dies on undefined media/routing state.
+const BASE_SETTINGS = {
+  mediaImage: { endpointId: '', model: '' },
+  mediaEndpoints: [],
+  modelRouting: {
+    omp: { main: '', subsession: '', subagent: '' },
+    pi: { main: '', subsession: '', subagent: '' },
+  },
+}
+
 
 
 
@@ -87,32 +98,32 @@ describe('registerIpc verify gate', () => {
     registration = registerIpc(stubs as never, EXPECTED_URL)
   })
 
-  it('allows an authorized main-frame sender at the trusted URL', () => {
+  it('allows an authorized main-frame sender at the trusted URL', async () => {
     const event = fakeEvent()
     registration.authorize(event.sender as never)
-    expect(handlers.get('app:get-meta')!(event)).toEqual({ version: '0.0.0-test' })
+    await expect(handlers.get('app:get-meta')!(event)).resolves.toEqual({ version: '0.0.0-test' })
     registration.dispose()
   })
 
-  it('rejects untrusted and revoked child-observer senders before loading history', () => {
+  it('rejects untrusted and revoked child-observer senders before loading history', async () => {
     const event = fakeEvent()
     for (const channel of ['subagents:list', 'subagents:history']) {
-      expect(() => handlers.get(channel)!(event, '/parent.jsonl', 'omp')).toThrow('not authorized')
+      await expect(handlers.get(channel)!(event, '/parent.jsonl', 'omp')).rejects.toThrow('not authorized')
     }
     registration.authorize(event.sender as never)
     registration.revoke(event.sender.id)
-    expect(() => handlers.get('subagents:list')!(event, '/parent.jsonl', 'omp')).toThrow('not authorized')
+    await expect(handlers.get('subagents:list')!(event, '/parent.jsonl', 'omp')).rejects.toThrow('not authorized')
     registration.dispose()
   })
 
   it('applies a validated interface scale to every renderer only after the settings update succeeds', async () => {
     const event = fakeEvent()
-    const update = vi.fn(async () => ({ interfaceFontScale: 115, askUserEnabled: true }))
+    const update = vi.fn(async () => ({ ...BASE_SETTINGS, interfaceFontScale: 115, askUserEnabled: true }))
     const applyInterfaceZoom = stubs.applyInterfaceZoom as ReturnType<typeof vi.fn>
-    stubs.settings = { get: () => ({ interfaceFontScale: 110, askUserEnabled: true }), update }
+    stubs.settings = { get: () => ({ ...BASE_SETTINGS, interfaceFontScale: 110, askUserEnabled: true }), update }
     registration.authorize(event.sender as never)
 
-    await expect(handlers.get('settings:update')!(event, { interfaceFontScale: 115 })).resolves.toEqual({ interfaceFontScale: 115, askUserEnabled: true })
+    await expect(handlers.get('settings:update')!(event, { interfaceFontScale: 115 })).resolves.toMatchObject({ interfaceFontScale: 115, askUserEnabled: true })
     expect(update).toHaveBeenCalledWith({ interfaceFontScale: 115 })
     expect(applyInterfaceZoom).toHaveBeenCalledWith(115)
     expect(event.sender.setZoomFactor).not.toHaveBeenCalled()
@@ -128,8 +139,8 @@ describe('registerIpc verify gate', () => {
     const event = fakeEvent()
     const applyInterfaceZoom = stubs.applyInterfaceZoom as ReturnType<typeof vi.fn>
     stubs.settings = {
-      get: () => ({ interfaceFontScale: 110, askUserEnabled: true }),
-      update: vi.fn(async () => ({ interfaceFontScale: 110, askUserEnabled: true })),
+      get: () => ({ ...BASE_SETTINGS, interfaceFontScale: 110, askUserEnabled: true }),
+      update: vi.fn(async () => ({ ...BASE_SETTINGS, interfaceFontScale: 110, askUserEnabled: true })),
     }
     registration.authorize(event.sender as never)
 
@@ -144,8 +155,8 @@ describe('registerIpc verify gate', () => {
     const refreshOmp = vi.fn(async () => undefined)
     const refreshPi = vi.fn(async () => undefined)
     stubs.settings = {
-      get: () => ({ askUserEnabled: true }),
-      update: vi.fn(async () => ({ interfaceFontScale: 110, askUserEnabled: false })),
+      get: () => ({ ...BASE_SETTINGS, askUserEnabled: true }),
+      update: vi.fn(async () => ({ ...BASE_SETTINGS, interfaceFontScale: 110, askUserEnabled: false })),
     }
     ;(stubs.omp as { agents: unknown }).agents = { ...serviceStub(), requestRuntimeEnvironmentRefresh: refreshOmp }
     ;(stubs.pi as { agents: unknown }).agents = { ...serviceStub(), requestRuntimeEnvironmentRefresh: refreshPi }
@@ -158,10 +169,10 @@ describe('registerIpc verify gate', () => {
     registration.dispose()
   })
 
-  it('rejects a sub-frame sender even when its URL is trusted', () => {
+  it('rejects a sub-frame sender even when its URL is trusted', async () => {
     const event = fakeEvent({ subFrame: true })
     registration.authorize(event.sender as never)
-    expect(() => handlers.get('app:get-meta')!(event)).toThrow('IPC sender is not authorized')
+    await expect(handlers.get('app:get-meta')!(event)).rejects.toThrow('IPC sender is not authorized')
     registration.dispose()
   })
 
@@ -181,59 +192,59 @@ describe('registerIpc verify gate', () => {
   it('never reports renderer readiness for a rejected sender', async () => {
     const untrusted = fakeEvent({ subFrame: true })
     registration.authorize(untrusted.sender as never)
-    expect(() => handlers.get('app:get-meta')!(untrusted)).toThrow('IPC sender is not authorized')
+    await expect(handlers.get('app:get-meta')!(untrusted)).rejects.toThrow('IPC sender is not authorized')
 
     const unauthorized = fakeEvent({ id: 42 })
-    expect(() => handlers.get('app:get-meta')!(unauthorized)).toThrow('IPC sender is not authorized')
+    await expect(handlers.get('app:get-meta')!(unauthorized)).rejects.toThrow('IPC sender is not authorized')
 
     await expect(Promise.race([registration.whenRendererReady, Promise.resolve('pending')])).resolves.toBe('pending')
     registration.dispose()
   })
 
-  it('rejects a destroyed sender that is still in the authorized set', () => {
+  it('rejects a destroyed sender that is still in the authorized set', async () => {
     const event = fakeEvent({ destroyed: true })
     registration.authorize(event.sender as never)
-    expect(() => handlers.get('app:get-meta')!(event)).toThrow('IPC sender is not authorized')
+    await expect(handlers.get('app:get-meta')!(event)).rejects.toThrow('IPC sender is not authorized')
     registration.dispose()
   })
 
-  it('rejects every call after dispose, including previously authorized senders', () => {
+  it('rejects every call after dispose, including previously authorized senders', async () => {
     const event = fakeEvent()
     registration.authorize(event.sender as never)
     registration.dispose()
-    expect(() => handlers.get('app:get-meta')!(event)).toThrow('IPC sender is not authorized')
+    await expect(handlers.get('app:get-meta')!(event)).rejects.toThrow('IPC sender is not authorized')
   })
 
-  it('rejects a sender id that was never authorized', () => {
+  it('rejects a sender id that was never authorized', async () => {
     const event = fakeEvent({ id: 99 })
-    expect(() => handlers.get('app:get-meta')!(event)).toThrow('IPC sender is not authorized')
+    await expect(handlers.get('app:get-meta')!(event)).rejects.toThrow('IPC sender is not authorized')
     registration.dispose()
   })
 
-  it('rejects a sender revoked after authorization', () => {
+  it('rejects a sender revoked after authorization', async () => {
     const event = fakeEvent()
     registration.authorize(event.sender as never)
     registration.revoke(event.sender.id)
-    expect(() => handlers.get('app:get-meta')!(event)).toThrow('IPC sender is not authorized')
+    await expect(handlers.get('app:get-meta')!(event)).rejects.toThrow('IPC sender is not authorized')
     registration.dispose()
   })
 
-  it('rejects a frame navigated away from the renderer URL', () => {
+  it('rejects a frame navigated away from the renderer URL', async () => {
     const event = fakeEvent({ frameUrl: 'https://attacker.example/' , url: 'https://attacker.example/' })
     registration.authorize(event.sender as never)
-    expect(() => handlers.get('app:get-meta')!(event)).toThrow('IPC sender is not authorized')
+    await expect(handlers.get('app:get-meta')!(event)).rejects.toThrow('IPC sender is not authorized')
     registration.dispose()
   })
 
-  it('rejects when the frame URL and the WebContents URL disagree', () => {
+  it('rejects when the frame URL and the WebContents URL disagree', async () => {
     // Frame URL trusted, sender.getURL() not: both must match the renderer URL.
     const mismatchedContents = fakeEvent({ url: 'https://attacker.example/' })
     registration.authorize(mismatchedContents.sender as never)
-    expect(() => handlers.get('app:get-meta')!(mismatchedContents)).toThrow('IPC sender is not authorized')
+    await expect(handlers.get('app:get-meta')!(mismatchedContents)).rejects.toThrow('IPC sender is not authorized')
 
     const mismatchedFrame = fakeEvent({ id: 2, frameUrl: 'https://attacker.example/' })
     registration.authorize(mismatchedFrame.sender as never)
-    expect(() => handlers.get('app:get-meta')!(mismatchedFrame)).toThrow('IPC sender is not authorized')
+    await expect(handlers.get('app:get-meta')!(mismatchedFrame)).rejects.toThrow('IPC sender is not authorized')
     registration.dispose()
   })
 
