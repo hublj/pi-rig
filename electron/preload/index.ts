@@ -46,6 +46,9 @@ const api: PiRigApi = {
     downloadAndInstall: () => invoke('updates:download-and-install'),
     onChanged: (callback) => subscribe<AppUpdateState>('updates:changed', callback),
   },
+  kernel: {
+    health: (force) => invoke('kernel:health', force),
+  },
   projects: {
     list: (harness) => invoke('projects:list', harness),
     listFiles: (root, harness, mode) => invoke('projects:list-files', root, harness, mode),

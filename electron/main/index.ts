@@ -17,6 +17,7 @@ import { approveCustomSkinPath, isApprovedCustomSkinPath, watchCustomSkin } from
 import { registerRendererProtocol, resolveRendererUrl, RENDERER_CONTENT_SECURITY_POLICY } from './renderer-security'
 import { installCrashGuards, writeCrashLog } from './crash-guard'
 import { CuaDriverService } from './cua-driver'
+import { KernelHealthService } from './kernel-health'
 import { GitService } from './git'
 import { GitAdvancedService } from './git-advanced'
 import { harnessVisibility } from './model-visibility'
@@ -416,6 +417,9 @@ const gitAdvanced = new GitAdvancedService(git)
     stopCustomSkinWatch = null
   })
   const cuaDriver = new CuaDriverService()
+  // Read-only kernel health for the dedicated settings section; probes run only
+  // when the panel asks, and honour the user's runtime path overrides.
+  const kernelHealth = new KernelHealthService({ configuredPaths: () => stateStore.getSettings().runtimePaths })
   // The disabled-by-default integration probes PATH and may spawn a version
   // command. Defer that work until it is enabled or its settings UI is opened.
   if (stateStore.getSettings().computerUseEnabled) await cuaDriver.status()
@@ -620,7 +624,7 @@ const gitAdvanced = new GitAdvancedService(git)
   }
   trustedRendererUrl = resolveRendererUrl({ isPackaged: app.isPackaged, rendererRoot: resolve(__dirname, '../renderer'), developmentUrl: process.env.ELECTRON_RENDERER_URL })
   ipc = registerIpc({
-    meta, refreshHarnesses, checkouts, terminals, git, gitAdvanced, settings, updates, cuaDriver, schedules, browser: browserService,
+    meta, refreshHarnesses, checkouts, terminals, git, gitAdvanced, settings, updates, cuaDriver, kernelHealth, schedules, browser: browserService,
     media: { credentials: mediaCredentials, service: mediaService },
     popupApplicationMenu, setTitleBarTheme,
     omp: { projects: ompProjects, sessions: ompSessions, agents: ompManager, catalog: ompCatalog, plugins: ompPlugins },

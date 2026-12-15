@@ -6,6 +6,7 @@ import { assertRendererCommand } from './agent-rpc/command-schema'
 import type { GitService } from './git'
 import type { GitAdvancedService } from './git-advanced'
 import type { CuaDriverService } from './cua-driver'
+import type { KernelHealthService } from './kernel-health'
 import { HARNESS_VISIBILITY_KEYS, harnessVisibility, withModelVisibility } from './model-visibility'
 import type { ModelCatalogProvider } from './model-catalog'
 import type { PluginService } from './plugins'
@@ -44,6 +45,7 @@ interface Services {
   settings: SettingsService
   updates: UpdateService
   cuaDriver: CuaDriverService
+  kernelHealth: KernelHealthService
   schedules: AutomationService
   browser: AgentBrowserService
   /** Real shell PIDs reported by the Pi shell extension; cancelled before falling back to a runtime abort. */
@@ -214,6 +216,8 @@ export function registerIpc(services: Services, expectedRendererUrl: string): Ip
     return services.meta
   })
   handle('app:refresh-harnesses', () => services.refreshHarnesses())
+  // Read-only kernel report; anything but an explicit true is a cached read.
+  handle('kernel:health', (_event, force) => services.kernelHealth.report(force === true))
   handle('app:popup-menu', (event, menu, x, y) => services.popupApplicationMenu(event.sender, requireApplicationMenu(menu), requireMenuCoordinate(x), requireMenuCoordinate(y)))
   handle('app:set-title-bar-theme', (event, theme) => services.setTitleBarTheme(event.sender, requireResolvedTheme(theme)))
   handle('app:open-external', async (_event, url) => {

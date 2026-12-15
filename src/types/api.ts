@@ -100,8 +100,29 @@ export interface TerminalActiveContext { label: string; content: string; truncat
 
 
 
+export type KernelCheckId = 'discovery' | 'version' | 'flags' | 'handshake'
+
+export interface KernelCheck {
+  id: KernelCheckId
+  ok: boolean
+  detail: string
+}
+
+/** One read-only kernel report: discovery, version, adapter parameter surface, RPC handshake. */
+export interface KernelHealth {
+  id: HarnessId
+  productName: string
+  agentName: string
+  found: boolean
+  path: string | null
+  version: string | null
+  checks: KernelCheck[]
+  detail: string
+}
+
 export interface PiRigApi {
   app: { getMeta(): Promise<AppMeta>; refreshHarnesses(): Promise<{ meta: AppMeta; settings: AppSettings }>; openExternal(url: string): Promise<boolean>; openPath?(path: string): Promise<boolean>; revealPath(path: string): Promise<boolean>; openLogFolder(): Promise<boolean>; popupMenu(menu: ApplicationMenuName, x: number, y: number): Promise<boolean>; setTitleBarTheme(theme: Exclude<ThemeMode, 'system'>): Promise<boolean>; onOpenSettings(callback: () => void): () => void; onHarnessesChanged(callback: () => void): () => void }
+  kernel: { health(force?: boolean): Promise<KernelHealth[]> }
   updates: {
     getState(): Promise<AppUpdateState>
     check(): Promise<AppUpdateState>
