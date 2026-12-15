@@ -39,13 +39,13 @@ describe('AppearanceSettings', () => {
     expect(update).toHaveBeenCalledWith({ interfaceFontScale: 115 })
   })
 
-  it('previews and persists the shared bubble, composer and footer transparency', () => {
+  it('previews and persists the shared bubble, composer, footer and child agent transparency', () => {
     const update = vi.fn()
     act(() => root.render(<AppearanceSettings settings={DEFAULT_SETTINGS} onUpdate={update} />))
 
     const slider = container.querySelector<HTMLInputElement>('.surface-opacity input')!
     expect(slider.value).toBe('100')
-    expect(slider.getAttribute('aria-label')).toBe('Bubble, composer and footer opacity')
+    expect(slider.getAttribute('aria-label')).toBe('Bubble, composer, footer and child agent opacity')
 
     act(() => {
       // React tracks the DOM value, so drive the native setter before dispatching.

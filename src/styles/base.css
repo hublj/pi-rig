@@ -37,9 +37,9 @@
   /* Conversation roles deliberately use two related accents: the user speaks
      in the blue annotation hue and the agent answers in the theme hue. */
   --chat-user: var(--annotation);
-  /* One alpha knob shared by bubbles, the composer and the disclaimer footer.
-     100% keeps the mixed surfaces exactly as they were; 0% leaves only text
-     over the wallpaper. */
+  /* One alpha knob shared by bubbles, the composer, the disclaimer footer and
+     the child agent fleet. 100% keeps the mixed surfaces exactly as they were;
+     0% leaves only text over the wallpaper. */
   --surface-opacity: 100%;
   --chat-user-surface: color-mix(in srgb, color-mix(in srgb, var(--annotation) 7%, var(--surface-raised)) var(--surface-opacity), transparent);
   --chat-assistant: var(--prime);
@@ -48,6 +48,13 @@
   --composer-surface: color-mix(in srgb, var(--surface-raised) var(--surface-opacity), transparent);
   --composer-border: color-mix(in srgb, var(--border-strong) var(--surface-opacity), transparent);
   --composer-note-surface: color-mix(in srgb, var(--canvas) var(--surface-opacity), transparent);
+  /* The fleet block rests on the subtle layer; its tiles, root chip and badges
+     are raised nodes. Status colours (running arc, done/failed rings) stay at
+     full strength — they are information, not surface. */
+  --child-agents-surface: color-mix(in srgb, var(--surface-subtle) var(--surface-opacity), transparent);
+  --child-agent-surface: color-mix(in srgb, var(--surface-raised) var(--surface-opacity), transparent);
+  --child-agent-border: color-mix(in srgb, var(--border) var(--surface-opacity), transparent);
+  --child-agent-line: color-mix(in srgb, var(--border-strong) var(--surface-opacity), transparent);
   /* Tool rows carry their own hue so a long activity log can be scanned by
      category without turning every line into a badge. These derive from the
      theme tokens, so custom skins move with them. */
