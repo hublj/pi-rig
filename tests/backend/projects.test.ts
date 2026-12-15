@@ -28,7 +28,7 @@ const identities = (...paths: string[]) => Object.fromEntries(paths.map((path) =
 afterEach(() => {
   electronMocks.dialog.showOpenDialog.mockReset()
   electronMocks.dialog.showSaveDialog.mockReset()
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
 })
 
 function setup(): { root: string; service: ProjectService; store: JsonStateStore } {
