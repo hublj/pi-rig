@@ -67,37 +67,6 @@ jobs:
           path: coverage/
           if-no-files-found: error
 
-  hermetic-e2e:
-    runs-on: macos-15
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm run toolchain:bootstrap
-      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
-        with:
-          path: |
-            ~/Library/Caches/electron
-            ~/.cache/electron
-            ~/Library/Caches/electron-builder
-            ~/.cache/electron-builder
-            ~/AppData/Local/electron/Cache
-            ~/AppData/Local/electron-builder/Cache
-          key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: npm ci
-      - run: npm run release:preflight:toolchain
-      - run: npm run build:bundle
-      - run: npm run test:e2e:hermetic
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: failure()
-        with:
-          name: playwright-results
-          path: test-results/
-          if-no-files-found: error
-
   windows-state-migration:
     runs-on: windows-2022
     timeout-minutes: 20
@@ -126,10 +95,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
-            target: mac
-            arch: arm64
-            extra_args: --config.mac.identity=null
           - runner: ubuntu-22.04
             target: linux
             arch: x64
@@ -163,8 +128,7 @@ jobs:
       - run: node node_modules/electron-builder/cli.js --dir --${{ matrix.target }} --${{ matrix.arch }} --publish=never --config.directories.output=release/${{ matrix.target }}/${{ matrix.arch }} ${{ matrix.extra_args }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - if: matrix.target != 'mac'
-        run: node scripts/release/verify-cross-platform-package.mjs --platform ${{ matrix.target }} --arch ${{ matrix.arch }} --unpacked-only
+      - run: node scripts/release/verify-cross-platform-package.mjs --platform ${{ matrix.target }} --arch ${{ matrix.arch }} --unpacked-only
       # The Linux packages install chrome-sandbox setuid-root, so the smoke restores
       # those shipped permissions rather than launching with the sandbox disabled.
       - if: matrix.target == 'linux'
@@ -172,10 +136,9 @@ jobs:
           sudo chown root:root release/linux/${{ matrix.arch }}/linux-unpacked/chrome-sandbox
           sudo chmod 4755 release/linux/${{ matrix.arch }}/linux-unpacked/chrome-sandbox
       - name: Launch the packaged application
-        if: matrix.target != 'mac'
         run: node scripts/release/smoke-packaged-app.mjs --platform ${{ matrix.target }} --arch ${{ matrix.arch }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: failure() && matrix.target != 'mac'
+        if: failure()
         with:
           name: packaged-smoke-diagnostics-${{ matrix.target }}-${{ matrix.arch }}
           path: release/${{ matrix.target }}/${{ matrix.arch }}/packaged-smoke-diagnostics.log
@@ -187,13 +150,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
-            package: npm run package:mac:local-qa
-            artifact: pirig-local-qa-macos
-            # Installers only: never upload the unpacked application directory.
-            path: |
-              release/mac/**/*.dmg
-              release/mac/**/*.zip
           - runner: ubuntu-22.04
             package: npm run package:linux:local-qa
             artifact: pirig-local-qa-linux

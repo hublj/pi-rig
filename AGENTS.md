@@ -35,8 +35,9 @@ xvfb-run -a npm run test:e2e:hermetic # build + hermetic Electron e2e
 ```
 
 Some xterm/PTY-driven e2e cases in `tests/e2e/app.spec.ts` are timing-sensitive
-under headless `xvfb` and can fail where they pass on the macOS CI runner that
-owns the `hermetic-e2e` gate.
+under headless `xvfb` and can fail where they pass on a macOS machine. This fork
+no longer runs that suite in CI (the macOS `hermetic-e2e` job was removed), so run
+it locally with `xvfb-run` when you touch the Electron shell.
 
 ## pstack
 

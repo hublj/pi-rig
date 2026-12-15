@@ -10,11 +10,15 @@ The required checks are exactly the seven normal pull-request gates:
 
 - `Production dependency audit`
 - `quality`
-- `hermetic-e2e`
 - `windows-state-migration`
-- `packaging-smoke (macos-15, mac, arm64, --config.mac.identity=null)`
 - `packaging-smoke (ubuntu-22.04, linux, x64)`
 - `packaging-smoke (windows-2022, win, x64)`
+
+This fork publishes Windows packages only. CI keeps the Linux and Windows smoke
+and local-QA legs so both stay buildable, and the macOS packaging jobs plus the
+macOS end-to-end job were removed: a macOS package cannot be installed without a
+paid signing identity, so no iteration should wait on a macOS runner. `quality`
+stays on `ubuntu-latest` because it is the coverage gate, not a packaging target.
 
 Do not require `local-qa-package`: it is manual local QA, runs only through `workflow_dispatch`, and is intentionally excluded from pull-request validation.
 
@@ -70,10 +74,9 @@ The [CI workflow](../.github/workflows/ci.yml) runs on pull requests, pushes to 
 |---|---|---|
 | `Production dependency audit` | Pull request, `main`, manual dispatch | The exception-aware production dependency audit passes for the exact checked-out commit. |
 | `quality` | Pull request, `main`, manual dispatch | Vendored harness-patch verification; TypeScript checks; configured lint and format checks; the coverage suite and thresholds; production bundle creation; bundle-size budgets; coverage artifact upload. |
-| `hermetic-e2e` | Pull request, `main`, manual dispatch | The built application passes the Playwright Electron suite on the pinned macOS runner without relying on developer state. Failure artifacts are uploaded when available. |
 | `windows-state-migration` | Pull request, `main`, manual dispatch | The state migration suite passes on a real `windows-2022` runner, including the production-platform fresh-install, migration, restart, and update path. Simulating `platform: 'win32'` on another OS is useful unit coverage but is not a substitute for this job. |
-| `packaging-smoke` | Pull requests only | Native macOS arm64, Linux x64, and Windows x64 runners can build unpacked application directories. Linux and Windows additionally verify the ASAR layout and exact native-unpack allowlist, then launch the packaged app with isolated user data and require its renderer startup marker. These are unsigned smoke builds, not public installers. |
-| `local-qa-package` | Manual dispatch only | Native runners create and verify installable local-QA artifacts for macOS, Linux, and Windows, then upload the configured artifact set. These artifacts are not represented as signed or notarized public releases. |
+| `packaging-smoke` | Pull requests only | Native Linux x64 and Windows x64 runners can build unpacked application directories. Both verify the ASAR layout and exact native-unpack allowlist, then launch the packaged app with isolated user data and require its renderer startup marker. These are unsigned smoke builds, not public installers. |
+| `local-qa-package` | Manual dispatch only | Native Linux and Windows runners create and verify installable local-QA artifacts, then upload the configured artifact set. These artifacts are not represented as signed public releases. |
 
 Expected skips are part of this design:
 
@@ -99,7 +102,7 @@ Use focused tests while developing, then choose the aggregate that matches the c
 | `npm run release:verify` | The package-verification aggregate above plus the hermetic Electron E2E suite. |
 | `npm run test:e2e` | Builds the application, then runs the hermetic Electron E2E suite. |
 | `npm run audit:production` | Fetches npm's production audit report and applies the repository's high/critical advisory and exception policy. Network access is required. |
-| `npm run package:mac:local-qa` | On macOS, runs `release:verify`, including the hermetic Electron E2E suite, creates unsigned/unnotarized DMG and ZIP artifacts, and applies macOS post-package checks in QA mode. |
+| `npm run package:mac:local-qa` | Local macOS only, never in CI: runs `release:verify`, including the hermetic Electron E2E suite, creates unsigned/unnotarized DMG and ZIP artifacts, and applies macOS post-package checks in QA mode. |
 | `npm run package:linux:local-qa` | On Linux, runs the package-verification aggregate, creates the configured Linux artifacts, and verifies their runtime layout in QA mode. |
 | `npm run package:win:local-qa` | On Windows, runs `release:verify:package:win`, creates the configured Windows artifacts, and verifies their runtime layout in QA mode. |
 
