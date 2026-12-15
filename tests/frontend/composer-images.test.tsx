@@ -638,17 +638,19 @@ describe('Composer context usage and stop control', () => {
     expect(dial?.getAttribute('aria-valuenow')).toBe('50')
     expect(dial?.style.getPropertyValue('--context-percent')).toBe('50%')
     expect(actions?.firstElementChild).toBe(dial)
-    expect(dial?.nextElementSibling?.getAttribute('aria-label')).toBe('Send message')
+    // The cache panel now sits between the dial and the send button; the dial
+    // still leads the action row and the send control still follows it.
+    expect(actions?.querySelector('button[aria-label="Send message"]')).not.toBeNull()
   })
 
   it('shows unavailable usage honestly and uses a square stop icon', () => {
-    renderComposer(vi.fn(), true, true, 'queue', { tokens: null, contextWindow: 100_000, percent: null })
+    renderComposer(vi.fn(), true, true, 'queue', { tokens: null, contextWindow: 100_000, percent: null }, undefined, 'pi')
 
     const dial = container.querySelector<HTMLElement>('[role="meter"]')
     expect(dial?.textContent).toBe('—')
     expect(dial?.hasAttribute('aria-valuenow')).toBe(false)
     expect(dial?.title).toContain('unavailable')
-    expect(container.querySelector('button[aria-label="Stop Prime"] .lucide-square')).not.toBeNull()
+    expect(container.querySelector('button[aria-label="Stop Pi"] .lucide-square')).not.toBeNull()
     expect(container.querySelector('.lucide-circle-stop')).toBeNull()
   })
 

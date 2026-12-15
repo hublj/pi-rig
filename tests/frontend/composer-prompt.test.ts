@@ -43,7 +43,7 @@ describe('composer prompt assembly', () => {
   })
   it('rejects model-only context on intercepted commands but allows ordinary commands', () => {
     expect(composePrompt('/compact custom', 'omp', { ...empty, annotations: [annotation] })).toEqual({ error: '/compact does not accept attachments or @ mentions. Remove them and try again.' })
-    expect(composePrompt('/mcp', 'omp', { ...empty, annotations: [annotation] })).toHaveProperty('error')
+    expect(composePrompt('/mcp reauth', 'omp', { ...empty, annotations: [annotation] })).toHaveProperty('error')
     expect(composePrompt('/mcp', 'pi', { ...empty, annotations: [annotation] })).toHaveProperty('prompt')
     expect(composePrompt('/compact', 'pi', { ...empty, files: [{ name: 'notes.md', text: 'x' }] })).toHaveProperty('error')
   })

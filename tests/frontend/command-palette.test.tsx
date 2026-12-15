@@ -28,6 +28,11 @@ let root: Root
 
 beforeEach(() => {
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
+  // jsdom's default userAgent embeds the host OS, so on a Windows runner the
+  // shortcut detector reads "win32" from the UA even with a Mac platform mock
+  // and ignores Meta+K. Pin the UA so the test exercises the Mac shortcut path
+  // on every host.
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
     value: () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }),

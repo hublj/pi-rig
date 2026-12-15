@@ -4,15 +4,16 @@ import { describe, expect, it, vi } from 'vitest'
 import { Transcript } from '../../src/components/Transcript'
 import { LiveElapsed, WorkTimeline } from '../../src/components/transcript/timeline'
 import { replayPrimeEvents } from '../../src/lib/events/reduce'
-import type { TranscriptMessage } from '../../src/types/api'
+import type { HarnessId, TranscriptMessage } from '../../src/types/api'
 
 const noop = () => undefined
 
-function render(messages: TranscriptMessage[], active = false, showTools = true): string {
+function render(messages: TranscriptMessage[], active = false, showTools = true, harness: HarnessId = 'pi'): string {
   return renderToStaticMarkup(createElement(Transcript, {
     messages,
     active,
     showTools,
+    harness,
     onSuggestion: noop,
   }))
 }
@@ -205,7 +206,7 @@ describe('transcript rendering', () => {
       role: 'user',
       timestamp: 3_000,
       parts: [{ type: 'text', text: 'Continue externally' }],
-    }], true)
+    }], true, true, 'omp')
 
     expect(html).toContain('Worked for 1s')
     // The prior step stays folded after the turn ends instead of reopening.
@@ -407,7 +408,7 @@ describe('transcript rendering', () => {
   })
 
   it('renders system failures as compact expandable activity instead of red boxes', () => {
-    const html = render([{ id: 'failure', role: 'system', parts: [{ type: 'text', text: 'Request failed with details.' }] }])
+    const html = render([{ id: 'failure', role: 'system', parts: [{ type: 'text', text: 'Request failed with details.' }] }], false, true, 'omp')
     expect(html).toContain('message--activity')
     expect(html).toContain('OMP message')
     expect(html).toContain('failed')
