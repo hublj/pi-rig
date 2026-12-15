@@ -28,10 +28,10 @@ describe('custom skin palette', () => {
     expect(sidebarRed).toBeGreaterThan(sidebarBlue)
   })
 
-  it('keeps dark panels dark enough to hold light text', () => {
+  it('keeps dark panels light enough to read as frosted glass, not a slab', () => {
     const warm = customSkinPalette([120, 78, 52], [220, 150, 70], 'dark')
     const [red, green, blue] = channels(warm.surface)
-    expect(Math.max(red, green, blue)).toBeLessThanOrEqual(60)
+    expect(Math.max(red, green, blue)).toBeLessThanOrEqual(100)
   })
 
   it('keeps light panels light', () => {
@@ -45,6 +45,13 @@ describe('custom skin palette', () => {
     const [red, green, blue] = channels(palette.surface)
     expect(red).toBe(blue)
     expect(green).toBe(blue)
-    expect(blue).toBe(58)
+    expect(blue).toBe(96)
+  })
+
+  it('lifts hover and selection above the panel instead of below it', () => {
+    const palette = customSkinPalette([120, 78, 52], [220, 150, 70], 'dark')
+    const surface = channels(palette.surface)[2]
+    expect(channels(palette.hover)[2]).toBeGreaterThan(surface)
+    expect(channels(palette.selected)[2]).toBeGreaterThan(channels(palette.hover)[2])
   })
 })

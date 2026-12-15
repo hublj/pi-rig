@@ -81,10 +81,11 @@ function readableAccent(candidate: Rgb, canvas: Rgb, base: CustomSkinBase): Rgb 
 export function customSkinPalette(average: Rgb, accent: Rgb, base: CustomSkinBase): CustomSkinPalette {
   // 深色皮肤保留壁纸的色相，只压低亮度：混固定墨色会让每张图都收敛到同一个冷灰，
   // 气泡、输入框与子代理卡片就会像一块块"黑块"，和壁纸的色调脱节。
-  // 亮度取 34/24/58：面板要淡到能和壁纸融在一起，但仍要托得住浅色文字。
-  const canvas = base === 'light' ? mix(average, WHITE, 0.88) : shade(average, 34)
-  const sidebar = base === 'light' ? mix(average, WHITE, 0.78) : shade(average, 24)
-  const surface = base === 'light' ? mix(canvas, WHITE, 0.55) : shade(average, 58)
+  // 亮度取 42/30/96：面板要淡到像一层磨砂玻璃，100% 时也不能压成深色板，
+  // 但仍要托得住浅色文字（#f0f1f2 落在 96 上对比度约 4.6:1）。
+  const canvas = base === 'light' ? mix(average, WHITE, 0.88) : shade(average, 42)
+  const sidebar = base === 'light' ? mix(average, WHITE, 0.78) : shade(average, 30)
+  const surface = base === 'light' ? mix(canvas, WHITE, 0.55) : shade(average, 96)
   const text: Rgb = base === 'light' ? [31, 32, 35] : [240, 241, 242]
   const accentHex = readableAccent(accent, canvas, base)
   return {
@@ -93,8 +94,11 @@ export function customSkinPalette(average: Rgb, accent: Rgb, base: CustomSkinBas
     sidebar: rgbToHex(sidebar),
     surface: rgbToHex(surface),
     subtle: rgbToHex(mix(canvas, surface, 0.42)),
-    hover: rgbToHex(mix(canvas, text, base === 'light' ? 0.055 : 0.08)),
-    selected: rgbToHex(mix(canvas, text, base === 'light' ? 0.09 : 0.12)),
+    // Hover and selection sit on top of panels, so a dark skin lifts them from
+    // the panel colour; deriving them from the canvas would make them darker
+    // than the surface they sit on.
+    hover: rgbToHex(base === 'light' ? mix(canvas, text, 0.055) : mix(surface, text, 0.07)),
+    selected: rgbToHex(base === 'light' ? mix(canvas, text, 0.09) : mix(surface, text, 0.13)),
     text: rgbToHex(text),
     textSecondary: rgbToHex(mix(text, canvas, base === 'light' ? 0.38 : 0.34)),
     textTertiary: rgbToHex(mix(text, canvas, base === 'light' ? 0.52 : 0.48)),
