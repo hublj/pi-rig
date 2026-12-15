@@ -110,6 +110,16 @@ The full coverage suite is the Linux `quality` gate. The repository's Windows de
 
 Packaging is native: run each platform command on its matching operating system and architecture. The public `package:mac`, `package:linux`, and `package:win` commands use distribution mode; macOS and Windows distribution checks require their external signing configuration. A successful local-QA command must not be described as a public trust check.
 
+## Local pre-commit gate
+
+The repository tracks a local git hook at [`.githooks/pre-commit`](../.githooks/pre-commit). Enable it once per checkout:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Every commit that stages anything outside `docs/` or `*.md` runs `npm run typecheck`, `npm run check` and `npx vitest run tests/frontend` before git records the commit, and aborts the commit if any of them fails. Docs-only commits skip the gate. This is the fast local floor: it is not a substitute for the `quality` CI job, which still runs the full coverage suite on Linux. The Windows-only `npm test` run has pre-existing platform failures outside `tests/frontend` (filesystem and POSIX-git cases owned by the Linux gate), which is why the hook scopes its suite to `tests/frontend`. Do not bypass the gate with `--no-verify` for code changes.
+
 ## Dependency audit policy
 
 The [dependency-audit workflow](../.github/workflows/audit.yml) runs weekly and on manual dispatch. It uses the repository toolchain and executes `npm run audit:production` against the production dependency graph. This scheduled job supplies advisory coverage for vendored package forms that Dependabot cannot parse.

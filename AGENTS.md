@@ -80,6 +80,13 @@ checkout. Run focused checks for each change and the required aggregate checks
 before delivery. Build fresh output before Electron UI verification, and record
 commands, revision, and results. Do not report old artifacts as current evidence.
 
+A tracked pre-commit hook lives in `.githooks/pre-commit` (enable it once with
+`git config core.hooksPath .githooks`). It runs typecheck, lint and the frontend
+test suite on every code commit and is the local floor against regressions. Do
+not bypass it with `--no-verify` for code changes; fix the failure instead. Every
+bug fix should add a recorded-session replay fixture when the bug came from a
+real harness transcript.
+
 Development shares the installed application's user data and single-instance
 lock. Follow the isolated development guidance in CONTRIBUTING.md when testing
 state changes. Keep author and committer identity on committed work set to the

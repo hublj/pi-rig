@@ -1,0 +1,58 @@
+#!/bin/sh
+# PiRig local commit gate.
+#
+# Install once per checkout:
+#   git config core.hooksPath .githooks
+#
+# Runs on every commit that touches code (docs-only commits skip):
+#   1. npm run typecheck  (all five tsconfigs)
+#   2. npm run check      (biome lint + format check)
+#   3. npx vitest run tests/frontend  (UI, reducer and regression-replay suite)
+#
+# The Linux CI `quality` job still runs the full coverage suite; this hook is the
+# fast local floor so a broken commit cannot be recorded by accident.
+set -u
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+# Git for Windows starts hooks with a minimal PATH; make sure the repository
+# engine floor (Node >= 24.15.0) is the one that runs the checks.
+node_ok() {
+  command -v node >/dev/null 2>&1 && node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>24||(a===24&&b>=15)?0:1)' >/dev/null 2>&1
+}
+
+if ! node_ok; then
+  for candidate in "/c/Program Files/nodejs" "$HOME/.nvm/versions/node/$(ls "$HOME/.nvm/versions/node" 2>/dev/null | sort -V | tail -n 1)/bin"; do
+    if [ -x "$candidate/node" ] || [ -x "$candidate/node.exe" ]; then
+      PATH="$candidate:$PATH"
+      export PATH
+      break
+    fi
+  done
+fi
+
+if ! node_ok; then
+  echo "pre-commit: Node >= 24.15.0 is required (found: $(node -v 2>/dev/null || echo none))." >&2
+  echo "pre-commit: activate the repository toolchain, then commit again." >&2
+  exit 1
+fi
+
+# Nothing staged (or only Markdown/docs) — no code contract to check.
+if ! git diff --cached --name-only --diff-filter=ACMR | grep -qvE '(^docs/|\.md$)'; then
+  exit 0
+fi
+
+run() {
+  echo "pre-commit: $1"
+  shift
+  if ! "$@"; then
+    echo "" >&2
+    echo "pre-commit: blocked — fix the failure above before committing." >&2
+    echo "pre-commit: bypassing this gate with --no-verify is not allowed for code changes." >&2
+    exit 1
+  fi
+}
+
+run "typecheck" npm run typecheck
+run "lint + format" npm run check
+run "frontend tests" npx vitest run tests/frontend
