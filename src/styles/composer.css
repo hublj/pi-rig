@@ -291,6 +291,7 @@
 .cache-panel__turn-label { min-width: 0; flex: 1 1 auto; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
 .cache-panel__turn-tokens { flex: 0 0 auto; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .cache-panel__empty { margin: 0; color: var(--text-tertiary); }
+.cache-panel__note { margin: 0; color: var(--text-tertiary); line-height: 1.45; }
 .cache-panel__compact { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 26px; margin-top: 2px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); background: transparent; font-size: 11px; cursor: pointer; }
 .cache-panel__compact:hover:not(:disabled) { color: var(--text-primary); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
 .cache-panel__compact:disabled { opacity: 0.5; cursor: default; }

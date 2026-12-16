@@ -105,7 +105,7 @@ export function CachePanel({
                 <span>{t('composer.cache.session')}</span>
                 <strong>{percentText(sessionRate)}</strong>
                 <span className="cache-panel__head-meta">
-                  {sessionTokens ? `${formatTokens(sessionTokens.cacheRead)} / ${formatTokens(promptTokens(sessionTokens))}` : '—'}
+                  {sessionTokens ? t('composer.cache.tokens', { read: formatTokens(sessionTokens.cacheRead), prompt: formatTokens(promptTokens(sessionTokens)) }) : '—'}
                 </span>
               </div>
               {sessionTokens ? <TokenGrid tokens={sessionTokens} /> : <p className="cache-panel__empty">{t('composer.cache.empty')}</p>}
@@ -121,19 +121,21 @@ export function CachePanel({
                     {turns.map((turn) => (
                       <li key={turn.id} className="cache-panel__turn">
                         <div className="cache-panel__turn-head">
-                          <span className="cache-panel__turn-index">{t('composer.cache.turn', { count: turn.turn })}</span>
+                          <span className="cache-panel__turn-index">{t('composer.cache.turn', { count: turn.turn })} · {t('composer.cache.calls', { count: turn.responses })}</span>
                           <span className="cache-panel__turn-rate">{percentText(turn.hitRate)}</span>
                         </div>
                         <div className="cache-panel__turn-body">
                           <span className="cache-panel__turn-label" title={turn.label}>{turn.label ?? '—'}</span>
                           <span className="cache-panel__turn-tokens">
-                            {formatTokens(turn.tokens.cacheRead)} / {formatTokens(promptTokens(turn.tokens))}
+                            {t('composer.cache.tokens', { read: formatTokens(turn.tokens.cacheRead), prompt: formatTokens(promptTokens(turn.tokens)) })}
                           </span>
                         </div>
                       </li>
                     ))}
                   </ul>
                 )}
+
+              <p className="cache-panel__note">{t('composer.cache.note')}</p>
 
               {onCompact ? (
                 <button

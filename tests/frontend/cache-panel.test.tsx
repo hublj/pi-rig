@@ -56,15 +56,41 @@ describe('CachePanel', () => {
     expect(panel).not.toBeNull()
     expect(panel!.querySelector('.cache-panel__head')?.textContent).toContain('Whole session')
     expect(panel!.querySelector('.cache-panel__head')?.textContent).toContain('88.3%')
+    expect(panel!.querySelector('.cache-panel__head-meta')?.textContent).toContain('48.6k cached / 55.0k total input')
 
     const rows = [...panel!.querySelectorAll('.cache-panel__turn')].map((row) => row.textContent)
     expect(rows).toHaveLength(2)
-    expect(rows[0]).toContain('Turn 2')
+    expect(rows[0]).toContain('Turn 2 · 1 call')
     expect(rows[0]).toContain('80.0%')
     expect(rows[0]).toContain('second prompt')
-    expect(rows[1]).toContain('Turn 1')
+    expect(rows[0]).toContain('24.0k cached / 30.0k total input')
+    expect(rows[1]).toContain('Turn 1 · 1 call')
     expect(rows[1]).toContain('98.3%')
     expect(rows[1]).toContain('first prompt')
+    expect(rows[1]).toContain('24.6k cached / 25.0k total input')
+    expect(panel!.querySelector('.cache-panel__note')?.textContent).toContain('not the context window')
+  })
+
+  it('labels per-turn totals as cumulative model calls, not a window', () => {
+    const multiCall: TranscriptMessage[] = [
+      ...messages,
+      { id: 'u3', role: 'user', parts: [{ type: 'text', text: 'third prompt' }] },
+      { id: 'a3a', role: 'assistant', usage: { input: 6_000, output: 100, cacheRead: 24_000, cacheWrite: 0, total: 30_100 }, parts: [{ type: 'text', text: 'call one' }] },
+      { id: 'a3b', role: 'assistant', usage: { input: 10_000, output: 100, cacheRead: 90_000, cacheWrite: 0, total: 100_100 }, parts: [{ type: 'text', text: 'call two' }] },
+    ]
+    const container = document.createElement('div')
+    host = container
+    document.body.append(container)
+    root = createRoot(container)
+    act(() => {
+      root!.render(<CachePanel messages={multiCall} sessionUsage={{ cost: 0, tokens: session }} />)
+    })
+    act(() => { chip(container).click() })
+
+    const firstRow = dialog()!.querySelector('.cache-panel__turn')!
+    expect(firstRow.textContent).toContain('Turn 3 · 2 calls')
+    expect(firstRow.textContent).toContain('87.7%')
+    expect(firstRow.textContent).toContain('114.0k cached / 130.0k total input')
   })
 
   it('runs the compaction action from inside the panel and closes it', () => {
