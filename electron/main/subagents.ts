@@ -43,10 +43,13 @@ export class OmpChildService {
     try { live = await this.dependencies.liveRoster(scope.parent, harness) } catch { /* Persisted children remain readable after runtime exit. */ }
     this.assertAdmission(scope.admission)
     const snapshots = isRecord(live) && Array.isArray(live.subagents) ? live.subagents.slice(0, MAX_CHILDREN) : []
+    const hasChildrenDirectory = await this.isDirectory(scope.legacyRoot)
     // Pi writes <runId>_<agent>_meta.json once a run exits; a run folder without
     // that meta file is still executing. OMP reports live status through the runtime.
+    // Only sessions with a child directory can own Pi run artifacts, so ordinary
+    // sessions skip the shared artifacts directory entirely.
     const finished = new Map<string, { exitCode?: number; agent?: string }>()
-    if (scope.artifactsRoot) {
+    if (hasChildrenDirectory && scope.artifactsRoot) {
       try {
         const index = await opendir(scope.artifactsRoot)
         for await (const entry of index) {
@@ -138,10 +141,14 @@ export class OmpChildService {
               let status: SessionStatus = isRecord(snapshot) ? liveStatus(snapshot.status) : 'unknown'
               if (isRecord(snapshot) && typeof snapshot.task === 'string') task = snapshot.task.slice(0, 1000)
               if (isRecord(snapshot) && typeof snapshot.agent === 'string' && title === child.name) title = snapshot.agent.slice(0, 200)
+              // Pi child runs live at <parent-stem>/<runId>/run-0/session.jsonl; the
+              // runId is what pi-subagents' own `/subagents-stop <runId>` expects.
+              const relativeParts = relative(scope.legacyRoot, path).split(sep)
+              const piRunId = scope.artifactsRoot && relativeParts.length === 3 && relativeParts[1] === 'run-0' && relativeParts[2] === 'session.jsonl'
+                ? relativeParts[0]
+                : undefined
               if (!isRecord(snapshot) && scope.artifactsRoot) {
-                // <legacyRoot>/<runId>/run-0/session.jsonl
-                const runId = basename(dirname(directory))
-                const meta = finished.get(runId)
+                const meta = finished.get(piRunId ?? basename(dirname(directory)))
                 status = meta ? (meta.exitCode === 0 || meta.exitCode === undefined ? 'complete' : 'failed') : 'running'
                 if (!titled && meta?.agent) title = meta.agent
               } else if (status === 'unknown') {
@@ -154,7 +161,7 @@ export class OmpChildService {
                 status = await terminalStatus(file, info.size)
                 this.assertAdmission(scope.admission)
               }
-              children.push({ id: child.handle, parentId, title, status, task, updatedAt: info.mtime.toISOString() })
+              children.push({ id: child.handle, parentId, title, status, task, updatedAt: info.mtime.toISOString(), ...(piRunId ? { runId: piRunId } : {}) })
               handles.set(basename(entry.name, '.jsonl'), child.handle)
             } finally { await file.close() }
           } catch { /* Ignore a disappeared, unreadable, or untrusted artifact. */ }
@@ -172,16 +179,35 @@ export class OmpChildService {
         if (!isRecord(error) || error.code !== 'ENOENT') truncated = true
       }
     }
-    // OMP keeps descendants in a directory named after the parent session (18
-    // did, and 19 still does); when that directory is absent, fall back to
-    // siblings that name this session as their parent.
-    if (await this.isDirectory(scope.legacyRoot)) await visit(scope.legacyRoot, undefined, 1, false)
-    else await visit(scope.root, undefined, 1, true, true)
+    // Descendants live inside a directory named after the parent session for
+    // both harnesses (OMP: <parent-stem>/<child>.jsonl; Pi:
+    // <parent-stem>/<runId>/run-0/session.jsonl). A top-level sibling that names
+    // this session in its header can be a user fork of the main conversation,
+    // never a child agent, so never scan the shared sessions root as children.
+    if (hasChildrenDirectory) await visit(scope.legacyRoot, undefined, 1, false)
     this.assertAdmission(scope.admission)
     // Bound retained handles too, while keeping IDs stable across ordinary refreshes.
     const found = new Set(children.map((child) => child.id))
     for (const [path, child] of scope.children) if (!found.has(child.handle)) scope.children.delete(path)
     return { supported: true, children, truncated }
+  }
+
+  /** Cheap per-parent live counts for sidebar badges; unauthorized or stale entries count as zero. */
+  async runningCounts(owner: number, entries: Array<{ parent: string; harness: string }>): Promise<Record<string, number>> {
+    const counts: Record<string, number> = {}
+    const seen = new Set<string>()
+    for (const entry of entries) {
+      const key = `${entry.harness}\0${entry.parent}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      try {
+        const roster = await this.list(owner, entry.parent, entry.harness)
+        if (!roster.supported) continue
+        const running = roster.children.filter((child) => child.status === 'running').length
+        if (running > 0) counts[entry.parent] = running
+      } catch { /* A closed or unauthorized session simply has no badge. */ }
+    }
+    return counts
   }
 
   async history(owner: number, parentValue: unknown, childValue: unknown, optionsValue: unknown, harness = 'omp'): Promise<ChildHistoryPage> {

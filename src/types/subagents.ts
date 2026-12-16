@@ -8,6 +8,8 @@ export interface ChildSession {
   status: SessionStatus
   task?: string
   updatedAt: string
+  /** Pi's async run id (`<runId>/run-0/session.jsonl`), used for its stop command. */
+  runId?: string
 }
 export type ChildRoster = { supported: true; children: ChildSession[]; truncated: boolean }
   | { supported: false; reason: string }

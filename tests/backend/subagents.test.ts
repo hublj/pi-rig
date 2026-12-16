@@ -44,6 +44,48 @@ describe('authorized OMP child observation', () => {
     expect(JSON.stringify(roster)).not.toContain(f.dir)
   })
 
+  it('never adopts root-level forked sessions as children and counts real nested children', async () => {
+    const dir = await realpath(await mkdtemp(join(tmpdir(), 'pirig-children-')))
+    directories.push(dir)
+    const piParent = join(dir, 'pi-parent.jsonl')
+    const ompParent = join(dir, 'omp-parent.jsonl')
+    await writeFile(piParent, '{"type":"session","id":"pi-parent"}\n')
+    await writeFile(ompParent, '{"type":"session","id":"omp-parent"}\n')
+    // User forks of a main conversation name the original as parentSession and
+    // live beside it in the sessions root. They are not child agents.
+    await writeFile(join(dir, 'pi-fork.jsonl'), `${JSON.stringify({ type: 'session', id: 'pi-fork', parentSession: piParent })}\n` + record('u', null, 'user', 'Forked main'))
+    await writeFile(join(dir, 'omp-fork.jsonl'), `${JSON.stringify({ type: 'session', id: 'omp-fork', parentSession: ompParent })}\n` + record('u', null, 'user', 'Forked main'))
+    const authorizeParent = vi.fn(async (path: unknown) => {
+      if (path !== piParent && path !== ompParent) throw new TypeError('Unauthorized parent')
+      return path as string
+    })
+    const service = new OmpChildService({ authorizeParent, liveRoster: async () => undefined })
+    const rosterOf = async (parent: string, harness: 'pi' | 'omp') => {
+      const roster = await service.list(1, parent, harness)
+      if (!roster.supported) throw new Error('Expected a supported child roster')
+      return roster
+    }
+    expect((await rosterOf(piParent, 'pi')).children).toEqual([])
+    expect((await rosterOf(ompParent, 'omp')).children).toEqual([])
+
+    const piRoot = join(dir, 'pi-parent')
+    await mkdir(join(piRoot, 'run-1', 'run-0'), { recursive: true })
+    await writeFile(join(piRoot, 'run-1', 'run-0', 'session.jsonl'), `${JSON.stringify({ type: 'session', id: 'pi-child', parentSession: piParent })}\n` + record('u', null, 'user', 'Download file'))
+    expect(await service.list(1, piParent, 'pi')).toMatchObject({ supported: true, children: [{ task: 'Download file', status: 'running', runId: 'run-1' }] })
+    expect(await service.runningCounts(1, [{ parent: piParent, harness: 'pi' }, { parent: piParent, harness: 'pi' }])).toEqual({ [piParent]: 1 })
+    await mkdir(join(dir, 'subagent-artifacts'))
+    await writeFile(join(dir, 'subagent-artifacts', 'run-1_worker_meta.json'), JSON.stringify({ runId: 'run-1', exitCode: 0, agent: 'worker' }))
+    expect((await rosterOf(piParent, 'pi')).children).toMatchObject([{ title: 'worker', status: 'complete' }])
+    expect(await service.runningCounts(1, [{ parent: piParent, harness: 'pi' }])).toEqual({})
+
+    const ompRoot = join(dir, 'omp-parent')
+    await mkdir(ompRoot)
+    await writeFile(join(ompRoot, 'worker.jsonl'), `${JSON.stringify({ type: 'session', id: 'omp-child', parentSession: ompParent })}\n` + record('u', null, 'user', 'OMP child'))
+    const omp = await service.list(1, ompParent, 'omp')
+    expect(omp).toMatchObject({ supported: true, children: [{ title: 'worker', task: 'OMP child' }] })
+    expect(omp.supported && omp.children.some((child) => child.task === 'Forked main')).toBe(false)
+  })
+
   it('uses only matching live snapshot metadata and keeps completed transcripts after runtime exit', async () => {
     const f = await fixture()
     f.liveRoster.mockResolvedValue({ subagents: [{ id: 'worker', sessionFile: f.child, agent: 'Reviewer', status: 'running', task: 'Review changes' }] })

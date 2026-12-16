@@ -385,6 +385,19 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     verify(event)
     return service.history(event.sender.id, parent, childId, options, harnessId)
   })
+  handle('subagents:running-counts', async (event, parents) => {
+    const service = await children()
+    verify(event)
+    if (!Array.isArray(parents) || parents.length > 200) throw new TypeError('parents must be an array of at most 200 sessions')
+    const entries = parents.map((item, index) => {
+      const entry = requireRecord(item, `parents[${index}]`)
+      return {
+        parent: requireString(entry.parent, `parents[${index}].parent`, { min: 1, max: 4096 }),
+        harness: requireHarness(entry.harness),
+      }
+    })
+    return service.runningCounts(event.sender.id, entries)
+  })
   handle('agent:list', () => [...services.omp.agents.list(), ...services.pi.agents.list()])
 
   const catalogSources: Record<HarnessId, ModelCatalogProvider> = {

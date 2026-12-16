@@ -5,11 +5,12 @@ import {
   Terminal,
 } from 'lucide-react'
 import type { ApplicationMenuName, BackgroundTask, ProjectRecord, WorkspaceView } from '@/types/api'
+import type { ChildSession } from '@/types/subagents'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import { APP_SHORTCUT_KEYS } from '@/lib/app-shortcuts'
 import { shortcutLabel } from '@/lib/platform-shortcuts'
 import { BrowserGlobe, IconButton } from './ui'
-import { BackgroundTasksButton } from './BackgroundTasks'
+import { BackgroundTasksButton, type SubagentHistoryContext } from './BackgroundTasks'
 import { ProjectRunControl } from './ProjectRunControl'
 import type { ProjectScriptKind } from '@/lib/project-scripts'
 import type { MouseEvent } from 'react'
@@ -45,6 +46,10 @@ interface TitleToolbarProps {
   onToggleTerminal(): void
   onOpenBrowser(): void
   backgroundTasks?: BackgroundTask[]
+  runningSubagents?: ChildSession[]
+  subagentHistory?: SubagentHistoryContext
+  onOpenSubagent?(child: ChildSession, trigger: HTMLButtonElement): void
+  onStopSubagent?(child: ChildSession): Promise<boolean> | undefined
   onStopBackgroundTask?(id: string): Promise<boolean> | undefined
   onStopAllBackgroundTasks?(): Promise<void> | undefined
   activeProjectScriptKind?: ProjectScriptKind
@@ -54,7 +59,7 @@ interface TitleToolbarProps {
   platform?: NodeJS.Platform
 }
 
-export function TitleToolbar({ project, gitBranch, view, productName = 'PiRig', sidebarOpen, inspectorOpen, terminalOpen, backgroundTasks, onStopBackgroundTask, onStopAllBackgroundTasks, activeProjectScriptKind, onToggleSidebar, onToggleInspector, onToggleTerminal, onOpenBrowser, onRunProjectScript, onStopProjectScript, onSaveProjectScripts, platform = 'darwin' }: TitleToolbarProps) {
+export function TitleToolbar({ project, gitBranch, view, productName = 'PiRig', sidebarOpen, inspectorOpen, terminalOpen, backgroundTasks, runningSubagents, subagentHistory, onOpenSubagent, onStopSubagent, onStopBackgroundTask, onStopAllBackgroundTasks, activeProjectScriptKind, onToggleSidebar, onToggleInspector, onToggleTerminal, onOpenBrowser, onRunProjectScript, onStopProjectScript, onSaveProjectScripts, platform = 'darwin' }: TitleToolbarProps) {
   const { t } = useI18n()
   const sidebarShortcut = shortcutLabel(platform, APP_SHORTCUT_KEYS['toggle-sidebar'])
   const terminalShortcut = shortcutLabel(platform, APP_SHORTCUT_KEYS['toggle-terminal'])
@@ -73,7 +78,7 @@ export function TitleToolbar({ project, gitBranch, view, productName = 'PiRig', 
         {(gitBranch ?? project?.gitBranch) && view === 'session' ? <span className="branch-pill"><GitBranch size={12} />{gitBranch ?? project?.gitBranch}</span> : null}
       </div>
       <div className="title-toolbar__actions no-drag">
-        {backgroundTasks?.length ? <BackgroundTasksButton tasks={backgroundTasks} onStop={onStopBackgroundTask ?? (() => undefined)} onStopAll={onStopAllBackgroundTasks ?? (() => undefined)} /> : null}
+        {backgroundTasks?.length || runningSubagents?.length ? <BackgroundTasksButton tasks={backgroundTasks ?? []} subagents={runningSubagents} subagentHistory={subagentHistory} onOpenSubagent={onOpenSubagent} onStopSubagent={onStopSubagent} onStop={onStopBackgroundTask ?? (() => undefined)} onStopAll={onStopAllBackgroundTasks ?? (() => undefined)} /> : null}
         {view === 'session' && project && onRunProjectScript && onStopProjectScript && onSaveProjectScripts
           ? <ProjectRunControl project={project} activeKind={activeProjectScriptKind} onRun={onRunProjectScript} onStop={onStopProjectScript} onSave={onSaveProjectScripts} />
           : null}

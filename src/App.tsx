@@ -5,6 +5,7 @@ import { useBackgroundTasks } from '@/hooks/useBackgroundTasks'
 import { TerminalDrawerStack } from '@/components/TerminalDrawerStack'
 import { composerDraftScope } from '@/lib/composer-draft'
 import { compactPromptFor } from '@/lib/prompt-commands'
+import { stopPiSubagent } from '@/lib/subagent-stop'
 import { useCheckoutCatalog } from '@/hooks/useCheckoutCatalog'
 import { useGitStatus } from '@/hooks/useGitStatus'
 import { useSessionAttention } from '@/hooks/useSessionAttention'
@@ -39,6 +40,7 @@ import { ChildAgentList } from '@/components/ChildAgentList'
 import { FleetGrips } from '@/components/FleetGrips'
 import { useChildWorkspace } from '@/hooks/useChildWorkspace'
 import { useChildFleet } from '@/hooks/useChildFleet'
+import { useSubagentCounts } from '@/hooks/useSubagentCounts'
 import { useExtensionUi } from '@/hooks/useExtensionUi'
 import { useHarnessRefresh } from '@/hooks/useHarnessRefresh'
 import { useRuntimePrewarm } from '@/hooks/useRuntimePrewarm'
@@ -51,7 +53,7 @@ import { useToast } from '@/hooks/useToast'
 import { useAutoCompaction } from '@/hooks/useAutoCompaction'
 import { useWorkspaceActions } from '@/hooks/useWorkspaceActions'
 import { useWorkspaceRuntime } from '@/hooks/useWorkspaceRuntime'
-import { PREVIEW_TAB_ID, HARNESS_IDS, type CheckoutAction, type HarnessId, type RuntimeInfo, type PiRigApi, type AgentModelDescriptor, type AgentProviderDescriptor, type ProjectRecord, type QueuedPrompt, type ScheduleTiming, type SessionRecord, type TranscriptMessage, type WorkspaceView } from '@/types/api'
+import { PREVIEW_TAB_ID, HARNESS_IDS, type CheckoutAction, type HarnessId, type RuntimeInfo, type PiRigApi, type AgentModelDescriptor, type AgentProviderDescriptor, type ProjectRecord, type QueuedPrompt, type ScheduleTiming, type SessionRecord, type TranscriptMessage, type WorkspaceView, type ChildSession } from '@/types/api'
 
 const DemoApp = lazy(() => import('@/app/DemoApp'))
 const Transcript = lazy(() => import('@/components/Transcript').then((module) => ({ default: module.Transcript })))
@@ -166,20 +168,13 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
     })
   }, [activeHarness, settingsState.settings.modelRouting, settingsState.updateSettings])
   const activeSession = useMemo(() => sessions.find((session) => session.id === workspace.activeSessionId), [sessions, workspace.activeSessionId])
+  const subagentCounts = useSubagentCounts(bridge?.subagents, sessions)
   const backgroundTasks = useBackgroundTasks(bridge, {
     activeSessionFile: activeSession?.filePath,
     activeRuntimeId: workspace.runtime?.runtimeId,
     runtimeSessionsRef: workspace.runtimeSessionsRef,
     reportError,
   })
-  const backgroundTaskCounts = useMemo(() => {
-    const counts: Record<string, number> = {}
-    for (const session of sessions) {
-      const count = session.filePath ? backgroundTasks.sessionCounts[session.filePath] : undefined
-      if (count) counts[session.id] = count
-    }
-    return counts
-  }, [backgroundTasks.sessionCounts, sessions])
   const provider = useProviderCatalog({
     bridge,
     ready: settingsState.initialized,
@@ -229,7 +224,25 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
     terminalOpen, view,
   })
   const sidebarVisible = settingsState.sidebarOpen && !layout.sidebarSuppressed
-  const childHistory = useChildWorkspace({ bridge, parent: activeSession, harness: activeHarness, visible: view === 'session', rosterVisible: view === 'session', compact: layout.compactLayout, setSidebarOpen: settingsState.setSidebarOpen })
+  const childHarness = activeSession?.harness ?? activeHarness
+  const childHistory = useChildWorkspace({ bridge, parent: activeSession, harness: childHarness, visible: view === 'session', rosterVisible: view === 'session', compact: layout.compactLayout, setSidebarOpen: settingsState.setSidebarOpen })
+  const activeRunningSubagents = useMemo(
+    () => childHistory.roster?.kind === 'ready' ? childHistory.roster.children.filter((child) => child.status === 'running') : [],
+    [childHistory.roster],
+  )
+  const backgroundTaskCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    const activeRosterReady = childHistory.roster?.kind === 'ready'
+    for (const session of sessions) {
+      const taskCount = session.filePath ? backgroundTasks.sessionCounts[session.filePath] ?? 0 : 0
+      const subagentCount = session.id === activeSession?.id && activeRosterReady
+        ? activeRunningSubagents.length
+        : session.filePath ? subagentCounts[session.filePath] ?? 0 : 0
+      const total = taskCount + subagentCount
+      if (total) counts[session.id] = total
+    }
+    return counts
+  }, [activeRunningSubagents.length, activeSession?.id, backgroundTasks.sessionCounts, childHistory.roster, sessions, subagentCounts])
   const childFleet = useChildFleet(childHistory.roster, workspace.messages, workspace.viewKey)
   // Each child card rides with the message it was dispatched from, so a finished
   // fleet scrolls away with its turn instead of parking above the composer.
@@ -240,10 +253,24 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
     if (!childFleet || !api) return undefined
     const cards = new Map<string, ReactNode>()
     for (const [messageId, children] of childFleet.byMessage) {
-      cards.set(messageId, <ChildAgentList roster={{ ...childFleet.roster, children }} api={api} harness={activeHarness} shape={settingsState.settings.childCardShape} onOpen={childHistory.open} />)
+      cards.set(messageId, <ChildAgentList roster={{ ...childFleet.roster, children }} api={api} harness={childHarness} shape={settingsState.settings.childCardShape} onOpen={childHistory.open} />)
     }
     return cards
-  }, [activeHarness, bridge?.subagents, childFleet, childHistory.open, settingsState.settings.childCardShape])
+  }, [bridge?.subagents, childFleet, childHarness, childHistory.open, settingsState.settings.childCardShape])
+  const stopSubagent = useCallback(async (child: ChildSession): Promise<boolean> => {
+    const runtimeId = workspace.runtime?.runtimeId
+    if (!bridge || childHarness !== 'pi' || !runtimeId) {
+      reportError(new Error('Could not stop subagent: this session is not running'))
+      return false
+    }
+    const result = await stopPiSubagent(bridge, runtimeId, child.runId)
+    if (!result.ok) {
+      reportError(new Error(`Could not stop subagent: ${result.error}`))
+      return false
+    }
+    childHistory.refresh()
+    return true
+  }, [bridge, childHarness, childHistory.refresh, reportError, workspace.runtime?.runtimeId])
   const inspectorVisible = settingsState.inspectorOpen && !layout.inspectorSuppressed && !childHistory.isOpen
   const extension = useExtensionUi({
     bridge, askUserTimeoutMs: settingsState.settings.askUserTimeoutMs, activeRuntimeId: workspace.runtime?.runtimeId, runtimeSessionsRef: workspace.runtimeSessionsRef,
@@ -517,12 +544,12 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
     {sidebarVisible && initialized ? <Sidebar projects={projects} sessions={sessions} backgroundTaskCounts={backgroundTaskCounts} clearedAttention={clearedAttention} activeProjectId={activeProject?.id} activeSessionId={workspace.activeSessionId} activeView={view} activeHarness={activeHarness} harnesses={meta?.harnesses ?? null} updateState={appUpdates.state} onUpdateAction={appUpdates.act} onSelectHarness={selectHarness} projectSortMode={settingsState.settings.projectSortMode} {...sidebarActions} overlay={layout.compactLayout} platform={platform} /> : null}
     {sidebarVisible && initialized ? <button type="button" className="panel-scrim panel-scrim--sidebar" aria-label={t('app.scrim.closeSidebar')} onClick={toggleSidebar} /> : null}
     <div className="workbench" inert={layout.compactLayout && sidebarVisible ? true : undefined}>
-      <TitleToolbar project={view === 'session' ? activeProject : undefined} gitBranch={git.branch} view={view} productName={HARNESS_PRODUCT_NAMES[activeHarness]} sidebarOpen={sidebarVisible} inspectorOpen={inspectorVisible} terminalOpen={terminalOpen} backgroundTasks={backgroundTasks.tasks} onStopBackgroundTask={backgroundTasks.stop} onStopAllBackgroundTasks={backgroundTasks.stopAll} activeProjectScriptKind={activeProjectScriptKind(activeProjectScriptRun, activeProject?.id)} onRunProjectScript={startProjectScript} onStopProjectScript={stopProjectScript} onSaveProjectScripts={saveProjectScripts} onToggleSidebar={toggleSidebar} onToggleInspector={toggleInspector} onToggleTerminal={toggleTerminal} onOpenBrowser={openBrowser} platform={platform} />
+      <TitleToolbar project={view === 'session' ? activeProject : undefined} gitBranch={git.branch} view={view} productName={HARNESS_PRODUCT_NAMES[activeHarness]} sidebarOpen={sidebarVisible} inspectorOpen={inspectorVisible} terminalOpen={terminalOpen} backgroundTasks={backgroundTasks.tasks} runningSubagents={activeRunningSubagents} subagentHistory={bridge?.subagents && activeSession?.filePath ? { api: bridge.subagents, parentFile: activeSession.filePath, harness: childHarness } : undefined} onOpenSubagent={childHistory.open} onStopSubagent={childHarness === 'pi' ? stopSubagent : undefined} onStopBackgroundTask={backgroundTasks.stop} onStopAllBackgroundTasks={backgroundTasks.stopAll} activeProjectScriptKind={activeProjectScriptKind(activeProjectScriptRun, activeProject?.id)} onRunProjectScript={startProjectScript} onStopProjectScript={stopProjectScript} onSaveProjectScripts={saveProjectScripts} onToggleSidebar={toggleSidebar} onToggleInspector={toggleInspector} onToggleTerminal={toggleTerminal} onOpenBrowser={openBrowser} platform={platform} />
       <div className="workbench__content"><SessionWorkspace layout={layout} childPane={childHistory.pane} hidden={view !== 'session'}>
         <div ref={layout.sessionWorkspaceRef} className="conversation-column">
           {view === 'session' ? <main className="conversation-pane">
             <FleetGrips />
-            <Suspense fallback={<LoadingPanel label="app.loading.conversation" />}><Transcript key={workspace.viewKey} messages={workspace.messages} harness={activeHarness} loading={workspace.loadingSession} active={busy || activeSession?.status === 'running'} showReasoning={settingsState.settings.showReasoningSummaries} showTools={settingsState.settings.showToolCalls} onOpenLink={openTranscriptLink} onOpenPath={openLocalFile} onSuggestion={(prompt) => { void sendPrompt(prompt).catch(() => undefined) }} suggestionsDisabled={!activeProject || workspace.loadingSession || submitting} autoRead={settingsState.settings.tts.autoRead} bottomDockHasChanges={Boolean(git.files.length && settingsState.settings.showFileChangesPopup && !changesCardDismissed)} queuedMessageCount={queuedMessages.length + harnessQueuedMessageCount} onOpenSessionReference={openSessionReference} onFork={forkMessage} childCards={childCards} trailing={<ChildAgentList roster={childFleet?.tail.length ? { ...childFleet.roster, children: childFleet.tail } : undefined} api={bridge?.subagents} harness={activeHarness} shape={settingsState.settings.childCardShape} onOpen={childHistory.open} />} /></Suspense>
+            <Suspense fallback={<LoadingPanel label="app.loading.conversation" />}><Transcript key={workspace.viewKey} messages={workspace.messages} harness={activeHarness} loading={workspace.loadingSession} active={busy || activeSession?.status === 'running'} showReasoning={settingsState.settings.showReasoningSummaries} showTools={settingsState.settings.showToolCalls} onOpenLink={openTranscriptLink} onOpenPath={openLocalFile} onSuggestion={(prompt) => { void sendPrompt(prompt).catch(() => undefined) }} suggestionsDisabled={!activeProject || workspace.loadingSession || submitting} autoRead={settingsState.settings.tts.autoRead} bottomDockHasChanges={Boolean(git.files.length && settingsState.settings.showFileChangesPopup && !changesCardDismissed)} queuedMessageCount={queuedMessages.length + harnessQueuedMessageCount} onOpenSessionReference={openSessionReference} onFork={forkMessage} childCards={childCards} trailing={<ChildAgentList roster={childFleet?.tail.length ? { ...childFleet.roster, children: childFleet.tail } : undefined} api={bridge?.subagents} harness={childHarness} shape={settingsState.settings.childCardShape} onOpen={childHistory.open} />} /></Suspense>
             <ConversationDock>
               {git.files.length && settingsState.settings.showFileChangesPopup && !changesCardDismissed ? <ChangesCard git={git} onOpenChanges={openChanges} onClose={() => setChangesCardDismissed(true)} /> : null}
               <Composer key={workspaceViewKey} draftKey={composerDraftScope(activeProject?.id, workspace.activeSessionId)} busy={busy} submitting={submitting} starting={submitting && !workspace.runtime} loading={workspace.loadingSession} disabled={!activeProject} messageEnterAction={settingsState.settings.messageEnterAction} model={provider.model} effort={provider.effort} modelsByProvider={provider.modelsByProvider} providers={provider.catalog?.providers ?? EMPTY_PROVIDERS} reasoningLevels={provider.reasoningLevels} fast={provider.fast} fastSupported={Boolean(provider.selectedModel?.fastModeSupported)} fastAvailable={workspace.runtime?.fastModeAvailable !== false} checkoutCatalog={checkoutCatalog} checkoutLabel={git.branch ?? activeProject?.gitBranch ?? activeProject?.name} checkoutsLoading={checkoutsLoading} onExecuteCheckout={bridge && activeProject && !activeProject.inferred && checkoutCatalog ? executeCheckout : undefined} harness={activeHarness} imageInputSupported={Boolean(provider.selectedModel?.input.includes('image'))} contextUsage={workspace.runtime?.contextUsage} sessionUsage={workspace.runtime?.sessionUsage} messages={workspace.messages} promptPrefix={workspace.runtime?.promptPrefix} executingModel={workspace.runtime?.executingModel} skills={pluginSkills.skills} sessions={mentionableSessions} annotations={browserAnnotations.annotations} terminalSelection={terminalSelection} getTerminalContext={getTerminalContext} queuedMessages={trayPrompts} harnessQueuedMessageCount={harnessQueuedMessageCount} onDeleteQueuedMessage={removeQueuedMessage} onEditQueuedMessage={removeQueuedMessage} sendSignal={browserAnnotations.sendSignal} onModelChange={provider.changeModel} onEffortChange={provider.changeEffort} onFastChange={provider.changeFast} onSend={sendPrompt} onStop={stopRuntime} onCompact={() => { void sendPrompt(compactPromptFor(settingsState.settings.compactKeepTurns), [], 'queue').catch(() => undefined) }} compacting={Boolean(workspace.runtime?.isCompacting)} onRemoveAnnotation={browserAnnotations.remove} onClearAnnotations={browserAnnotations.clear} onClearTerminalSelection={clearTerminalSelection} />

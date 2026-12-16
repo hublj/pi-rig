@@ -8,14 +8,14 @@ import type { HarnessId, PiRigApi, SessionRecord } from '../../src/types/api'
 import type { ChildRoster, ChildSession } from '../../src/types/subagents'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const parent: SessionRecord = { id: 'parent', harness: 'omp', filePath: '/parent.jsonl', projectPath: '/project', title: 'Parent', status: 'running', depth: 0, createdAt: '', updatedAt: '' }
+const baseParent: SessionRecord = { id: 'parent', harness: 'omp', filePath: '/parent.jsonl', projectPath: '/project', title: 'Parent', status: 'running', depth: 0, createdAt: '', updatedAt: '' }
 const child: ChildSession = { id: 'child', title: 'Check Git', status: 'running', updatedAt: '' }
 let root: Root
 let host: HTMLDivElement
 let state: ReturnType<typeof useChildWorkspace>
 beforeEach(() => { host = document.createElement('div'); document.body.append(host); root = createRoot(host); vi.useFakeTimers() })
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.useRealTimers() })
-function Probe({ bridge, harness = 'omp', visible = true, rosterVisible = true }: { bridge: PiRigApi; harness?: HarnessId; visible?: boolean; rosterVisible?: boolean }) {
+function Probe({ bridge, harness = 'omp', parent = { ...baseParent, harness }, visible = true, rosterVisible = true }: { bridge: PiRigApi; harness?: HarnessId; parent?: SessionRecord; visible?: boolean; rosterVisible?: boolean }) {
   state = useChildWorkspace({ bridge, parent, harness, visible, rosterVisible, compact: false, setSidebarOpen: () => undefined })
   return state.roster ? <ChildSessionRows roster={state.roster} /> : null
 }
@@ -25,9 +25,21 @@ it.each<HarnessId>(['pi', 'omp'])('requests the child roster for %s while the se
   const bridge = { subagents: { list, history: vi.fn() } } as unknown as PiRigApi
   await act(async () => root.render(<Probe bridge={bridge} harness={harness} />))
   await act(async () => { await vi.advanceTimersByTimeAsync(1) })
-  expect(list).toHaveBeenCalledWith(parent.filePath, harness)
+  expect(list).toHaveBeenCalledWith(baseParent.filePath, harness)
   expect(state.roster?.kind).toBe('ready')
   expect(host.textContent).toContain('Check Git')
+})
+
+it('uses the session harness instead of a mismatched global harness for roster and history', async () => {
+  const piParent: SessionRecord = { ...baseParent, harness: 'pi' }
+  const list = vi.fn(async () => ({ supported: true, children: [child], truncated: false }) as ChildRoster)
+  const history = vi.fn(async () => ({ messages: [], newerCursor: 'tail', reset: false, truncated: false }))
+  const bridge = { subagents: { list, history } } as unknown as PiRigApi
+  await act(async () => root.render(<Probe bridge={bridge} harness="omp" parent={piParent} />))
+  await act(async () => { await vi.advanceTimersByTimeAsync(1) })
+  expect(list).toHaveBeenCalledWith(piParent.filePath, 'pi')
+  await act(async () => host.querySelector<HTMLButtonElement>('.child-session-row')!.click())
+  expect(history).toHaveBeenCalledWith(piParent.filePath, child.id, undefined, 'pi')
 })
 
 it('requests nothing without an open session', async () => {

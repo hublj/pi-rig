@@ -75,6 +75,7 @@ const api: PiRigApi = {
   subagents: {
     list: (parent, harness) => invoke('subagents:list', parent, harness),
     history: (parent, childId, options, harness) => invoke('subagents:history', parent, childId, options, harness),
+    runningCounts: (parents) => invoke('subagents:running-counts', parents),
   },
   agent: {
     start: (options) => invoke('agent:start', options),

@@ -25,6 +25,9 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
   setSidebarOpen(open: boolean): void
 }) {
   const api = bridge?.subagents
+  // A session's own harness wins: switching the global harness must never make
+  // a Pi session authorize its children against OMP's session directory (or vice versa).
+  const childHarness = parent?.harness ?? harness
   const parentFile = visible ? parent?.filePath : undefined
   const [rosterState, setRosterState] = useState<RosterState>()
   const [selection, setSelection] = useState<{ parentFile: string; child: ChildSession }>()
@@ -43,7 +46,7 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
       if (pending || document.visibilityState === 'hidden') return
       pending = true
       try {
-        const result = await api.list(parentFile, harness)
+        const result = await api.list(parentFile, childHarness)
         if (alive) setRosterState({ parentFile, result })
       } catch (error) {
         if (alive) setRosterState({ parentFile, error: errorMessage(error) })
@@ -54,13 +57,13 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
     const onVisible = () => { if (document.visibilityState !== 'hidden') void refresh() }
     document.addEventListener('visibilitychange', onVisible)
     return () => { alive = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
-  }, [api, harness, observeRoster, parentFile, revision])
+  }, [api, childHarness, observeRoster, parentFile, revision])
   const open = useCallback((child: ChildSession, trigger: HTMLButtonElement) => {
     if (!parentFile) return
     triggerRef.current = trigger
     setSelection({ parentFile, child })
     if (compact) setSidebarOpen(false)
-  }, [compact, harness, parentFile, setSidebarOpen])
+  }, [compact, parentFile, setSidebarOpen])
   const close = useCallback(() => {
     setSelection(undefined)
     if (triggerRef.current?.isConnected) triggerRef.current.focus()
@@ -68,7 +71,7 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
   const currentRoster = rosterState?.parentFile === parentFile ? rosterState : undefined
   const result = currentRoster && 'result' in currentRoster ? currentRoster.result : undefined
   const child = selected && (result?.supported ? result.children.find((item) => item.id === selected.child.id) : undefined) || selected?.child
-  const history = useChildHistory(api, child ? parentFile : undefined, child?.id, harness)
+  const history = useChildHistory(api, child ? parentFile : undefined, child?.id, childHarness)
   const retry = useCallback(() => setRevision((value) => value + 1), [])
   const roster = useMemo<ChildRosterView | undefined>(() => {
     // Harnesses without child history get no roster at all, so no note is shown in the sidebar.
@@ -77,12 +80,14 @@ export function useChildWorkspace({ bridge, parent, harness, visible, rosterVisi
     if (!result) return { kind: 'loading', parentFile }
     if (!result.supported) return
     return { kind: 'ready', parentFile, children: result.children, truncated: result.truncated, selectedId: child?.id, onSelect: open }
-  }, [api, child?.id, currentRoster, harness, open, parentFile, result, retry])
+  }, [api, child?.id, childHarness, currentRoster, open, parentFile, result, retry])
   return {
     roster,
     /** Open one child in the pane — the card in the transcript calls this. */
     open,
+    /** Re-read the roster now instead of waiting for the poll timer. */
+    refresh: retry,
     isOpen: Boolean(child),
-    pane: child ? <Suspense fallback={<LoadingChildPane />}><ChildHistoryPane key={`${parentFile}\0${child.id}`} child={child} state={history.state} harness={harness} onClose={close} onLoadEarlier={history.loadEarlier} onRefresh={history.refresh} onLatest={history.latest} /></Suspense> : null,
+    pane: child ? <Suspense fallback={<LoadingChildPane />}><ChildHistoryPane key={`${parentFile}\0${child.id}`} child={child} state={history.state} harness={childHarness} onClose={close} onLoadEarlier={history.loadEarlier} onRefresh={history.refresh} onLatest={history.latest} /></Suspense> : null,
   }
 }

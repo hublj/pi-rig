@@ -156,6 +156,7 @@ export interface PiRigApi {
   subagents: {
     list(parentSessionFile: string, harness: HarnessId): Promise<ChildRoster>
     history(parentSessionFile: string, childId: string, options?: ChildHistoryOptions, harness?: HarnessId): Promise<ChildHistoryPage>
+    runningCounts(parents: ReadonlyArray<{ parent: string; harness: HarnessId }>): Promise<Record<string, number>>
   }
   agent: {
     start(options: { cwd: string; sessionPath?: string; model?: string; thinking?: string; fast?: boolean; harness?: HarnessId }): Promise<RuntimeInfo>

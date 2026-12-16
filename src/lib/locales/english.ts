@@ -187,7 +187,7 @@ export const englishCatalog = {
   'sidebar.searchAria': 'Search projects and sessions',
   'sidebar.clearSearch': 'Clear search',
   'sidebar.agentWorking': 'Agent working',
-  'sidebar.backgroundTasksCount': 'Background tasks: {count}',
+  'sidebar.backgroundTasksCount': 'Running: {count}',
   'sidebar.noMatchingWork': 'No matching work',
   'sidebar.expandProject': 'Expand {name}',
   'sidebar.collapseProject': 'Collapse {name}',
@@ -254,9 +254,13 @@ export const englishCatalog = {
   'toolbar.toggleInspector': 'Toggle inspector',
 
   // Title-bar background task list.
-  'backgroundTasks.tooltip': 'Show background tasks ({count} running)',
+  'backgroundTasks.tooltip': 'Show background tasks and subagents ({count} running)',
   'backgroundTasks.button': 'Tasks',
   'backgroundTasks.title': 'Background tasks',
+  'backgroundTasks.tasks': 'Background tasks',
+  'backgroundTasks.subagents': 'Subagents',
+  'backgroundTasks.view': 'View',
+  'backgroundTasks.steps': 'Steps',
   'backgroundTasks.summary': '{count} running · {total} total',
   'backgroundTasks.stopAll': 'Stop all',
   'backgroundTasks.stop': 'Stop',

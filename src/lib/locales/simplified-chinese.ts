@@ -175,7 +175,7 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'sidebar.searchAria': '搜索项目和会话',
   'sidebar.clearSearch': '清除搜索',
   'sidebar.agentWorking': '智能体工作中',
-  'sidebar.backgroundTasksCount': '后台任务 {count} 个',
+  'sidebar.backgroundTasksCount': '运行中 {count} 个',
   'sidebar.noMatchingWork': '无匹配项',
   'sidebar.expandProject': '展开{name}',
   'sidebar.collapseProject': '收起{name}',
@@ -237,9 +237,13 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'toolbar.toggleInspector': '切换检查器',
 
   // 标题栏后台任务列表。
-  'backgroundTasks.tooltip': '查看后台任务（{count} 个运行中）',
+  'backgroundTasks.tooltip': '查看后台任务与子代理（{count} 个运行中）',
   'backgroundTasks.button': '后台',
   'backgroundTasks.title': '后台任务',
+  'backgroundTasks.tasks': '后台任务',
+  'backgroundTasks.subagents': '子代理',
+  'backgroundTasks.view': '查看',
+  'backgroundTasks.steps': '执行步骤',
   'backgroundTasks.summary': '{count} 个运行中 · 共 {total} 个',
   'backgroundTasks.stopAll': '全部终止',
   'backgroundTasks.stop': '终止',

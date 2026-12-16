@@ -178,7 +178,7 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'sidebar.searchAria': 'プロジェクトとセッションを検索',
   'sidebar.clearSearch': '検索をクリア',
   'sidebar.agentWorking': 'エージェントが実行中',
-  'sidebar.backgroundTasksCount': 'バックグラウンドタスク {count} 件',
+  'sidebar.backgroundTasksCount': '実行中 {count} 件',
   'sidebar.noMatchingWork': '一致する作業はありません',
   'sidebar.expandProject': '{name} を展開',
   'sidebar.collapseProject': '{name} を折りたたむ',
@@ -242,9 +242,13 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'toolbar.toggleInspector': 'インスペクターを切り替え',
 
   // タイトルバーのバックグラウンドタスク一覧。
-  'backgroundTasks.tooltip': 'バックグラウンドタスクを表示（実行中 {count} 件）',
+  'backgroundTasks.tooltip': 'バックグラウンドタスクとサブエージェントを表示（実行中 {count} 件）',
   'backgroundTasks.button': 'タスク',
   'backgroundTasks.title': 'バックグラウンドタスク',
+  'backgroundTasks.tasks': 'バックグラウンドタスク',
+  'backgroundTasks.subagents': 'サブエージェント',
+  'backgroundTasks.view': '表示',
+  'backgroundTasks.steps': '実行ステップ',
   'backgroundTasks.summary': '実行中 {count} 件 · 全 {total} 件',
   'backgroundTasks.stopAll': 'すべて停止',
   'backgroundTasks.stop': '停止',

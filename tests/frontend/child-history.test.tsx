@@ -23,7 +23,7 @@ describe('selected child history ownership', () => {
   it('ignores a late response after switching children and never sends child commands', async () => {
     let resolveFirst!: (value: ChildHistoryPage) => void
     const history = vi.fn().mockImplementationOnce(() => new Promise<ChildHistoryPage>((resolve) => { resolveFirst = resolve })).mockResolvedValue(page(['second']))
-    const api = { list: vi.fn(), history }
+    const api = { list: vi.fn(), history, runningCounts: vi.fn() }
     await act(async () => root.render(<Probe api={api} child="one" />))
     await act(async () => root.render(<Probe api={api} child="two" />))
     await act(async () => resolveFirst(page(['stale'])))
@@ -37,7 +37,7 @@ describe('selected child history ownership', () => {
 
   it('prepends older pages without changing the append cursor, pauses polling, and can return to latest', async () => {
     const history = vi.fn().mockResolvedValueOnce(page(['b'], 'new-b', 'older-b')).mockResolvedValueOnce(page(['a', 'b'], 'rewind', undefined)).mockResolvedValueOnce(page(['c'], 'new-c', 'older-c')).mockResolvedValueOnce(page(['d'], 'new-d'))
-    const api = { list: vi.fn(), history }
+    const api = { list: vi.fn(), history, runningCounts: vi.fn() }
     await act(async () => root.render(<Probe api={api} child="one" />))
     await act(async () => state.loadEarlier())
     expect(history).toHaveBeenLastCalledWith('/parent.jsonl', 'one', { cursor: 'older-b', direction: 'older' }, 'omp')
@@ -54,7 +54,7 @@ describe('selected child history ownership', () => {
 
   it('replaces history on reset and bounds retained messages while following', async () => {
     const history = vi.fn().mockResolvedValueOnce(page(['old'], 'old-cursor', 'older')).mockResolvedValueOnce({ ...page(Array.from({ length: 1_100 }, (_, index) => String(index)), 'reset', 'reset-older'), reset: true })
-    const api = { list: vi.fn(), history }
+    const api = { list: vi.fn(), history, runningCounts: vi.fn() }
     await act(async () => root.render(<Probe api={api} child="one" />))
     await act(async () => vi.advanceTimersByTime(1_500))
     expect(state.state.messages).toHaveLength(1_000)
