@@ -110,6 +110,7 @@ describe('registerIpc verify gate', () => {
     for (const channel of ['subagents:list', 'subagents:history']) {
       await expect(handlers.get(channel)!(event, '/parent.jsonl', 'omp')).rejects.toThrow('not authorized')
     }
+    await expect(handlers.get('subagents:running-counts')!(event, [{ parent: '/parent.jsonl', harness: 'omp' }])).rejects.toThrow('not authorized')
     registration.authorize(event.sender as never)
     registration.revoke(event.sender.id)
     await expect(handlers.get('subagents:list')!(event, '/parent.jsonl', 'omp')).rejects.toThrow('not authorized')

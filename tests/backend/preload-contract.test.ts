@@ -42,6 +42,7 @@ const INVOKE_CASES: Array<[domain: string, method: string, channel: string, args
   ['sessions', 'archive', 'sessions:archive', ['/session.jsonl', true]],
   ['subagents', 'list', 'subagents:list', ['/parent.jsonl', 'omp']],
   ['subagents', 'history', 'subagents:history', ['/parent.jsonl', 'opaque-child', { cursor: 'opaque-cursor', direction: 'older' }, 'omp']],
+  ['subagents', 'runningCounts', 'subagents:running-counts', [[{ parent: '/parent.jsonl', harness: 'omp' }]]],
   ['agent', 'start', 'agent:start', [{ cwd: '/repo' }]],
   ['agent', 'command', 'agent:command', ['runtime', { type: 'abort' }]],
   ['agent', 'stop', 'agent:stop', ['runtime']],

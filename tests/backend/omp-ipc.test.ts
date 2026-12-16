@@ -266,6 +266,25 @@ describe('harness-aware IPC routing', () => {
     expect(harness.services.pi.sessions.requireSessionPath).toHaveBeenCalledWith(PI_SESSION)
   })
 
+  it('routes subagents:running-counts and rejects malformed parent lists', async () => {
+    await expect(harness.invoke('subagents:running-counts', [
+      { parent: PI_SESSION, harness: 'pi' },
+      { parent: OMP_SESSION, harness: 'omp' },
+      { parent: OMP_SESSION, harness: 'omp' },
+      { parent: OMP_SESSION, harness: 'pi' },
+    ])).resolves.toEqual({})
+    expect(harness.services.pi.sessions.requireSessionPath).toHaveBeenCalledWith(PI_SESSION)
+    expect(harness.services.omp.sessions.requireSessionPath).toHaveBeenCalledWith(OMP_SESSION)
+    await expect(harness.invoke('subagents:running-counts', [])).resolves.toEqual({})
+
+    for (const parents of [undefined, null, {}, 'parents', Array.from({ length: 201 }, () => ({ parent: OMP_SESSION, harness: 'omp' }))]) {
+      await expect(harness.invoke('subagents:running-counts', parents)).rejects.toThrow(/parents must be an array/)
+    }
+    await expect(harness.invoke('subagents:running-counts', [null])).rejects.toThrow(/parents\[0\]/)
+    await expect(harness.invoke('subagents:running-counts', [{ parent: '', harness: 'omp' }])).rejects.toThrow(/parents\[0\]\.parent/)
+    await expect(harness.invoke('subagents:running-counts', [{ parent: OMP_SESSION, harness: 'OMP' }])).rejects.toThrow('Invalid harness')
+  })
+
   it('routes agent:start by harness and strips the routing field before the manager sees it', async () => {
     await expect(harness.invoke('agent:start', { cwd: '/work', harness: 'omp' })).resolves.toEqual({ started: 'omp', options: { cwd: '/work' } })
     expect(harness.services.omp.agents.start).toHaveBeenCalledWith({ cwd: '/work' })
