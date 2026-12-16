@@ -18,17 +18,20 @@ type ToolCall = Extract<MessagePart, { type: 'toolCall' }>
 const DELEGATING_TOOL = /^(delegate|sub-?agent|task|spawn(_agent)?)$/i
 
 /**
- * Pi's one subagent tool also answers status, list and wait questions without
- * spawning anything; OMP's task and the delegate aliases have no action field.
+ * Pi's subagent tool uses any non-empty `action` for management/control and
+ * omits it to execute; OMP's task tool never carries an action. Keep explicit
+ * spawn verbs working for other delegating tools, but never let calls such as
+ * `children.list`, `status` or `resume` spend a turn's capacity.
  */
-const NON_SPAWN_ACTION = /^(status|list|wait|result|results|inspect|logs?|cancel|kill|stop|close|resume)$/i
+const SPAWN_ACTION = /^(spawn|run|start|launch|execute|dispatch|delegate|create)$/i
 
 function isSpawnCall(part: ToolCall): boolean {
   if (!DELEGATING_TOOL.test(part.name)) return false
   const args = part.args
   if (!args || typeof args !== 'object') return true
   const action = (args as Record<string, unknown>).action
-  return !(typeof action === 'string' && NON_SPAWN_ACTION.test(action.trim()))
+  if (typeof action !== 'string' || !action.trim()) return true
+  return SPAWN_ACTION.test(action.trim())
 }
 
 function firstText(...values: unknown[]): string | undefined {
@@ -36,23 +39,71 @@ function firstText(...values: unknown[]): string | undefined {
   return undefined
 }
 
-/**
- * The task texts one call hands out: OMP fans a single `task` call into a list,
- * every other harness starts one child per call.
- */
-function spawnTexts(args: unknown): string[] {
-  const value = args && typeof args === 'object' ? (args as Record<string, unknown>) : undefined
-  if (!value) return []
-  if (Array.isArray(value.tasks)) {
-    return value.tasks
-      .map((entry) => {
-        const task = entry && typeof entry === 'object' ? (entry as Record<string, unknown>) : {}
-        return firstText(task.task, task.prompt, task.description, task.instruction)
-      })
-      .filter((text): text is string => Boolean(text))
+const NESTED_ARG_KEYS = ['args', 'options', 'params'] as const
+
+function chainEntries(chain: unknown[]): unknown[] {
+  const entries: unknown[] = []
+  for (const step of chain) {
+    if (!step || typeof step !== 'object') continue
+    const record = step as Record<string, unknown>
+    if (Array.isArray(record.parallel)) entries.push(...record.parallel)
+    else entries.push(record)
   }
-  const text = firstText(value.task, value.prompt, value.description, value.instruction)
-  return text ? [text] : []
+  return entries
+}
+
+/**
+ * One child per entry in a parallel `tasks` list or sequential `chain`. Pi's
+ * workflow calls wrap those under nested `args` (`{ workflow: "parallel",
+ * args: { tasks: [...] } }`), while OMP and structured workflows keep them at
+ * the top level, so unwrap the containers a workflow may use.
+ */
+function childEntries(args: unknown, depth = 0): unknown[] | undefined {
+  if (!args || typeof args !== 'object' || Array.isArray(args) || depth > 3) return undefined
+  const record = args as Record<string, unknown>
+  if (Array.isArray(record.tasks)) return record.tasks
+  if (Array.isArray(record.chain)) return chainEntries(record.chain)
+  for (const key of NESTED_ARG_KEYS) {
+    const nested = record[key]
+    if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+      const found = childEntries(nested, depth + 1)
+      if (found) return found
+    }
+  }
+  return undefined
+}
+
+function singleTaskText(value: unknown, depth = 0): string | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || depth > 3) return undefined
+  const record = value as Record<string, unknown>
+  const direct = firstText(record.task, record.prompt, record.description, record.instruction)
+  if (direct) return direct
+  for (const key of NESTED_ARG_KEYS) {
+    const nested = singleTaskText(record[key], depth + 1)
+    if (nested) return nested
+  }
+  return undefined
+}
+
+function entryText(entry: unknown): string | undefined {
+  return singleTaskText(entry)
+}
+
+/**
+ * The task texts one call hands out, plus how many children it can start. OMP
+ * fans a single `task` call into a list, every other harness starts one child
+ * per call, and Pi's workflow wrapper nests its task list under `args`.
+ */
+function spawnPlan(args: unknown): { texts: string[]; slots: number } {
+  const entries = childEntries(args)
+  if (entries) {
+    return {
+      texts: entries.map(entryText).filter((text): text is string => Boolean(text)),
+      slots: Math.max(1, entries.length),
+    }
+  }
+  const text = singleTaskText(args)
+  return { texts: text ? [text] : [], slots: 1 }
 }
 
 /** Whitespace-free task text, with the framing each harness adds to the roster. */
@@ -94,8 +145,8 @@ function dispatchAnchors(turns: TranscriptMessage[]): SpawnCall[] {
     for (const part of turn.parts) {
       if (part.type === 'toolCall') {
         if (!isSpawnCall(part)) continue
-        const texts = spawnTexts(part.args)
-        pending.push({ turnId: turn.id, name: part.name, texts, slots: Math.max(1, texts.length) })
+        const plan = spawnPlan(part.args)
+        pending.push({ turnId: turn.id, name: part.name, texts: plan.texts, slots: plan.slots })
       } else if (part.type === 'toolResult') {
         if (!part.name || !DELEGATING_TOOL.test(part.name)) continue
         const index = pending.findIndex((entry) => entry.name === part.name)

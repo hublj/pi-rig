@@ -146,6 +146,43 @@ describe('useChildFleet anchoring', () => {
     expect(idsAt(fleetView, 'c1')).toEqual(['c3'])
   })
 
+  it('anchors Pi parallel workflow fan-outs wrapped in nested workflow args', async () => {
+    const kids = [
+      { ...child('c1'), task: 'Task: alpha', updatedAt: '2026-12-15T02:00:01Z' },
+      { ...child('c2'), task: 'Task: beta', updatedAt: '2026-12-15T02:00:02Z' },
+    ]
+    const fleetView = await run(roster(kids), [
+      turn('a1', [call('subagent', { workflow: 'parallel', args: { tasks: [{ agent: 'delegate', task: 'alpha' }, { agent: 'delegate', task: 'beta' }] } })]),
+      toolRow('r1', result('subagent')),
+      turn('b1', [call('subagent', { action: 'children.list' })]),
+      toolRow('r2', result('subagent')),
+      turn('c1', [call('subagent', { action: 'resume', id: 'run' })]),
+      toolRow('r3', result('subagent')),
+    ])
+    expect(idsAt(fleetView, 'a1')).toEqual(['c1', 'c2'])
+    expect(idsAt(fleetView, 'b1')).toEqual([])
+    expect(idsAt(fleetView, 'c1')).toEqual([])
+    expect(fleetView.tail).toEqual([])
+  })
+
+  it('does not let management actions claim unmatched children', async () => {
+    const kids = [
+      { ...child('c1'), task: 'Task: alpha', updatedAt: '2026-12-15T02:00:01Z' },
+      { ...child('c2'), task: 'Task: orphan', updatedAt: '2026-12-15T02:00:02Z' },
+    ]
+    const fleetView = await run(roster(kids), [
+      turn('a1', [call('subagent', { workflow: 'parallel', args: { tasks: [{ agent: 'delegate', task: 'alpha' }] } })]),
+      toolRow('r1', result('subagent')),
+      turn('b1', [call('subagent', { action: 'children.list' })]),
+      toolRow('r2', result('subagent')),
+      turn('c1', [{ type: 'text', text: 'later turn' }]),
+    ])
+    expect(idsAt(fleetView, 'a1')).toEqual(['c1'])
+    expect(idsAt(fleetView, 'b1')).toEqual([])
+    expect(idsAt(fleetView, 'c1')).toEqual(['c2'])
+    expect(fleetView.tail).toEqual([])
+  })
+
   it('falls back to the conversation tail when no spawn turn survives', async () => {
     const fleetView = await run(roster([child('c1')]), [
       turn('a1', [call('subagent', { action: 'list' })]),

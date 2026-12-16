@@ -180,6 +180,34 @@ describe('replay: Pi subagent fan-out ownership', () => {
   })
 })
 
+describe('replay: Pi parallel workflow fan-out', () => {
+  it('keeps every recorded workflow child on one of the two spawn turns', async () => {
+    const children = fixtureChildren('pi-workflow-subagents')
+    const messages = await renderFixture('pi-workflow-subagents')
+    const fleetView = await run(roster(children), messages)
+    const turns = coalesceAssistantTurns(messages)
+    const workflowTaskCount = (part: MessagePart): number => {
+      if (part.type !== 'toolCall' || !/^subagent$/i.test(part.name)) return 0
+      const args = part.args && typeof part.args === 'object' ? (part.args as Record<string, unknown>) : {}
+      const nested = args.args && typeof args.args === 'object' ? (args.args as Record<string, unknown>) : undefined
+      const tasks = Array.isArray(args.tasks) ? args.tasks : Array.isArray(nested?.tasks) ? nested.tasks : undefined
+      return tasks?.length ?? 0
+    }
+    const spawnTurns = turns.filter((turn) => turn.parts.some((part) => workflowTaskCount(part) > 0))
+    expect(spawnTurns).toHaveLength(2)
+    expect(spawnTurns.map((turn) => (fleetView.byMessage.get(turn.id) ?? []).length)).toEqual([3, 12])
+    expect(fleetView.tail).toEqual([])
+    expect([...fleetView.byMessage.values()].flat()).toHaveLength(children.length)
+
+    const managementTurns = turns.filter((turn) => !spawnTurns.includes(turn)
+      && turn.parts.some((part) => part.type === 'toolCall' && /^subagent$/i.test(part.name)))
+    expect(managementTurns.length).toBeGreaterThan(0)
+    for (const turn of managementTurns) {
+      expect(fleetView.byMessage.get(turn.id) ?? [], `management turn ${turn.id}`).toEqual([])
+    }
+  })
+})
+
 describe('replay: OMP task fan-out', () => {
   it('keeps a single task call with three tasks in one card', async () => {
     const children = fixtureChildren('omp-subagent-fanout')
