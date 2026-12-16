@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Check,
   ChevronDown,
@@ -25,7 +25,7 @@ import { boundText } from '@/lib/render-bounds'
 import { transcriptText } from '@/lib/transcript-notes'
 import { MarkdownText } from '../MarkdownText'
 import { SyntaxText } from './syntax'
-import { groupWorkSteps } from './steps'
+import { groupWorkSteps, isActionStep } from './steps'
 
 function timestamp(value?: string | number): number | undefined {
   if (value === undefined) return undefined
@@ -294,7 +294,12 @@ function StepBody({ view, streaming }: { view: StepView; streaming: boolean }) {
   </div>
 }
 
-const StepRow = memo(function StepRow({ view, index, open, numbered, streaming, onToggle }: { view: StepView; index: number; open: boolean; numbered: boolean; streaming: boolean; onToggle(): void }) {
+/** Numbered steps are tool actions; a reasoning-only row is displayed but never counted or numbered. */
+function isActionView(view: StepView): boolean {
+  return Boolean(view.call || view.result)
+}
+
+const StepRow = memo(function StepRow({ view, index, open, numbered, streaming, onToggle }: { view: StepView; index: number | undefined; open: boolean; numbered: boolean; streaming: boolean; onToggle(key: string): void }) {
   const { t } = useI18n()
   const icon = view.tone === 'agent' ? <MessageCircle size={14} /> : view.tone === 'reasoning' ? <Rows2 size={14} /> : view.tone === 'compaction' ? <Layers3 size={14} /> : view.tone === 'note' || view.tone === 'narrative' ? <MessageCircle size={14} /> : toolIcon(view.tone)
   const state = view.state === 'failed'
@@ -311,10 +316,10 @@ const StepRow = memo(function StepRow({ view, index, open, numbered, streaming, 
       className="activity-tool__summary work-step__head"
       disabled={!view.expandable}
       aria-expanded={view.expandable ? open : undefined}
-      aria-label={t('transcript.stepAria', { index: index + 1, title: view.title })}
-      onClick={onToggle}
+      aria-label={index === undefined ? view.title : t('transcript.stepAria', { index: index + 1, title: view.title })}
+      onClick={() => onToggle(view.key)}
     >
-      {numbered ? <span className="work-step__index" aria-hidden="true">{index + 1}</span> : null}
+      {numbered && index !== undefined ? <span className="work-step__index" aria-hidden="true">{index + 1}</span> : null}
       <span className="activity-line__icon">{icon}</span>
       <span className="activity-line__kind">{view.title}</span>
       {view.preview && view.preview !== view.title ? <code className="activity-tool__preview"><SyntaxText text={view.preview} /></code> : null}
@@ -349,9 +354,29 @@ interface WorkStepsProps {
  * running opens its own body. A long turn therefore reads as a log that
  * advances step by step instead of one block that keeps growing.
  */
+interface CachedStepView {
+  parts: readonly MessagePart[]
+  streaming: boolean
+  isLast: boolean
+  noticeMode: boolean
+  t: ReturnType<typeof useI18n>['t']
+  view: StepView
+}
+
+/** Part objects keep their identity across streaming frames; only the growing tail is replaced. */
+function sameStepParts(left: readonly MessagePart[], right: readonly MessagePart[]): boolean {
+  if (left.length !== right.length) return false
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) return false
+  }
+  return true
+}
+
 export function WorkSteps({ parts, showReasoning, showTools, streaming = false, chrome = false, noticeMode = false, folded = false }: WorkStepsProps) {
   const { t } = useI18n()
   const [manual, setManual] = useState<Record<string, boolean>>({})
+  const viewCacheRef = useRef<Map<string, CachedStepView>>(new Map())
+  const runningKeyRef = useRef<string | undefined>(undefined)
   const visible = useMemo(() => parts.filter((part) => (
     part.type === 'compaction'
     || part.type === 'agentMessage'
@@ -361,17 +386,52 @@ export function WorkSteps({ parts, showReasoning, showTools, streaming = false, 
     || ((part.type === 'toolCall' || part.type === 'toolResult') && showTools)
   )), [parts, showReasoning, showTools])
   const steps = useMemo(() => groupWorkSteps(visible), [visible])
-  const views = useMemo(() => steps.flatMap((step, index) => {
-    const view = stepView(step, streaming, index === steps.length - 1, noticeMode, t)
-    return view ? [view] : []
-  }), [steps, streaming, noticeMode, t])
+  // Every delta rebuilds the parts array, so regrouping alone hands each step a
+  // fresh identity. Reuse the previous view for steps whose parts did not
+  // change: the memoized StepRow then skips them at streaming-frame rate and
+  // only the step that is actually growing re-renders.
+  const views = useMemo(() => {
+    const cache = viewCacheRef.current
+    const liveKeys = new Set<string>()
+    const next: StepView[] = []
+    steps.forEach((step, index) => {
+      const isLast = index === steps.length - 1
+      const cached = cache.get(step.key)
+      if (cached && cached.streaming === streaming && cached.isLast === isLast
+        && cached.noticeMode === noticeMode && cached.t === t && sameStepParts(cached.parts, step.parts)) {
+        liveKeys.add(step.key)
+        next.push(cached.view)
+        return
+      }
+      const view = stepView(step, streaming, isLast, noticeMode, t)
+      if (!view) {
+        cache.delete(step.key)
+        return
+      }
+      cache.set(step.key, { parts: step.parts, streaming, isLast, noticeMode, t, view })
+      liveKeys.add(step.key)
+      next.push(view)
+    })
+    for (const key of [...cache.keys()]) if (!liveKeys.has(key)) cache.delete(key)
+    return next
+  }, [steps, streaming, noticeMode, t])
   const steppable = useMemo(() => views.filter((view) => view.expandable), [views])
+  const stepIndexByKey = useMemo(() => {
+    const indexes = new Map<string, number>()
+    for (const view of views) if (isActionView(view)) indexes.set(view.key, indexes.size)
+    return indexes
+  }, [views])
   // Only the step still running stays open. A step that hands over to the next
   // one folds back to its single summary line, so a long turn reads as a log
   // that advances step by step instead of one block that keeps growing. A
   // manual open is remembered per step key and wins over the automatic rule.
   const runningKey = streaming ? [...steppable].reverse().find((view) => view.state === 'running')?.key : undefined
+  runningKeyRef.current = runningKey
   const isOpen = (key: string) => manual[key] ?? key === runningKey
+  // One stable handler keeps the rows' memo intact while the running step moves on.
+  const toggleStep = useCallback((key: string) => {
+    setManual((current) => ({ ...current, [key]: !(current[key] ?? key === runningKeyRef.current) }))
+  }, [])
 
   return <div className={`work-steps ${chrome ? 'has-chrome' : ''}`}>
     <ol className="work-steps__list">
@@ -383,7 +443,7 @@ export function WorkSteps({ parts, showReasoning, showTools, streaming = false, 
             ? <li className="work-steps__plain" key={view.key}><AgentActivityPart part={view.agent} /></li>
             : folded
               ? null
-              : <StepRow key={view.key} view={view} index={steppable.findIndex((step) => step.key === view.key)} open={isOpen(view.key)} numbered={chrome} streaming={streaming} onToggle={() => setManual((current) => ({ ...current, [view.key]: !(current[view.key] ?? view.key === runningKey) }))} />,
+              : <StepRow key={view.key} view={view} index={chrome ? stepIndexByKey.get(view.key) : undefined} open={isOpen(view.key)} numbered={chrome} streaming={streaming} onToggle={toggleStep} />,
       )}
     </ol>
   </div>
@@ -414,7 +474,9 @@ export function WorkDisclosure({ message, parts, showReasoning, showTools, runni
   // one click brings back the same step-by-step log the turn showed while it
   // ran, so a long conversation reads as answers instead of a work history.
   const [open, setOpen] = useState(false)
-  const stepCount = useMemo(() => groupWorkSteps(parts).length, [parts])
+  // Count every tool action in the turn: trailing activity rendered after the
+  // main work rail belongs to the same turn even though it renders elsewhere.
+  const stepCount = useMemo(() => running ? 0 : groupWorkSteps(message.parts).filter(isActionStep).length, [message.parts, running])
   if (running) {
     const status = liveWorkStatusKey(message.parts, showReasoning, showTools)
     return <section className="work-disclosure is-running" aria-label={t('transcript.agentWorkActivity')}>

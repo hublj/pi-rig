@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AssistantMessage } from '../../src/components/transcript/messages'
 import { WorkTimeline } from '../../src/components/transcript/timeline'
 import { replayAgentEvents } from '../../src/lib/events'
-import type { TranscriptMessage } from '../../src/types/api'
+import type { MessagePart, TranscriptMessage } from '../../src/types/api'
 
 let container: HTMLDivElement
 let root: Root
@@ -133,6 +133,100 @@ describe('timeline part identity', () => {
     renderTimeline(finished[0])
 
     expect(container.querySelector('.activity-agent__details')?.textContent).toContain('Subagent finished the review.')
+  })
+
+  it('reuses a cached step view when a streaming delta only grows the tail step', () => {
+    let firstStepReads = 0
+    const firstThinking = new Proxy<MessagePart>(
+      { type: 'thinking', partId: 'plan-1', text: 'Plan the edit.' },
+      { get(target, key, receiver) { if (key === 'text') firstStepReads += 1; return Reflect.get(target, key, receiver) } },
+    )
+    const tool: MessagePart = { type: 'toolCall', id: 'tool-1', name: 'Read', args: { path: 'a.ts' }, partId: 'call-1' }
+    const result: MessagePart = { type: 'toolResult', name: 'Read', text: 'ok', partId: 'result-1' }
+    const render = (tail: MessagePart) => act(() => {
+      root.render(createElement(WorkTimeline, {
+        parts: [firstThinking, tool, result, tail], showReasoning: true, showTools: true, streaming: true,
+      }))
+    })
+
+    render({ type: 'thinking', partId: 'plan-2', text: 'Working' })
+    expect(firstStepReads).toBe(1)
+
+    // The reducer replaces only the growing tail part; earlier step parts keep identity.
+    render({ type: 'thinking', partId: 'plan-2', text: 'Working on it' })
+    expect(firstStepReads).toBe(1)
+    expect(container.querySelector('.work-step__body')?.textContent).toContain('Working on it')
+
+    // The cached row still toggles open on click.
+    act(() => { (container.querySelectorAll('.work-step__head')[0] as HTMLButtonElement).click() })
+    expect(container.textContent).toContain('Plan the edit.')
+  })
+
+  it('displays reasoning rows without counting or numbering them as steps', () => {
+    act(() => {
+      root.render(createElement(AssistantMessage, {
+        message: {
+          id: 'think-not-a-step', role: 'assistant', timestamp: 1_000, startedAt: 1_000, completedAt: 4_000,
+          parts: [
+            { type: 'thinking', partId: 'plan-1', text: 'First thought.' },
+            { type: 'toolCall', id: 'tool-1', name: 'Read', args: { path: 'a.ts' }, partId: 'call-1' },
+            { type: 'toolResult', name: 'Read', text: 'ok', partId: 'result-1' },
+            { type: 'toolCall', id: 'tool-2', name: 'Bash', args: { command: 'ls' }, partId: 'call-2' },
+            { type: 'toolResult', name: 'Bash', text: 'out', partId: 'result-2' },
+            { type: 'thinking', partId: 'plan-3', text: 'Second thought.' },
+          ],
+        },
+        showReasoning: true,
+        showTools: true,
+      }))
+    })
+
+    // Two tool actions ran; the trailing reasoning row does not inflate the summary line.
+    expect(container.querySelector('.work-disclosure__button')?.textContent).toBe('Worked for 3s · 2 steps')
+
+    act(() => { container.querySelector<HTMLButtonElement>('.work-disclosure__button')?.click() })
+    const heads = [...container.querySelectorAll<HTMLButtonElement>('.work-step__head')]
+    expect(heads).toHaveLength(3)
+    expect(heads.map((head) => head.querySelector('.work-step__index')?.textContent ?? null)).toEqual(['1', '2', null])
+    expect(heads[0].getAttribute('aria-label')).toBe('Step 1: Read')
+    expect(heads[1].getAttribute('aria-label')).toBe('Step 2: Bash')
+    expect(heads[2].getAttribute('aria-label')).toBe('Thinking')
+
+    // The unnumbered reasoning row still expands its own text.
+    act(() => { heads[2].click() })
+    expect(container.textContent).toContain('Second thought.')
+  })
+
+  it('counts tool steps across trailing activity rendered after the final narrative', () => {
+    act(() => {
+      root.render(createElement(AssistantMessage, {
+        message: {
+          id: 'split-turn', role: 'assistant', timestamp: 1_000, startedAt: 1_000, completedAt: 4_000,
+          parts: [
+            { type: 'thinking', partId: 's-plan-1', text: 'Opening thought.' },
+            { type: 'text', partId: 's-text-1', text: 'First note before the call.' },
+            { type: 'toolCall', id: 's-tool-1', name: 'Read', args: { path: 'a.ts' }, partId: 's-call-1' },
+            { type: 'toolResult', name: 'Read', text: 'ok', partId: 's-result-1' },
+            { type: 'thinking', partId: 's-plan-2', text: 'Second thought before the final answer.' },
+            { type: 'text', partId: 's-text-2', text: 'This final answer run is deliberately the longest narrative in the turn so it anchors the split.' },
+            { type: 'toolCall', id: 's-tool-2', name: 'Bash', args: { command: 'ls' }, partId: 's-call-2' },
+            { type: 'toolResult', name: 'Bash', text: 'out', partId: 's-result-2' },
+            { type: 'thinking', partId: 's-plan-3', text: 'Closing thought.' },
+          ],
+        },
+        showReasoning: true,
+        showTools: true,
+      }))
+    })
+
+    // Both tool actions ran in the turn, even though the second one renders after the final answer.
+    expect(container.querySelector('.work-disclosure__button')?.textContent).toBe('Worked for 3s · 2 steps')
+
+    act(() => { container.querySelector<HTMLButtonElement>('.work-disclosure__button')?.click() })
+    const heads = [...container.querySelectorAll<HTMLButtonElement>('.work-step__head')]
+    const labels = heads.map((head) => head.getAttribute('aria-label'))
+    expect(labels).toEqual(['Thinking', 'Step 1: Read', 'Thinking', 'Bash', 'Thinking'])
+    expect(heads.map((head) => head.querySelector('.work-step__index')?.textContent ?? null)).toEqual([null, '1', null, null, null])
   })
 
   it('mints stable ids for reducer-created parts and preserves them across updates', () => {

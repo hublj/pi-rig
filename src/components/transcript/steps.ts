@@ -31,6 +31,15 @@ function absorbsAction(step: WorkStep): boolean {
 }
 
 /**
+ * Whether a grouped step is an action the turn actually took — it dispatched a
+ * tool call or received a tool result. A reasoning-only group is commentary on
+ * the work, so it stays out of step counts and step numbering.
+ */
+export function isActionStep(step: Pick<WorkStep, 'parts'>): boolean {
+  return step.parts.some((part) => part.type === 'toolCall' || part.type === 'toolResult')
+}
+
+/**
  * The step a result answers: results carry no call id, so they pair with the
  * most recent call that is still unanswered.
  */

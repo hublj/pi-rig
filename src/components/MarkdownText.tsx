@@ -139,7 +139,12 @@ const markdownComponents: Components = {
   ul: ({ node: _node, ...props }) => <ul {...props} dir="auto" />,
 }
 
-export const STREAMING_PARSE_INTERVAL_MS = 100
+/**
+ * How often a streaming message commits a fresh Markdown snapshot. ~20 updates
+ * per second keeps token flow visually continuous; the old 100ms cadence (10/s)
+ * made fast streams arrive in visible blocks.
+ */
+export const STREAMING_PARSE_INTERVAL_MS = 48
 
 export interface StreamingParseState {
   /** How much of the text is committed to the Markdown parser. */

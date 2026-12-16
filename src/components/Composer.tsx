@@ -43,6 +43,8 @@ import { CheckoutPicker } from './CheckoutPicker'
 interface ComposerProps {
   busy: boolean
   submitting?: boolean
+  /** True only while a cold harness start is in flight; warm sends reuse a resident child. */
+  starting?: boolean
   loading?: boolean
   disabled?: boolean
   model: string
@@ -109,6 +111,7 @@ const noop = () => undefined
 export const Composer = memo(function Composer({
   busy,
   submitting = false,
+  starting = false,
   loading = false,
   disabled,
   model,
@@ -333,7 +336,7 @@ export const Composer = memo(function Composer({
             value={value}
             disabled={disabled || loading}
             rows={2}
-            placeholder={disabled ? t('composer.placeholder.noProject') : loading ? t('composer.placeholder.loading') : submitting ? t('composer.placeholder.starting', { name: shortName }) : t('composer.placeholder.ask', { name: shortName })}
+            placeholder={disabled ? t('composer.placeholder.noProject') : loading ? t('composer.placeholder.loading') : submitting && starting ? t('composer.placeholder.starting', { name: shortName }) : t('composer.placeholder.ask', { name: shortName })}
             aria-label={t('composer.input.aria', { name: shortName })}
             role="combobox"
             aria-autocomplete="list"

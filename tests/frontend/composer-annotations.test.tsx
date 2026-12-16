@@ -74,13 +74,17 @@ interface RenderOptions {
   getTerminalContext?: () => TerminalPromptContext | undefined
   onClearTerminalSelection?: Mock<() => void>
   sessions?: SessionRecord[]
+  submitting?: boolean
+  starting?: boolean
 }
 
-function renderComposer({ annotations = [], sendSignal = 0, onSend = vi.fn(async () => undefined), onRemoveAnnotation = vi.fn(), onClearAnnotations = vi.fn(), terminalSelection, getTerminalContext, onClearTerminalSelection = vi.fn(), sessions = [] }: RenderOptions = {}) {
+function renderComposer({ annotations = [], sendSignal = 0, onSend = vi.fn(async () => undefined), onRemoveAnnotation = vi.fn(), onClearAnnotations = vi.fn(), terminalSelection, getTerminalContext, onClearTerminalSelection = vi.fn(), sessions = [], submitting = false, starting = false }: RenderOptions = {}) {
   act(() =>
     root.render(
       <Composer
         busy={false}
+        submitting={submitting}
+        starting={starting}
         model="provider/vision"
         effort="medium"
         modelsByProvider={modelsByProvider}
@@ -384,4 +388,11 @@ it('submits modified Enter as steer with a visible mention menu', async () => {
   expect(textarea.getAttribute('aria-expanded')).toBe('true')
   await act(async () => { textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true })) })
   expect(onSend).toHaveBeenCalledWith('@brow', [], 'steer')
+})
+
+it('only shows the starting placeholder while a cold harness start is in flight', async () => {
+  renderComposer({ submitting: true, starting: false })
+  expect(container.querySelector('textarea')?.placeholder).toBe('Ask Pi anything, @ for sessions and skills, / for commands')
+  await act(async () => { renderComposer({ submitting: true, starting: true }) })
+  expect(container.querySelector('textarea')?.placeholder).toBe('Starting Pi…')
 })
