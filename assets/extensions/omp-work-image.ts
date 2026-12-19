@@ -17,6 +17,7 @@ interface OmpSchemaOptions {
   maxLength?: number
   minimum?: number
   maximum?: number
+  additionalProperties?: boolean
 }
 
 interface OmpTypebox {
@@ -98,13 +99,18 @@ function registerTool(pi: OmpExtensionApi, Type: OmpTypebox): void {
   const token = process.env.PIRIG_MEDIA_TOKEN
   if (!url || !token) return
 
-  pi.registerTool<{ prompt: string; size?: string; count?: number; filename?: string }>({
+  const model = process.env.PIRIG_MEDIA_MODEL
+  const protocol = process.env.PIRIG_MEDIA_PROTOCOL
+  const configured = model && protocol ? ` Currently configured: model ${model}, protocol ${protocol}.` : ''
+
+  pi.registerTool<{ prompt: string; size?: string; count?: number; filename?: string; extra?: Record<string, unknown> }>({
     name: 'pirig_image_generate',
     label: 'Generate image',
     description: [
       'Draw an image with the model the user picked in Settings → Image generation, and save it into this task\'s folder under pirig-images/.',
       'The returned text is an absolute file path; mention it in your answer so the user can open the file.',
       'Use this whenever the user asks for a picture, poster, illustration, mockup, or icon rather than describing one in words.',
+      `Pass provider-specific request fields in extra instead of asking the user: for protocol openai-images, extra is merged into the /images/generations JSON body (e.g. { "watermark": false } to turn off a provider watermark, { "seed": 42 }, { "response_format": "url" }, or a provider-only size/resolution value); for protocol gemini, extra is merged into generationConfig (e.g. { "imageConfig": { "aspectRatio": "16:9", "imageSize": "2K" } }). Only model, prompt and n cannot be set in extra. Fields are forwarded untouched; if the provider rejects one, read its error and adjust.${configured}`,
     ].join(' '),
     parameters: Type.Object({
       prompt: Type.String({
@@ -114,16 +120,22 @@ function registerTool(pi: OmpExtensionApi, Type: OmpTypebox): void {
       }),
       size: Type.String({ description: 'Optional canvas accepted by the configured provider, e.g. 1024x1024, 1536x1024, 1024x1536, 2048x2048, 2752x1536, 2K, 4K, or auto. Default 1024x1024.' }),
       count: Type.Number({ description: 'How many variants to draw, 1 to 4. Default 1.', minimum: 1, maximum: 4 }),
+      extra: Type.Object({}, {
+        description: 'Optional provider-specific JSON fields forwarded untouched, e.g. { "watermark": false } or { "seed": 42 }. Use the provider\'s own field names for the configured protocol. Do not put model, prompt or n here.',
+        additionalProperties: true,
+      }),
       filename: Type.String({ description: 'Optional file stem, letters and digits only. Default is a timestamp.' }),
     }),
     executionMode: 'sequential',
     async execute(_toolCallId, params, signal) {
+      const extra = params.extra && typeof params.extra === 'object' && !Array.isArray(params.extra) ? params.extra : undefined
       const body = {
         method: 'generate',
         params: {
           prompt: params.prompt,
           ...(params.size ? { size: params.size } : {}),
           ...(typeof params.count === 'number' ? { count: params.count } : {}),
+          ...(extra ? { extra } : {}),
           ...(params.filename ? { filename: params.filename } : {}),
         },
       }

@@ -109,6 +109,83 @@ describe('MediaService', () => {
     expect(readdirSync(join(directory, 'pirig-images'))).toEqual(['wide.png'])
   })
 
+  it('merges provider-specific extra fields into the request body untouched', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    await credentials.set('sensenova', 'sk-secret')
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ data: [{ b64_json: PNG.toString('base64') }] }), { status: 200 }))
+    const service = new MediaService({ credentials, settings: () => settings(), fetchImpl: fetchImpl as unknown as typeof fetch })
+
+    await service.generate({ prompt: 'a red fox', extra: { watermark: false, seed: 42, negative_prompt: 'blurry' } }, directory)
+
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      model: 'sensenova-u1-fast',
+      prompt: 'a red fox',
+      n: 1,
+      size: '1024x1024',
+      watermark: false,
+      seed: 42,
+      negative_prompt: 'blurry',
+    })
+  })
+
+  it('lets an extra size through unchanged when the size argument is omitted', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    await credentials.set('sensenova', 'sk-secret')
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ data: [{ b64_json: PNG.toString('base64') }] }), { status: 200 }))
+    const service = new MediaService({ credentials, settings: () => settings(), fetchImpl: fetchImpl as unknown as typeof fetch })
+
+    const result = await service.generate({ prompt: 'a wide fox', extra: { size: '16:9' } }, directory)
+
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toMatchObject({ size: '16:9' })
+    expect(result.size).toBe('16:9')
+  })
+
+  it('rejects extra fields that collide with the tool arguments before any network call', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    await credentials.set('sensenova', 'sk-secret')
+    const fetchImpl = vi.fn()
+    const service = new MediaService({ credentials, settings: () => settings(), fetchImpl: fetchImpl as unknown as typeof fetch })
+
+    await expect(service.generate({ prompt: 'x', extra: { prompt: 'hijack' } }, directory)).rejects.toThrow(/extra\.prompt is reserved/)
+    await expect(service.generate({ prompt: 'x', extra: { model: 'other' } }, directory)).rejects.toThrow(/extra\.model is reserved/)
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('merges extra fields into generationConfig for Gemini', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    await credentials.set('gemini', 'AIza-test')
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ inlineData: { data: PNG.toString('base64') } }] } }],
+    }), { status: 200 }))
+    const gemini = settings({
+      mediaEndpoints: [{
+        id: 'gemini',
+        label: 'Gemini',
+        protocol: 'gemini',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+        models: ['gemini-2.5-flash-image'],
+      }],
+      mediaImage: { endpointId: 'gemini', model: 'gemini-2.5-flash-image' },
+    })
+    const service = new MediaService({ credentials, settings: () => gemini, fetchImpl: fetchImpl as unknown as typeof fetch })
+
+    await service.generate({ prompt: 'a red fox', extra: { imageConfig: { aspectRatio: '16:9', imageSize: '2K' } } }, directory)
+
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      generationConfig: {
+        responseModalities: ['TEXT', 'IMAGE'],
+        imageConfig: { aspectRatio: '16:9', imageSize: '2K' },
+      },
+    })
+  })
+
   it('downloads the URL reply that most providers return by default', async () => {
     const directory = tempDir()
     const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))

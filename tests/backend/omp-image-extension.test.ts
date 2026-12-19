@@ -29,6 +29,8 @@ function register(configured = true): RegisteredTool | undefined {
 afterEach(() => {
   delete process.env.PIRIG_MEDIA_URL
   delete process.env.PIRIG_MEDIA_TOKEN
+  delete process.env.PIRIG_MEDIA_MODEL
+  delete process.env.PIRIG_MEDIA_PROTOCOL
   vi.unstubAllGlobals()
 })
 
@@ -54,6 +56,40 @@ describe('OMP image generation tool', () => {
     expect(JSON.parse(String(init.body))).toEqual({ method: 'generate', params: { prompt: 'a red fox', size: '1536x1024', count: 2 } })
     expect(result.content[0].text).toContain('D:\\work\\pirig-images\\fox.png')
     expect(result.details).toMatchObject({ path: 'D:\\work\\pirig-images\\fox.png', model: 'sensenova-u1-fast' })
+  })
+
+  it('forwards provider-specific extra fields to the broker', async () => {
+    const tool = register()!
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      ok: true,
+      result: { path: 'D:\\work\\pirig-images\\fox.png', model: 'doubao-seedream-4-0-250828', endpoint: '火山方舟 Seedream', bytes: 2048, size: '2K' },
+    }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await tool.execute('call-extra', { prompt: 'a red fox', extra: { watermark: false, seed: 42 } })
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toEqual({
+      method: 'generate',
+      params: { prompt: 'a red fox', extra: { watermark: false, seed: 42 } },
+    })
+  })
+
+  it('describes the configured model and protocol in the tool description', () => {
+    process.env.PIRIG_MEDIA_URL = 'http://127.0.0.1:9/v1/call'
+    process.env.PIRIG_MEDIA_TOKEN = 'inert-token'
+    process.env.PIRIG_MEDIA_MODEL = 'doubao-seedream-4-0-250828'
+    process.env.PIRIG_MEDIA_PROTOCOL = 'openai-images'
+    let description = ''
+    let tool: RegisteredTool | undefined
+    const api = {
+      typebox: { Type },
+      registerTool: (definition: RegisteredTool & { description?: string }) => { tool = definition; description = definition.description ?? '' },
+    } as unknown as OmpExtensionApi
+    ompWorkImage(api)
+    expect(tool?.name).toBe('pirig_image_generate')
+    expect(description).toContain('model doubao-seedream-4-0-250828, protocol openai-images')
+    expect(description).toContain('watermark')
   })
 
   it('returns the broker error as text instead of throwing', async () => {
