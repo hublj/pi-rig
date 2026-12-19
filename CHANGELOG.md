@@ -2,6 +2,15 @@
 
 每次发版记一节：先写"改了什么"。
 
+## 1.2.7 — 2026-12-19
+
+**生图工具支持模型自己填写厂商参数**
+
+- `pirig_image_generate` 新增自由参数对象 `extra`，由模型按当前厂商自己填写水印开关、种子、分辨率、宽高比等请求字段，以后新增生图厂商或模型无需再改代码
+- OpenAI 兼容协议下 `extra` 原样合并进 `/images/generations` 请求体（如 `{"watermark": false}` 关闭水印）；Gemini 协议下合并进 `generationConfig`（如 `imageConfig.aspectRatio` / `imageSize`）
+- 工具说明自动带上当前配置的模型名和协议，并提示可用 `extra` 自填参数；`model`、`prompt`、`n` 仍由工具参数控制，不允许被 `extra` 覆盖
+- 原有默认行为不变：不传 `size` 仍默认 `1024x1024`，不传 `extra` 请求体与之前一致
+
 ## 1.2.6 — 2026-12-17
 
 **修复 Pi 并行 workflow 子代理挂到错误轮次的问题**
