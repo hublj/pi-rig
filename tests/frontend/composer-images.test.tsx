@@ -24,6 +24,7 @@ const modelsByProvider = groupModelsByProvider(models)
 
 let container: HTMLDivElement
 let root: Root
+let saveImageMock: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
   let id = 0
@@ -31,6 +32,14 @@ beforeEach(() => {
     id += 1
     return `image-${id}`
   } })
+  saveImageMock = vi.fn(async (input: { name: string; mimeType: string; data: string }) => ({
+    path: `C:\\Users\\test\\attachments\\${input.name}`,
+    name: input.name,
+    size: Math.floor(input.data.length * 3 / 4),
+  }))
+  ;(window as unknown as { pirig?: unknown }).pirig = { attachments: { saveImage: saveImageMock } }
+  Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: vi.fn((file: File) => `blob:${file.name}`) })
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: vi.fn() })
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -491,7 +500,7 @@ describe('Composer image ingestion', () => {
     expect(container.querySelectorAll('.composer-attachment')).toHaveLength(7)
   })
 
-  it('shares count and byte limits across picker, paste, and drop', async () => {
+  it('shares count limits across picker, paste, and drop and spills oversized bytes to a path attachment', async () => {
     renderComposer()
     await pickFiles(Array.from({ length: 4 }, () => pastedPng()))
     await dropFiles(Array.from({ length: 5 }, () => pastedPng()))
@@ -503,8 +512,117 @@ describe('Composer image ingestion', () => {
     const largeImage = () => sizedPng('large.png', 700_000)
     await paste(largeImage())
     await pickFiles([largeImage()])
-    expect(container.querySelectorAll('.composer-attachment')).toHaveLength(1)
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('too large')
+    expect(container.querySelectorAll('.composer-attachment')).toHaveLength(2)
+    expect(container.querySelectorAll('.composer-attachment--path')).toHaveLength(1)
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+    expect(saveImageMock).toHaveBeenCalledOnce()
+  })
+
+  it('saves an oversized image as a path attachment with a preview and sends its path', async () => {
+    const onSend = renderComposer(vi.fn(async () => undefined))
+    const huge = sizedPng('huge.png', ComposerImageHooks.MAX_COMPOSER_IMAGE_SOURCE_BYTES + 1)
+    await pickFiles([huge])
+
+    expect(saveImageMock).toHaveBeenCalledOnce()
+    expect(saveImageMock.mock.calls[0][0]).toMatchObject({ name: 'huge.png', mimeType: 'image/png' })
+    expect(typeof saveImageMock.mock.calls[0][0].data).toBe('string')
+    expect(saveImageMock.mock.calls[0][0].data.length).toBeGreaterThan(0)
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+    const chip = container.querySelector('.composer-attachment--path')
+    expect(chip?.textContent).toContain('huge.png')
+    expect(chip?.getAttribute('title')).toBe('C:\\Users\\test\\attachments\\huge.png')
+    expect(chip?.getAttribute('data-attachment-path')).toBe('C:\\Users\\test\\attachments\\huge.png')
+    expect(chip?.querySelector('img')?.getAttribute('src')).toBe('blob:huge.png')
+    expect(container.querySelector('[role="status"]')?.textContent).toContain('1 file attached')
+
+    await act(async () => {
+      ;(container.querySelector('button[aria-label="Send message"]') as HTMLButtonElement).click()
+      await Promise.resolve()
+    })
+    expect(onSend).toHaveBeenCalledTimes(1)
+    const [prompt, images, intent] = onSend.mock.calls[0]
+    expect(prompt).toContain('[Attached image]')
+    expect(prompt).toContain('Use the read tool to view this file:')
+    expect(prompt).toContain('- C:\\Users\\test\\attachments\\huge.png')
+    expect(images).toEqual([])
+    expect(intent).toBe('queue')
+    expect(container.querySelector('.composer-attachment')).toBeNull()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:huge.png')
+  })
+
+  it('removes a path attachment and revokes its preview URL', async () => {
+    renderComposer()
+    await pickFiles([sizedPng('huge.png', ComposerImageHooks.MAX_COMPOSER_IMAGE_SOURCE_BYTES + 1)])
+    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Remove huge.png"]')?.click())
+    expect(container.querySelector('.composer-attachment')).toBeNull()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:huge.png')
+  })
+
+  it('keeps fitting images inline while sending the overflowing image in a mixed batch as a path', async () => {
+    const onSend = renderComposer(vi.fn(async () => undefined))
+    await pickFiles([sizedPng('first.png', 700_000), sizedPng('second.png', 700_000)])
+
+    expect(container.querySelectorAll('.composer-attachment')).toHaveLength(2)
+    expect(container.querySelectorAll('.composer-attachment--path')).toHaveLength(1)
+    expect(container.querySelector('.composer-attachment--path')?.getAttribute('title')).toBe('C:\\Users\\test\\attachments\\second.png')
+    expect(saveImageMock).toHaveBeenCalledOnce()
+    await act(async () => {
+      ;(container.querySelector('button[aria-label="Send message"]') as HTMLButtonElement).click()
+      await Promise.resolve()
+    })
+    expect(onSend).toHaveBeenCalledTimes(1)
+    const [prompt, images] = onSend.mock.calls[0]
+    expect(images).toHaveLength(1)
+    expect(images[0].mimeType).toBe('image/png')
+    expect(prompt).toContain('Use the read tool to view this file:')
+    expect(prompt).toContain('- C:\\Users\\test\\attachments\\second.png')
+  })
+
+  it('sends a path-only attachment even when the selected model does not accept inline images', async () => {
+    const onSend = renderComposer(vi.fn(async () => undefined), false)
+    await pickFiles([sizedPng('huge.png', ComposerImageHooks.MAX_COMPOSER_IMAGE_SOURCE_BYTES + 1)])
+    await act(async () => {
+      ;(container.querySelector('button[aria-label="Send message"]') as HTMLButtonElement).click()
+      await Promise.resolve()
+    })
+    expect(onSend).toHaveBeenCalledTimes(1)
+    expect(onSend.mock.calls[0][0]).toContain('- C:\\Users\\test\\attachments\\huge.png')
+    expect(onSend.mock.calls[0][1]).toEqual([])
+  })
+
+  it('reports a path-save failure without adding the oversized image', async () => {
+    saveImageMock.mockRejectedValueOnce(new Error('disk full'))
+    renderComposer()
+    await pickFiles([sizedPng('huge.png', ComposerImageHooks.MAX_COMPOSER_IMAGE_SOURCE_BYTES + 1)])
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('could not be saved to disk')
+    expect(container.querySelector('.composer-attachment')).toBeNull()
+  })
+
+  it('restores a path attachment when a send fails', async () => {
+    let rejectSend!: (reason: Error) => void
+    renderComposer(vi.fn(() => new Promise<void>((_resolve, reject) => { rejectSend = reject })))
+    await pickFiles([sizedPng('huge.png', ComposerImageHooks.MAX_COMPOSER_IMAGE_SOURCE_BYTES + 1)])
+    act(() => { (container.querySelector('button[aria-label="Send message"]') as HTMLButtonElement).click() })
+    expect(container.querySelector('.composer-attachment')).toBeNull()
+    await act(async () => {
+      rejectSend(new Error('rejected'))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    const chip = container.querySelector('.composer-attachment--path')
+    expect(chip?.textContent).toContain('huge.png')
+    expect(chip?.getAttribute('title')).toBe('C:\\Users\\test\\attachments\\huge.png')
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('draft and attachments were restored')
+  })
+
+  it('rejects images over the 64 MB path-attachment cap', async () => {
+    const huge = sizedPng('giant.png', 8)
+    Object.defineProperty(huge, 'size', { value: ComposerImageHooks.MAX_COMPOSER_PATH_IMAGE_BYTES + 1 })
+    renderComposer()
+    await pickFiles([huge])
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('giant.png is too large to attach')
+    expect(container.querySelector('.composer-attachment')).toBeNull()
+    expect(saveImageMock).not.toHaveBeenCalled()
   })
 
   it('keeps files removable when the current model cannot send them', async () => {

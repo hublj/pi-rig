@@ -164,7 +164,7 @@ export const Composer = memo(function Composer({
   const selectedModelWindow = modelsByProvider.get(model ?? '')?.find((entry) => entry.key === model || entry.id === model)?.contextWindow
   const [value, setValue] = useState(() => readComposerDraft(draftKey ?? 'default')?.text ?? '')
   const imageAttachments = useComposerImages({ shortName })
-  const { images, imagesRef, textFiles, textFilesRef, unsupportedFiles, unsupportedFilesRef, error: attachmentError, setError: setAttachmentError, processing: processingImages } = imageAttachments
+  const { images, imagesRef, pathImages, pathImagesRef, textFiles, textFilesRef, unsupportedFiles, unsupportedFilesRef, error: attachmentError, setError: setAttachmentError, processing: processingImages } = imageAttachments
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const submittingRef = useRef(false)
@@ -233,14 +233,15 @@ export const Composer = memo(function Composer({
 
   const submit = async (intent: PromptDeliveryIntent = 'queue', valueOverride?: string) => {
     const currentImages = imagesRef.current
+    const currentPathImages = pathImagesRef.current
     const currentTextFiles = textFilesRef.current
     const currentUnsupportedFiles = unsupportedFilesRef.current
     const currentAnnotations = annotationsRef.current
     const currentTerminalContext = terminalSelection?.text ? getTerminalContext?.() : undefined
     const hasTerminalSelection = Boolean(currentTerminalContext?.text)
     const draftValue = valueOverride ?? value
-    const prompt = attachmentPlaceholderPrompt({ draft: draftValue, images: currentImages.length, files: currentTextFiles.length + currentUnsupportedFiles.length, annotations: currentAnnotations.length })
-    if ((!draftValue.trim() && currentImages.length === 0 && currentTextFiles.length === 0 && currentUnsupportedFiles.length === 0 && currentAnnotations.length === 0 && !hasTerminalSelection) || loading || disabled || (intent !== 'steer' && !busy && (submitting || submittingRef.current))) return
+    const prompt = attachmentPlaceholderPrompt({ draft: draftValue, images: currentImages.length + currentPathImages.length, files: currentTextFiles.length + currentUnsupportedFiles.length, annotations: currentAnnotations.length })
+    if ((!draftValue.trim() && currentImages.length === 0 && currentPathImages.length === 0 && currentTextFiles.length === 0 && currentUnsupportedFiles.length === 0 && currentAnnotations.length === 0 && !hasTerminalSelection) || loading || disabled || (intent !== 'steer' && !busy && (submitting || submittingRef.current))) return
     if (imageAttachments.hasPending()) {
       setAttachmentError(t('composer.error.waitForProcessing'))
       return
@@ -258,7 +259,7 @@ export const Composer = memo(function Composer({
       return
     }
     const submittedImages = currentImages.map(({ type, data, mimeType }) => ({ type, data, mimeType }))
-    const composed = composePrompt(prompt, harness, { sessions, sessionReferenceIds, skills: enabledSkills, annotations: currentAnnotations, files: currentTextFiles.map(({ name, text }) => ({ name, text })), terminalContext: currentTerminalContext })
+    const composed = composePrompt(prompt, harness, { sessions, sessionReferenceIds, skills: enabledSkills, annotations: currentAnnotations, files: currentTextFiles.map(({ name, text }) => ({ name, text })), pathImages: currentPathImages.map(({ name, path }) => ({ name, path })), terminalContext: currentTerminalContext })
     if ('error' in composed) { setAttachmentError(composed.error); return }
     const promptWithContext = composed.prompt
     if (rpcRequestFrameBytes({ type: intent === 'steer' ? 'steer' : 'follow_up', message: promptWithContext, ...(submittedImages.length ? { images: submittedImages } : {}) }) > RPC_WRITE_FRAME_LIMIT_BYTES) {
@@ -268,6 +269,7 @@ export const Composer = memo(function Composer({
     submittingRef.current = true
     const submittedValue = draftValue
     const submittedComposerImages = currentImages
+    const submittedPathImages = currentPathImages
     const submittedTextFiles = currentTextFiles
     setValue('')
     imageAttachments.clear()
@@ -281,13 +283,13 @@ export const Composer = memo(function Composer({
     } catch {
       if (mountedRef.current) {
         setValue((current) => current || submittedValue)
-        const restoration = imageAttachments.restoreWithinLimits(submittedComposerImages, submittedTextFiles)
+        const restoration = imageAttachments.restoreWithinLimits(submittedComposerImages, submittedTextFiles, submittedPathImages)
         if (restoration.omitted > 0) {
           // `restored` is a pre-translated clause so English keeps its exact
           // wording while Japanese can place it as a parenthetical.
           const restored = restoration.restored > 0 ? t('composer.error.restoredAttachments', { count: restoration.restored }) : ''
           setAttachmentError(t('composer.error.restoreOmitted', { count: restoration.omitted, restored }))
-        } else if (submittedComposerImages.length + submittedTextFiles.length > 0) {
+        } else if (submittedComposerImages.length + submittedPathImages.length + submittedTextFiles.length > 0) {
           setAttachmentError(t('composer.error.restoreDraftAndAttachments'))
         } else {
           setAttachmentError(t('composer.error.restoreDraft'))
@@ -306,7 +308,7 @@ export const Composer = memo(function Composer({
   // there is something to send: an idle-looking arrow over an empty box would
   // collide with the stop control the user needs most at that moment.
   const busyIntent: PromptDeliveryIntent = messageEnterAction === 'steer' ? 'steer' : 'queue'
-  const hasContent = Boolean(value.trim() || images.length || textFiles.length || unsupportedFiles.length || annotations.length || terminalSelection?.text)
+  const hasContent = Boolean(value.trim() || images.length || pathImages.length || textFiles.length || unsupportedFiles.length || annotations.length || terminalSelection?.text)
 
   const sendQueuedMessageImmediately = async (queued: QueuedPrompt) => {
     onDeleteQueuedMessage?.(queued)
@@ -402,14 +404,14 @@ export const Composer = memo(function Composer({
             ))}
           </div>
         ) : null}
-        <ComposerAttachments annotations={annotations} terminalSelection={terminalSelection} images={images} textFiles={textFiles} unsupportedFiles={unsupportedFiles} onRemoveAnnotation={onRemoveAnnotation} onClearAnnotations={onClearAnnotations} onClearTerminalSelection={onClearTerminalSelection} onRemoveFile={imageAttachments.remove} />
+        <ComposerAttachments annotations={annotations} terminalSelection={terminalSelection} images={images} pathImages={pathImages} textFiles={textFiles} unsupportedFiles={unsupportedFiles} onRemoveAnnotation={onRemoveAnnotation} onClearAnnotations={onClearAnnotations} onClearTerminalSelection={onClearTerminalSelection} onRemoveFile={imageAttachments.remove} />
         {attachmentError ? (
           <p className="composer-attachment-error" role="alert">
             {attachmentError}
           </p>
         ) : null}
         <p id={imageStatusId} className="sr-only" role="status" aria-live="polite">
-          {imageAttachments.dragging ? t('composer.status.drop') : processingImages ? t('composer.status.adding') : images.length + textFiles.length + unsupportedFiles.length ? t('composer.status.filesAttached', { count: images.length + textFiles.length + unsupportedFiles.length }) : ''}
+          {imageAttachments.dragging ? t('composer.status.drop') : processingImages ? t('composer.status.adding') : images.length + pathImages.length + textFiles.length + unsupportedFiles.length ? t('composer.status.filesAttached', { count: images.length + pathImages.length + textFiles.length + unsupportedFiles.length }) : ''}
         </p>
         <div className="composer__footer">
           <div className="composer__controls">

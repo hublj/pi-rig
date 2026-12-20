@@ -39,6 +39,7 @@ export function ipcServiceStubs(): Record<string, unknown> {
     notifications: serviceStub(),
     cuaDriver: serviceStub(),
     media: { credentials: serviceStub(), service: serviceStub() },
+    composerAttachments: serviceStub(),
     omp: harnessStub(), pi: harnessStub(),
     popupApplicationMenu: vi.fn(), setTitleBarTheme: vi.fn(),
     applyInterfaceZoom: vi.fn(),

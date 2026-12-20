@@ -26,6 +26,7 @@ const INVOKE_CASES: Array<[domain: string, method: string, channel: string, args
   ['notifications', 'turnComplete', 'notifications:turn-complete', [{ sessionFile: '/session.jsonl', title: 'Reply finished', body: 'Done', visible: false }]],
   ['notifications', 'clear', 'notifications:clear', []],
   ['notifications', 'acknowledge', 'notifications:acknowledge', ['/session.jsonl']],
+  ['attachments', 'saveImage', 'attachments:save-image', [{ name: 'large.png', mimeType: 'image/png', data: 'AQ==' }]],
   ['projects', 'list', 'projects:list', ['omp']],
   ['projects', 'listFiles', 'projects:list-files', ['/repo', 'omp', 'children']],
   ['projects', 'listCheckouts', 'projects:list-checkouts', ['project-id', 'omp']],

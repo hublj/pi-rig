@@ -62,6 +62,7 @@ import { TerminalService } from './terminal'
 import { RepositoryUseGate } from './repository-use-gate'
 import { createManualUpdateCheck, getAutoUpdater, UpdateService } from './updates'
 import { applyWindowsAppUserModelId, TurnNotificationService } from './notifications'
+import { saveComposerImage } from './composer-attachments'
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'pirig', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 
@@ -642,6 +643,7 @@ const gitAdvanced = new GitAdvancedService(git)
     meta, refreshHarnesses, checkouts, terminals, git, gitAdvanced, settings, updates, notifications: turnNotifications, cuaDriver, kernelHealth, schedules, browser: browserService,
     media: { credentials: mediaCredentials, service: mediaService },
     tts: { credentials: ttsCredentials, service: ttsService },
+    composerAttachments: { saveImage: (raw) => saveComposerImage(join(userDataPath, 'attachments'), raw) },
     popupApplicationMenu, setTitleBarTheme,
     omp: { projects: ompProjects, sessions: ompSessions, agents: ompManager, catalog: ompCatalog, plugins: ompPlugins },
     pi: { projects: piProjects, sessions: piSessions, agents: piManager, catalog: piCatalog, plugins: piPlugins },

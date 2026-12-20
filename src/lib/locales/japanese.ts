@@ -401,6 +401,8 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'composer.error.restoreDraft': 'メッセージを送信できませんでした。下書きは復元されました。',
   'composer.error.tooManyFiles': '添付できるファイルは最大 {count} 件です。',
   'composer.error.imagesTooLarge': '画像のサイズが大きすぎて送信できません。合計 1.3 MB 程度の小さい画像を添付してください。',
+  'composer.error.imageTooLargeForPath': '{name} は大きすぎるため添付できません。画像は最大 64 MB です。',
+  'composer.error.imagePathSave': '{name} をパス読み取り用にディスクへ保存できませんでした。',
   'composer.error.imageRead': '{name} は画像を読み込めませんでした。',
   'composer.error.textFileTooLarge': '{name} は大きすぎるため添付できません。テキストファイルは 512 KB まで添付できます。',
   'composer.error.textFileRead': '{name} を読み込めませんでした。',

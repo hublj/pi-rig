@@ -392,6 +392,8 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'composer.error.restoreDraft': '消息未发送。您的草稿已恢复。',
   'composer.error.tooManyFiles': '您最多可以附加 {count} 个文件。',
   'composer.error.imagesTooLarge': '这些图片过大，无法发送。请附加较小的图片（总计约 1.3 MB）。',
+  'composer.error.imageTooLargeForPath': '{name} 过大，无法附加。图片最大支持 64 MB。',
+  'composer.error.imagePathSave': '无法将 {name} 保存到本地供路径读取。',
   'composer.error.imageRead': '无法读取图片 {name}。',
   'composer.error.textFileTooLarge': '{name} 过大，无法附加。文本文件最大为 512 KB。',
   'composer.error.textFileRead': '无法读取 {name}。',

@@ -46,5 +46,23 @@ describe('composer prompt assembly', () => {
     expect(composePrompt('/mcp reauth', 'omp', { ...empty, annotations: [annotation] })).toHaveProperty('error')
     expect(composePrompt('/mcp', 'pi', { ...empty, annotations: [annotation] })).toHaveProperty('prompt')
     expect(composePrompt('/compact', 'pi', { ...empty, files: [{ name: 'notes.md', text: 'x' }] })).toHaveProperty('error')
+    expect(composePrompt('/compact', 'pi', { ...empty, pathImages: [{ name: 'huge.png', path: '/tmp/huge.png' }] })).toHaveProperty('error')
+  })
+  it('appends oversized image paths as an explicit read-tool instruction before terminal context', () => {
+    const result = composePrompt('[Attached image]', 'omp', {
+      ...empty,
+      pathImages: [{ name: 'huge.png', path: 'C:\\attachments\\huge.png' }],
+      terminalContext: { tabId: 'shell', label: 'Shell', text: 'status output', truncated: false },
+    })
+    if (!('prompt' in result)) throw new Error(result.error)
+    expect(result.prompt).toContain('[Attached image]\n\n[Attached image saved to disk because it is too large to inline. Use the read tool to view this file:]\n- C:\\attachments\\huge.png')
+    expect(result.prompt.indexOf('attachments\\huge.png')).toBeLessThan(result.prompt.indexOf('BEGIN TERMINAL SELECTION CONTEXT'))
+
+    const multiple = composePrompt('[Attached images]', 'omp', {
+      ...empty,
+      pathImages: [{ name: 'one.png', path: 'C:\\attachments\\one.png' }, { name: 'two.webp', path: 'C:\\attachments\\two.webp' }],
+    })
+    if (!('prompt' in multiple)) throw new Error(multiple.error)
+    expect(multiple.prompt).toContain('[2 attached images saved to disk because they are too large to inline. Use the read tool to view these files:]\n- C:\\attachments\\one.png\n- C:\\attachments\\two.webp')
   })
 })

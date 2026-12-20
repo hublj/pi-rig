@@ -2,12 +2,13 @@ import { ChevronDown, FileText, ImageIcon, MessageCirclePlus, Paperclip, SquareT
 import { useEffect, useState } from 'react'
 import { useI18n } from '@/lib/i18n'
 import type { BrowserAnnotation, TerminalSelectionContext } from '@/types/api'
-import type { ComposerImage, ComposerTextFile, ComposerUnsupportedFile } from '@/hooks/useComposerImages'
+import type { ComposerImage, ComposerPathImage, ComposerTextFile, ComposerUnsupportedFile } from '@/hooks/useComposerImages'
 
 interface Props {
   annotations: BrowserAnnotation[]
   terminalSelection?: TerminalSelectionContext
   images: ComposerImage[]
+  pathImages: ComposerPathImage[]
   textFiles: ComposerTextFile[]
   unsupportedFiles: ComposerUnsupportedFile[]
   onRemoveAnnotation(id: string): void
@@ -16,7 +17,7 @@ interface Props {
   onRemoveFile(id: string): void
 }
 
-export function ComposerAttachments({ annotations, terminalSelection, images, textFiles, unsupportedFiles, onRemoveAnnotation, onClearAnnotations, onClearTerminalSelection, onRemoveFile }: Props) {
+export function ComposerAttachments({ annotations, terminalSelection, images, pathImages, textFiles, unsupportedFiles, onRemoveAnnotation, onClearAnnotations, onClearTerminalSelection, onRemoveFile }: Props) {
   const { t } = useI18n()
   const [annotationsOpen, setAnnotationsOpen] = useState(false)
   const [terminalSelectionOpen, setTerminalSelectionOpen] = useState(false)
@@ -58,7 +59,7 @@ export function ComposerAttachments({ annotations, terminalSelection, images, te
         <pre>{terminalSelection.text}</pre>
       </div>
     ) : null}
-    {images.length || textFiles.length || unsupportedFiles.length || annotations.length || terminalSelection?.text ? (
+    {images.length || pathImages.length || textFiles.length || unsupportedFiles.length || annotations.length || terminalSelection?.text ? (
       <div className="composer-attachments" aria-label={t('composer.attachments.label')}>
         {annotations.length ? (
           <div className="composer-attachment composer-attachment--annotations" title={t('composer.annotations.title', { count: annotations.length })}>
@@ -105,6 +106,22 @@ export function ComposerAttachments({ annotations, terminalSelection, images, te
         {images.map((image) => (
           <div className="composer-attachment" key={image.id}>
             <img src={`data:${image.mimeType};base64,${image.data}`} alt="" />
+            <span>
+              <ImageIcon size={12} />
+              {image.name}
+            </span>
+            <button
+              type="button"
+              aria-label={t('composer.attachment.remove', { name: image.name })}
+              onClick={() => onRemoveFile(image.id)}
+            >
+              <X size={12} />
+            </button>
+          </div>
+        ))}
+        {pathImages.map((image) => (
+          <div className="composer-attachment composer-attachment--path" key={image.id} title={image.path} data-attachment-path={image.path}>
+            {image.previewUrl ? <img src={image.previewUrl} alt="" /> : null}
             <span>
               <ImageIcon size={12} />
               {image.name}

@@ -29,6 +29,7 @@ import type { MediaCredentials } from './media/credentials'
 import { assertUsableMediaKey } from './media/credentials'
 import type { MediaService } from './media/service'
 import type { TtsService } from './tts/service'
+import type { SavedComposerImage } from '../../src/types/api/attachments'
 import { EDGE_VOICES } from './tts/voices'
 import { createKeyedMutex } from './lib/async'
 import { appLogFile, logEvent } from './lib/app-log'
@@ -59,6 +60,8 @@ interface Services {
   media: { credentials: MediaCredentials; service: MediaService }
   /** Read-aloud: `service` synthesises, `credentials` owns speech endpoint keys. */
   tts: { credentials: MediaCredentials; service: TtsService }
+  /** Oversized composer images are saved by the main process; only their path reaches the harness. */
+  composerAttachments: { saveImage(raw: unknown): Promise<SavedComposerImage> }
   /** OMP-harness counterparts; always constructed, even when the omp CLI is absent. */
   omp: HarnessServices
   /** Pi-harness counterparts; always constructed, even when the pi CLI is absent. */
@@ -583,6 +586,7 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     }
   })
   handle('settings:agent-shells', () => detectAgentShells(DEFAULT_AGENT_SHELL_DEPS))
+  handle('attachments:save-image', (_event, raw) => services.composerAttachments.saveImage(raw))
   // Image keys never travel back to a renderer: settings expose presence only.
   handle('media:key-presence', () => services.media.credentials.presence(services.settings.get().mediaEndpoints.map((entry) => entry.id)))
   handle('media:set-key', async (_event, raw) => {

@@ -161,6 +161,9 @@ const api: PiRigApi = {
     setSkillEnabled: (path, enabled, harness) => invoke('plugins:set-skill-enabled', path, enabled, harness),
     removeSkill: (path, harness) => invoke('plugins:remove-skill', path, harness),
   },
+  attachments: {
+    saveImage: (input) => invoke('attachments:save-image', input),
+  },
   media: {
     keys: () => invoke('media:key-presence'),
     setKey: (endpointId, key) => invoke('media:set-key', { endpointId, key }),

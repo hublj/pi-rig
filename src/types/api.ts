@@ -15,6 +15,7 @@ import type { ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subag
 import type { MediaTestResult } from './api/media'
 import type { TtsKeyPresence, TtsSpeechResult, TtsVoiceOption } from './api/tts'
 import type { TurnCompleteNotificationInput, TurnCompleteNotificationResult, TurnSessionOpenEvent } from './api/notifications'
+import type { SaveComposerImageInput, SavedComposerImage } from './api/attachments'
 export type { ChildSession, ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
 export type { BackgroundTask, BackgroundTaskKind, BackgroundTaskStatus } from './api/background-tasks'
 export type { CustomSkinImage } from './api/settings'
@@ -246,6 +247,10 @@ export interface PiRigApi {
     removeSkill(path: string, harness?: HarnessId): Promise<ProcessOutcome>
   }
   settings: { get(): Promise<AppSettings>; update(patch: Partial<AppSettings>): Promise<AppSettings>; agentShells(): Promise<AgentShellCandidate[]>; resetBrowserData(): Promise<boolean>; chooseCustomSkin(): Promise<CustomSkinImage | null>; readCustomSkin(path?: string): Promise<CustomSkinImage | null>; onCustomSkinChanged(callback: () => void): () => void }
+  /** Oversized composer images are stored by the main process and referenced by absolute path. */
+  attachments: {
+    saveImage(input: SaveComposerImageInput): Promise<SavedComposerImage>
+  }
   /** Image endpoint secrets stay in the main process: only presence crosses the bridge. */
   media: {
     keys(): Promise<Record<string, boolean>>
@@ -309,3 +314,5 @@ export * from './api/settings'
 export * from './api/tts'
 
 export * from './api/notifications'
+
+export * from './api/attachments'

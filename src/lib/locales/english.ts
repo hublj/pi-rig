@@ -415,6 +415,8 @@ export const englishCatalog = {
   'composer.error.restoreDraft': 'Message was not sent. Your draft was restored.',
   'composer.error.tooManyFiles': 'You can attach up to {count} files.',
   'composer.error.imagesTooLarge': 'These images are too large to send. Attach smaller images (about 1.3 MB total).',
+  'composer.error.imageTooLargeForPath': '{name} is too large to attach. Images can be up to 64 MB.',
+  'composer.error.imagePathSave': '{name} could not be saved to disk for path-based reading.',
   'composer.error.imageRead': '{name} could not read the image.',
   'composer.error.textFileTooLarge': '{name} is too large to attach. Text files can be up to 512 KB.',
   'composer.error.textFileRead': '{name} could not be read.',

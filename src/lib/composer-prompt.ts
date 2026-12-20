@@ -1,6 +1,7 @@
 import { appendAnnotationsToPrompt } from '@/lib/browser-annotations'
 import { appendCapabilityRouting } from '@/lib/capability-mentions'
 import { appendFileAttachmentsToPrompt, type TextFileAttachment } from '@/lib/file-attachments'
+import { appendPathImagesToPrompt, type PathImageAttachment } from '@/lib/path-image-attachments'
 import { appendSessionRouting, findSessionMentions } from '@/lib/session-mentions'
 import { interceptedCommandName } from '@/lib/prompt-commands'
 import { appendTerminalContextToPrompt } from '@/lib/terminal-context'
@@ -14,6 +15,8 @@ export interface ComposerPromptContext {
   annotations: BrowserAnnotation[]
   /** Text files the user attached; their contents ride inside the prompt. */
   files?: readonly TextFileAttachment[]
+  /** Oversized images saved on disk; only their paths ride inside the prompt. */
+  pathImages?: readonly PathImageAttachment[]
   terminalContext?: TerminalPromptContext
 }
 
@@ -32,7 +35,7 @@ export function composePrompt(prompt: string, harness: HarnessId, context: Compo
   return { prompt: composed }
 }
 
-function appendContext(prompt: string, { sessions, sessionReferenceIds, skills, annotations, files = [], terminalContext }: ComposerPromptContext): string {
+function appendContext(prompt: string, { sessions, sessionReferenceIds, skills, annotations, files = [], pathImages = [], terminalContext }: ComposerPromptContext): string {
   // Recognized @ mentions carry explicit routing semantics; annotations then
   // ride along inside the prompt as their own delimited plain-text block.
   const referencedSessions = findSessionMentions(prompt, sessions, sessionReferenceIds)
@@ -43,7 +46,8 @@ function appendContext(prompt: string, { sessions, sessionReferenceIds, skills, 
   const promptWithCapabilities = appendCapabilityRouting(promptWithSessions, skills.filter((skill) => !sessionTitles.has(skill.name.trim().toLocaleLowerCase())))
   const promptWithAnnotations = appendAnnotationsToPrompt(promptWithCapabilities, annotations)
   const promptWithFiles = appendFileAttachmentsToPrompt(promptWithAnnotations, files)
-  return appendTerminalContextToPrompt(promptWithFiles, terminalContext)
+  const promptWithPathImages = appendPathImagesToPrompt(promptWithFiles, pathImages)
+  return appendTerminalContextToPrompt(promptWithPathImages, terminalContext)
 }
 
 
