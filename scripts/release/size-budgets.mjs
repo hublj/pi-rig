@@ -13,10 +13,11 @@ const MIB = 1024 * KIB
  * bundle-size creep still fails the release build.
  */
 export const BUNDLE_SIZE_BUDGETS = Object.freeze({
-  // 576 KiB after 1.2.0 added three provider protocols and the credential
-  // plumbing beside the 1.1.0 read-aloud service (measured 586,932 bytes on
-  // 2026-12-15). Previous ceilings: 568 KiB (1.1.0), 560 KiB (1.0.32 kernel).
-  mainBytes: 576 * KIB,
+  // 584 KiB after 1.2.8 added turn-completion reminders (system notification,
+  // taskbar badge PNG and completion chime) (measured 595,558 bytes on
+  // 2026-12-20). Previous ceilings: 576 KiB (1.2.0), 568 KiB (1.1.0),
+  // 560 KiB (1.0.32 kernel).
+  mainBytes: 584 * KIB,
   preloadBytes: 16 * KIB,
   initialRendererBytes: 1280 * KIB,
   largestRendererChunkBytes: 600 * KIB,
