@@ -44,8 +44,9 @@ export class OmpChildService {
     this.assertAdmission(scope.admission)
     const snapshots = isRecord(live) && Array.isArray(live.subagents) ? live.subagents.slice(0, MAX_CHILDREN) : []
     const hasChildrenDirectory = await this.isDirectory(scope.legacyRoot)
-    // Pi writes <runId>_<agent>_meta.json once a run exits; a run folder without
-    // that meta file is still executing. OMP reports live status through the runtime.
+    // Pi writes <runId>_<agent>_meta.json once a run exits, but artifact retention
+    // later prunes those meta files while leaving the run folders behind. OMP
+    // reports live status through the runtime.
     // Only sessions with a child directory can own Pi run artifacts, so ordinary
     // sessions skip the shared artifacts directory entirely.
     const finished = new Map<string, { exitCode?: number; agent?: string }>()
@@ -149,8 +150,18 @@ export class OmpChildService {
                 : undefined
               if (!isRecord(snapshot) && scope.artifactsRoot) {
                 const meta = finished.get(piRunId ?? basename(dirname(directory)))
-                status = meta ? (meta.exitCode === 0 || meta.exitCode === undefined ? 'complete' : 'failed') : 'running'
-                if (!titled && meta?.agent) title = meta.agent
+                if (meta) {
+                  status = meta.exitCode === 0 || meta.exitCode === undefined ? 'complete' : 'failed'
+                  if (!titled && meta.agent) title = meta.agent
+                } else {
+                  // Artifact retention prunes old `<runId>_<agent>_meta.json` files
+                  // while the run folders remain. A run without meta is only still
+                  // executing when its transcript has no terminal assistant message;
+                  // otherwise the transcript itself proves how the run ended.
+                  status = await terminalStatus(file, info.size)
+                  this.assertAdmission(scope.admission)
+                  if (status === 'unknown') status = 'running'
+                }
               } else if (status === 'unknown') {
                 // The live registry drops a child once its run ends, so the
                 // terminal record of its own transcript is the only evidence

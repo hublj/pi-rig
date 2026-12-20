@@ -86,6 +86,28 @@ describe('authorized OMP child observation', () => {
     expect(omp.supported && omp.children.some((child) => child.task === 'Forked main')).toBe(false)
   })
 
+  it('reads a finished Pi child from its transcript after artifact retention removed the metadata', async () => {
+    const dir = await realpath(await mkdtemp(join(tmpdir(), 'pirig-children-')))
+    directories.push(dir)
+    const parent = join(dir, 'pi-parent.jsonl')
+    await writeFile(parent, '{"type":"session","id":"pi-parent"}\n')
+    const header = JSON.stringify({ type: 'session', id: 'pi-child', parentSession: parent })
+    const completed = join(dir, 'pi-parent', 'run-old', 'run-0')
+    await mkdir(completed, { recursive: true })
+    await writeFile(join(completed, 'session.jsonl'), `${header}\n` + record('u', null, 'user', 'Probe') + record('a', 'u', 'assistant', 'SUBAGENT_OK', { stopReason: 'stop' }))
+    const failed = join(dir, 'pi-parent', 'run-bad', 'run-0')
+    await mkdir(failed, { recursive: true })
+    await writeFile(join(failed, 'session.jsonl'), `${header}\n` + record('u', null, 'user', 'Probe') + record('a', 'u', 'assistant', 'Broke', { stopReason: 'error' }))
+    const service = new OmpChildService({ authorizeParent: async () => parent, liveRoster: async () => undefined })
+
+    const roster = await service.list(1, parent, 'pi')
+    expect(roster.supported && roster.children.map((child) => [child.runId, child.status])).toEqual(expect.arrayContaining([
+      ['run-old', 'complete'],
+      ['run-bad', 'failed'],
+    ]))
+    expect(await service.runningCounts(1, [{ parent, harness: 'pi' }])).toEqual({})
+  })
+
   it('uses only matching live snapshot metadata and keeps completed transcripts after runtime exit', async () => {
     const f = await fixture()
     f.liveRoster.mockResolvedValue({ subagents: [{ id: 'worker', sessionFile: f.child, agent: 'Reviewer', status: 'running', task: 'Review changes' }] })

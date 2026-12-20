@@ -11,6 +11,7 @@ import { canonicalizeSessionPaths, discoverValidSessionRoots, resolveDismissedPr
 import { aggregateSessionProjectStats, persistedProjectRecord } from './projects/records'
 import { defaultFolderIdentityFilesystem, folderIdentitiesEqual, FolderIdentityVerifier, type FolderIdentityFilesystem, type VerifiedFolderIdentity } from './projects/folder-identity'
 export { isBroadProjectRoot, type FolderIdentityFilesystem } from './projects/folder-identity'
+export { isScratchSessionRoot } from './projects/session-roots'
 import { listProjectFiles } from './project-files'
 import type { FolderIdentity, JsonStateStore, PersistedProject } from './store'
 import { isPathWithin, rejectUnknownKeys, requireAbsolutePath, requireBoolean, requireExistingDirectory, requireExistingPath, requireId, requireInteger, requireRecord, requireString } from './validation'

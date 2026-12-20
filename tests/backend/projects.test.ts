@@ -4,7 +4,7 @@ import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isBroadProjectRoot, ProjectService } from '../../electron/main/projects'
+import { isBroadProjectRoot, isScratchSessionRoot, ProjectService } from '../../electron/main/projects'
 import { CheckoutService } from '../../electron/main/checkouts'
 import { RepositoryUseGate } from '../../electron/main/repository-use-gate'
 import { JsonStateStore } from '../../electron/main/store'
@@ -229,6 +229,42 @@ describe('ProjectService list enrichment', () => {
     expect(records.some((record) => record.path === resolve(missing))).toBe(false)
   })
 
+  it('does not infer projects from repository-local scratch session directories', async () => {
+    const { root, service } = setup()
+    const real = join(root, 'real-app')
+    const scratchCase = join(root, '.local', 'tmp', 'subagent-async', 'case-QIrpV7', 'project')
+    mkdirSync(real)
+    mkdirSync(scratchCase, { recursive: true })
+    service.bindProviders({
+      sessions: async () => [
+        session('real-session', real, '2026-03-01T00:00:00.000Z', '2026-03-02T00:00:00.000Z'),
+        session('scratch-session', scratchCase, '2026-03-01T00:00:00.000Z', '2026-03-03T00:00:00.000Z'),
+      ],
+      branch: async () => undefined,
+    })
+
+    const records = await service.list()
+
+    expect(records.map((record) => record.path)).toEqual([realpathSync(real)])
+    await expect(service.listFiles(scratchCase)).rejects.toThrow(/not inside an added/)
+  })
+
+  it('keeps an explicitly granted project whose path matches a scratch pattern', async () => {
+    const { root, service, store } = setup()
+    const scratchCase = join(root, '.local', 'tmp', 'case-manual', 'project')
+    mkdirSync(scratchCase, { recursive: true })
+    const now = new Date().toISOString()
+    await store.update((state) => { state.projects.push({
+      id: 'explicit-scratch', harness: 'omp', name: 'project', path: scratchCase, folders: [scratchCase],
+      primaryFolder: scratchCase, pinned: false, createdAt: now, lastOpenedAt: now, folderIdentities: identities(scratchCase),
+    }) })
+    service.bindProviders({ sessions: async () => [], branch: async () => undefined })
+
+    const records = await service.list()
+
+    expect(records.map((record) => record.id)).toEqual(['explicit-scratch'])
+  })
+
   it('enriches persisted branches without spawning git for inferred roots', async () => {
     const { root, service, store } = setup()
     const inferredRoots = [1, 2, 3].map((index) => `${root}-inferred-${index}`)
@@ -418,6 +454,25 @@ describe('broad project root authorization', () => {
     ['Windows UNC project', '\\\\server\\share\\work\\app', { platform: 'win32', homePath: 'C:\\Users\\Alice' }],
   ] as const)('allows %s', (_label, path, options) => {
     expect(isBroadProjectRoot(path, options)).toBe(false)
+  })
+
+  it.each([
+    ['Windows repo-local scratch case', 'F:\\percho-main\\.local\\tmp\\subagent-async\\case-QIrpV7\\project', 'win32'],
+    ['Windows scratch directory case-insensitively', 'F:\\percho-main\\.LOCAL\\TMP\\case\\project', 'win32'],
+    ['POSIX repo-local scratch case', '/home/alice/percho-main/.local/tmp/subagent-async/case-abc/project', 'linux'],
+    ['hidden tmp directory', '/home/alice/percho-main/.tmp/case/project', 'linux'],
+    ['hidden sandbox directory', 'D:\\repo\\.sandbox\\case\\project', 'win32'],
+  ] as const)('classifies %s as a scratch session root', (_label, path, platform) => {
+    expect(isScratchSessionRoot(path, platform)).toBe(true)
+  })
+
+  it.each([
+    ['POSIX project', '/Users/alice/work/app', 'darwin'],
+    ['Windows project', 'C:\\Users\\Alice\\work\\project', 'win32'],
+    ['POSIX project next to local data', '/home/alice/.local/share/app', 'linux'],
+    ['Windows project containing tildes', 'F:\\project\\.local\\tmp-project', 'win32'],
+  ] as const)('keeps %s as a real session root', (_label, path, platform) => {
+    expect(isScratchSessionRoot(path, platform)).toBe(false)
   })
 
   it.each([
