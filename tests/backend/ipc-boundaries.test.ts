@@ -153,6 +153,17 @@ describe('image key admission', () => {
   })
 })
 
+describe('composer image attachment admission', () => {
+  it('forwards attachment saves to the main-process service', async () => {
+    const saved = { path: '/tmp/attachments/huge-0123456789abcdef.png', name: 'huge.png', size: 12 }
+    const saveImage = vi.fn(async () => saved)
+    services.composerAttachments = { saveImage }
+    const input = { name: 'huge.png', mimeType: 'image/png', data: 'AAAA' }
+    await expect(invoke('attachments:save-image', input)).resolves.toEqual(saved)
+    expect(saveImage).toHaveBeenCalledWith(input)
+  })
+})
+
 describe('trusted event broadcast lifetime', () => {
   it('checks registered contents identity rather than accepting a reused numeric ID', async () => {
     const replacement = sender()

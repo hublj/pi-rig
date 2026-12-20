@@ -30,6 +30,11 @@ describe('composer path attachments', () => {
     expect(first.path.startsWith(directory)).toBe(true)
   })
 
+  it('falls back to a generic stem when the filename has no usable characters', async () => {
+    const saved = await saveComposerImage(directory, { name: '!!!.png', mimeType: 'image/png', data: PNG_BASE64 })
+    expect(saved.path).toMatch(/[\\/]image-[0-9a-f]{16}\.png$/)
+  })
+
   it('rejects non-image types, empty data, bad base64, and unknown fields', async () => {
     await expect(saveComposerImage(directory, { name: 'x.txt', mimeType: 'text/plain', data: PNG_BASE64 })).rejects.toThrow('PNG, JPEG, GIF, or WebP')
     await expect(saveComposerImage(directory, { name: 'x.png', mimeType: 'image/png', data: '' })).rejects.toThrow('too short')

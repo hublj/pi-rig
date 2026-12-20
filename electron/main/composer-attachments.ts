@@ -26,7 +26,6 @@ function requireImageBytes(value: unknown): Buffer {
   const encoded = requireString(value, 'attachment.data', { min: 1, max: MAX_BASE64_CHARS })
   if (encoded.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) throw new TypeError('attachment.data must be base64')
   const bytes = Buffer.from(encoded, 'base64')
-  if (bytes.byteLength === 0) throw new TypeError('image data must not be empty')
   if (bytes.byteLength > MAX_COMPOSER_PATH_IMAGE_BYTES) throw new TypeError('image exceeds the 64 MB path-attachment limit')
   return bytes
 }

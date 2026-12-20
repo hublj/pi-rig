@@ -643,7 +643,7 @@ const gitAdvanced = new GitAdvancedService(git)
     meta, refreshHarnesses, checkouts, terminals, git, gitAdvanced, settings, updates, notifications: turnNotifications, cuaDriver, kernelHealth, schedules, browser: browserService,
     media: { credentials: mediaCredentials, service: mediaService },
     tts: { credentials: ttsCredentials, service: ttsService },
-    composerAttachments: { saveImage: (raw) => saveComposerImage(join(userDataPath, 'attachments'), raw) },
+    composerAttachments: { saveImage: saveComposerImage.bind(null, join(userDataPath, 'attachments')) },
     popupApplicationMenu, setTitleBarTheme,
     omp: { projects: ompProjects, sessions: ompSessions, agents: ompManager, catalog: ompCatalog, plugins: ompPlugins },
     pi: { projects: piProjects, sessions: piSessions, agents: piManager, catalog: piCatalog, plugins: piPlugins },
