@@ -14,6 +14,7 @@ import type { AutomationScheduleRecord, ScheduleTiming, SchedulePreview, Schedul
 import type { ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
 import type { MediaTestResult } from './api/media'
 import type { TtsKeyPresence, TtsSpeechResult, TtsVoiceOption } from './api/tts'
+import type { TurnCompleteNotificationInput, TurnCompleteNotificationResult, TurnSessionOpenEvent } from './api/notifications'
 export type { ChildSession, ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
 export type { BackgroundTask, BackgroundTaskKind, BackgroundTaskStatus } from './api/background-tasks'
 export type { CustomSkinImage } from './api/settings'
@@ -129,6 +130,13 @@ export interface PiRigApi {
     check(): Promise<AppUpdateState>
     downloadAndInstall(): Promise<boolean>
     onChanged(callback: (state: AppUpdateState) => void): () => void
+  }
+  /** Turn-completion reminders: sound, system toast and the taskbar finished-chat badge. */
+  notifications: {
+    turnComplete(input: TurnCompleteNotificationInput): Promise<TurnCompleteNotificationResult>
+    clear(): Promise<boolean>
+    acknowledge(sessionFile: string): Promise<boolean>
+    onOpenSession(callback: (event: TurnSessionOpenEvent) => void): () => void
   }
   projects: {
     list(harness?: HarnessId): Promise<ProjectRecord[]>
@@ -299,3 +307,5 @@ export * from './api/runtime'
 export * from './api/settings'
 
 export * from './api/tts'
+
+export * from './api/notifications'

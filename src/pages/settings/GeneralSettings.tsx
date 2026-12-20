@@ -33,6 +33,10 @@ export function GeneralSettings({ settings, onUpdate, platform }: SettingsSectio
         <SettingsToggle checked={settings.showFileChangesPopup} onChange={(showFileChangesPopup) => { void onUpdate({ showFileChangesPopup }) }} label={t('settings.general.fileChanges.label')} description={t('settings.general.fileChanges.description')} />
       </section>
       <section className="settings-group">
+        <h2>{t('settings.general.notifications.title')}</h2>
+        <SettingsToggle checked={settings.turnNotifications} onChange={(turnNotifications) => { void onUpdate({ turnNotifications }) }} label={t('settings.general.notifications.label')} description={t('settings.general.notifications.description')} />
+      </section>
+      <section className="settings-group">
         <h2>{t('settings.general.residency.title')}</h2>
         <label className="settings-row">
           <span><strong>{t('settings.general.residency.label')}</strong><small>{t('settings.general.residency.description')}</small></span>

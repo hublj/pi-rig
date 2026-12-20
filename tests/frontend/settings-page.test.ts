@@ -156,6 +156,7 @@ describe('settings field ownership', () => {
       sidebarOpen: 'general',
       inspectorOpen: 'general',
       showFileChangesPopup: 'general',
+      turnNotifications: 'general',
       keepRunningInBackground: 'general',
       launchAtLogin: 'general',
       terminalOpen: 'terminal',

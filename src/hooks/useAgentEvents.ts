@@ -8,6 +8,14 @@ import type { WorkspaceSnapshot } from '@/app/workspace'
 import type { PiRigApi, RuntimeInfo, SessionActionSnapshot, SessionRecord } from '@/types/api'
 
 const NOOP = () => undefined
+/** Give a retry-continuation event time to arrive before announcing that the turn finished. */
+const TURN_COMPLETE_NOTIFICATION_DELAY_MS = 800
+
+export interface TurnCompletionNotice {
+  sessionFile: string
+  /** The finished chat is the one on screen; the main process still checks window focus. */
+  visible: boolean
+}
 
 interface UseAgentEventsOptions {
   bridge: PiRigApi | null
@@ -27,6 +35,7 @@ interface UseAgentEventsOptions {
   refreshGit(): Promise<void>
   refreshGitOnTerminalEvent: boolean
   activeSessionVisible: boolean
+  onTurnComplete?(notice: TurnCompletionNotice): void
 }
 
 export function useAgentEvents({
@@ -47,12 +56,34 @@ export function useAgentEvents({
   refreshGit,
   refreshGitOnTerminalEvent,
   activeSessionVisible,
+  onTurnComplete,
 }: UseAgentEventsOptions) {
   const activeSessionVisibleRef = useRef(activeSessionVisible)
   useLayoutEffect(() => { activeSessionVisibleRef.current = activeSessionVisible }, [activeSessionVisible])
+  const onTurnCompleteRef = useRef(onTurnComplete)
+  useLayoutEffect(() => { onTurnCompleteRef.current = onTurnComplete }, [onTurnComplete])
   useEffect(() => {
     if (!bridge) return
     let gitRefreshTimer: number | null = null
+    const completionTimers = new Map<string, number>()
+    const cancelCompletion = (runtimeId: string) => {
+      const timer = completionTimers.get(runtimeId)
+      if (timer === undefined) return
+      window.clearTimeout(timer)
+      completionTimers.delete(runtimeId)
+    }
+    const scheduleCompletion = (runtimeId: string, sessionFile: string) => {
+      cancelCompletion(runtimeId)
+      const timer = window.setTimeout(() => {
+        completionTimers.delete(runtimeId)
+        const shownFile = workspaceRef.current.sessionFile ?? (runtimeIdRef.current === runtimeId ? sessionFile : undefined)
+        onTurnCompleteRef.current?.({
+          sessionFile,
+          visible: activeSessionVisibleRef.current && shownFile === sessionFile,
+        })
+      }, TURN_COMPLETE_NOTIFICATION_DELAY_MS)
+      completionTimers.set(runtimeId, timer)
+    }
     const scheduleGitRefresh = () => {
       if (gitRefreshTimer !== null) return
       gitRefreshTimer = window.setTimeout(() => {
@@ -64,6 +95,10 @@ export function useAgentEvents({
       const type = typeof event.type === 'string' ? event.type : ''
       const sessionFile = runtimeSessionsRef.current.get(runtimeId)
         ?? (runtimeIdRef.current === runtimeId ? workspaceRef.current.sessionFile : undefined)
+      // Completion reminders belong to the turn, not the focused runtime, so
+      // they are scheduled and cancelled before the non-active early return.
+      if (type === 'agent_end' && sessionFile) scheduleCompletion(runtimeId, sessionFile)
+      else if (type === 'agent_start' || type === 'turn_start' || type === 'auto_retry_start' || type === 'runtime_exit') cancelCompletion(runtimeId)
       if (sessionFile) {
         runtimeSessionsRef.current.set(runtimeId, sessionFile)
         if (sessionLifecycleChange(event)) {
@@ -153,6 +188,8 @@ export function useAgentEvents({
     })
     return () => {
       unsubscribe()
+      for (const timer of completionTimers.values()) window.clearTimeout(timer)
+      completionTimers.clear()
       if (gitRefreshTimer !== null) window.clearTimeout(gitRefreshTimer)
     }
   }, [

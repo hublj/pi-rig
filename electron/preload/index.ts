@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AgentBrowserActivityEvent, AgentBrowserPointerEvent, AgentBrowserState, AppUpdateState, AgentEventEnvelope, PiRigApi, ProviderAuthEvent, ScheduleChangeEvent, SessionChangeEvent, TerminalDataEvent, TerminalExitEvent } from '../../src/types/api'
+import type { AgentBrowserActivityEvent, AgentBrowserPointerEvent, AgentBrowserState, AppUpdateState, AgentEventEnvelope, PiRigApi, ProviderAuthEvent, ScheduleChangeEvent, SessionChangeEvent, TerminalDataEvent, TerminalExitEvent, TurnSessionOpenEvent } from '../../src/types/api'
 
 function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
   if (typeof callback !== 'function') throw new TypeError('callback must be a function')
@@ -45,6 +45,12 @@ const api: PiRigApi = {
     check: () => invoke('updates:check'),
     downloadAndInstall: () => invoke('updates:download-and-install'),
     onChanged: (callback) => subscribe<AppUpdateState>('updates:changed', callback),
+  },
+  notifications: {
+    turnComplete: (input) => invoke('notifications:turn-complete', input),
+    clear: () => invoke('notifications:clear'),
+    acknowledge: (sessionFile) => invoke('notifications:acknowledge', sessionFile),
+    onOpenSession: (callback) => subscribe<TurnSessionOpenEvent>('notifications:open-session', callback),
   },
   kernel: {
     health: (force) => invoke('kernel:health', force),

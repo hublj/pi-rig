@@ -22,6 +22,7 @@ import type { AutomationService } from './schedules/service'
 import type { SessionService } from './sessions'
 import type { TerminalService } from './terminal'
 import type { UpdateService } from './updates'
+import type { TurnNotificationService } from './notifications'
 import type { AgentBrowserService } from './browser/agent-service'
 import type { AgentShellJobBridge } from './shell-jobs/agent-bridge'
 import type { MediaCredentials } from './media/credentials'
@@ -47,6 +48,7 @@ interface Services {
   gitAdvanced: GitAdvancedService
   settings: SettingsService
   updates: UpdateService
+  notifications: TurnNotificationService
   cuaDriver: CuaDriverService
   kernelHealth: KernelHealthService
   schedules: AutomationService
@@ -313,6 +315,19 @@ export function registerIpc(services: Services, expectedRendererUrl: string): Ip
   handle('updates:get-state', () => services.updates.getState())
   handle('updates:check', () => services.updates.check())
   handle('updates:download-and-install', () => services.updates.downloadAndInstall())
+
+  handle('notifications:turn-complete', (_event, raw) => {
+    const record = requireRecord(raw, 'notification')
+    rejectUnknownKeys(record, ['sessionFile', 'title', 'body', 'visible'], 'notification')
+    return services.notifications.turnComplete({
+      sessionFile: requireString(record.sessionFile, 'sessionFile', { min: 1, max: 4096 }),
+      title: requireString(record.title, 'title', { max: 500 }),
+      body: requireString(record.body, 'body', { max: 1000 }),
+      visible: requireBoolean(record.visible, 'visible'),
+    })
+  })
+  handle('notifications:clear', () => services.notifications.clear())
+  handle('notifications:acknowledge', (_event, sessionFile) => services.notifications.acknowledge(requireString(sessionFile, 'sessionFile', { min: 1, max: 4096 })))
 
   handle('projects:list', (_event, harness) => projectsFor(requireHarness(harness)).list())
   handle('projects:list-files', (_event, root, harness, mode) => projectsFor(requireHarness(harness)).listFiles(root, mode))

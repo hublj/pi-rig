@@ -79,6 +79,7 @@ export class SettingsService {
       sidebarOpen: (value) => requireBoolean(value, 'sidebarOpen'),
       inspectorOpen: (value) => requireBoolean(value, 'inspectorOpen'),
       showFileChangesPopup: (value) => requireBoolean(value, 'showFileChangesPopup'),
+      turnNotifications: (value) => requireBoolean(value, 'turnNotifications'),
       checkoutStrategy: (value) => {
         if (!isOneOf(CHECKOUT_STRATEGIES, value)) throw new TypeError('Invalid checkout strategy')
         return value

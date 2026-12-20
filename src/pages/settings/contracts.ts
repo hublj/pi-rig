@@ -27,6 +27,7 @@ export const SETTINGS_FIELD_SECTIONS = {
   sidebarOpen: 'general',
   inspectorOpen: 'general',
   showFileChangesPopup: 'general',
+  turnNotifications: 'general',
   checkoutStrategy: 'general',
   keepRunningInBackground: 'general',
   launchAtLogin: 'general',

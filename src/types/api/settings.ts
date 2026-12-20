@@ -74,6 +74,8 @@ export interface AppSettings {
   sidebarOpen: boolean
   inspectorOpen: boolean
   showFileChangesPopup: boolean
+  /** Play a chime, show a system notification and count finished chats on the taskbar badge when a reply finishes elsewhere. */
+  turnNotifications: boolean
   checkoutStrategy: CheckoutStrategy
   /** Keep the desktop process available for scheduled work after its window closes. */
   keepRunningInBackground: boolean

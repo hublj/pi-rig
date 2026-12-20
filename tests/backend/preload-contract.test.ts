@@ -23,6 +23,9 @@ const INVOKE_CASES: Array<[domain: string, method: string, channel: string, args
   ['updates', 'getState', 'updates:get-state', []],
   ['updates', 'check', 'updates:check', []],
   ['updates', 'downloadAndInstall', 'updates:download-and-install', []],
+  ['notifications', 'turnComplete', 'notifications:turn-complete', [{ sessionFile: '/session.jsonl', title: 'Reply finished', body: 'Done', visible: false }]],
+  ['notifications', 'clear', 'notifications:clear', []],
+  ['notifications', 'acknowledge', 'notifications:acknowledge', ['/session.jsonl']],
   ['projects', 'list', 'projects:list', ['omp']],
   ['projects', 'listFiles', 'projects:list-files', ['/repo', 'omp', 'children']],
   ['projects', 'listCheckouts', 'projects:list-checkouts', ['project-id', 'omp']],
@@ -93,6 +96,7 @@ const INVOKE_CASES: Array<[domain: string, method: string, channel: string, args
 
 const SUBSCRIPTION_CASES: Array<[domain: string, method: string, channel: string]> = [
   ['updates', 'onChanged', 'updates:changed'],
+  ['notifications', 'onOpenSession', 'notifications:open-session'],
   ['sessions', 'onChanged', 'sessions:changed'],
   ['agent', 'onEvent', 'agent:event'],
   ['providers', 'onAuthEvent', 'providers:auth-event'],

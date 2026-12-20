@@ -61,6 +61,7 @@ import { WindowStateStore } from './window-state'
 import { TerminalService } from './terminal'
 import { RepositoryUseGate } from './repository-use-gate'
 import { createManualUpdateCheck, getAutoUpdater, UpdateService } from './updates'
+import { applyWindowsAppUserModelId, TurnNotificationService } from './notifications'
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'pirig', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 
@@ -70,6 +71,7 @@ let piAgents: AgentRpcManager | null = null
 let terminals: TerminalService | null = null
 let downloads: BrowserDownloadGuard | null = null
 let updateService: UpdateService | null = null
+let turnNotifications: TurnNotificationService | null = null
 let store: JsonStateStore | null = null
 let automation: AutomationService | null = null
 let agentScheduleBridges: AgentScheduleBridge[] = []
@@ -214,7 +216,7 @@ function applyInterfaceZoom(scale: number): void {
   }
 }
 
-function requestWindow(reason: 'activation' | 'second instance' | 'menu bar' | 'settings', afterOpen?: (window: BrowserWindow) => void): void {
+function requestWindow(reason: 'activation' | 'second instance' | 'menu bar' | 'settings' | 'notification', afterOpen?: (window: BrowserWindow) => void): void {
   void windows.ensure().then((window) => {
     if (!window || shutdownStarted || window.isDestroyed()) return
     if (!keepTestWindowsHidden) {
@@ -396,6 +398,7 @@ const gitAdvanced = new GitAdvancedService(git)
       if (previous.customSkinPath !== next.customSkinPath) {
         syncCustomSkinWatch(next.customSkinPath)
       }
+      if (previous.turnNotifications && !next.turnNotifications) turnNotifications?.clear()
     },
   )
   syncAgentShell(stateStore.getSettings(), false)
@@ -416,6 +419,7 @@ const gitAdvanced = new GitAdvancedService(git)
   app.on('before-quit', () => {
     stopCustomSkinWatch?.()
     stopCustomSkinWatch = null
+    turnNotifications?.dispose()
   })
   const cuaDriver = new CuaDriverService()
   // Read-only kernel health for the dedicated settings section; probes run only
@@ -627,8 +631,15 @@ const gitAdvanced = new GitAdvancedService(git)
     return { meta: structuredClone(meta), settings: currentSettings }
   }
   trustedRendererUrl = resolveRendererUrl({ isPackaged: app.isPackaged, rendererRoot: resolve(__dirname, '../renderer'), developmentUrl: process.env.ELECTRON_RENDERER_URL })
+  turnNotifications = new TurnNotificationService({
+    getWindow: () => windows.current,
+    getSettings: () => stateStore.getSettings(),
+    openSession: (sessionFile) => requestWindow('notification', () => {
+      ipc?.broadcast('notifications:open-session', { sessionFile })
+    }),
+  })
   ipc = registerIpc({
-    meta, refreshHarnesses, checkouts, terminals, git, gitAdvanced, settings, updates, cuaDriver, kernelHealth, schedules, browser: browserService,
+    meta, refreshHarnesses, checkouts, terminals, git, gitAdvanced, settings, updates, notifications: turnNotifications, cuaDriver, kernelHealth, schedules, browser: browserService,
     media: { credentials: mediaCredentials, service: mediaService },
     tts: { credentials: ttsCredentials, service: ttsService },
     popupApplicationMenu, setTitleBarTheme,
@@ -714,6 +725,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (!app.isPackaged) throw new Error('Packaged smoke mode is only available in packaged builds')
     packagedSmokeMarkerFile = requestedSmokeMarker
   }
+  applyWindowsAppUserModelId()
   if (app.isPackaged) registerRendererProtocol(resolve(__dirname, '../renderer'))
   let wasOpenedAtLogin = false
   if (process.platform === 'darwin' && app.isPackaged) {

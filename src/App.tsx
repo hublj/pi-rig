@@ -20,6 +20,7 @@ import { NoHarnessPrompt } from '@/components/NoHarnessPrompt'
 import { createAppKeydownHandler } from '@/lib/app-shortcuts'
 import { detectRendererPlatform } from '@/lib/platform-shortcuts'
 import { errorMessage } from '@/lib/errors'
+import { playCompletionChime } from '@/lib/completion-chime'
 import { LoadingPanel, VIEW_LOADING_KEYS } from '@/app/loading'
 import { I18nProvider, useLocaleTranslator } from '@/lib/i18n'
 import { openExternalUrl, openLocalPath, revealPath } from '@/lib/desktop-actions'
@@ -29,7 +30,7 @@ import type * as DemoWorkspaceData from '@/lib/demo-workspace'
 import { HARNESS_PROVIDER_DOCS, HARNESS_AGENT_NAMES, HARNESS_PRODUCT_NAMES, HARNESS_SHORT_NAMES } from '@/lib/harness'
 import { AgentBrowserLayer, type AgentSlotRect } from '@/components/AgentBrowserLayer'
 import { useAgentBrowserTabs } from '@/hooks/useAgentBrowserTabs'
-import { useAgentEvents } from '@/hooks/useAgentEvents'
+import { useAgentEvents, type TurnCompletionNotice } from '@/hooks/useAgentEvents'
 import { useAppSettings } from '@/hooks/useAppSettings'
 import { useCustomSkin } from '@/hooks/useCustomSkin'
 import { useAppUpdates } from '@/hooks/useAppUpdates'
@@ -135,6 +136,18 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
   }, [bridge, reportError, settingsState.updateSettings])
   const browserPreview = useBrowserPreviewState(settingsState.settings.browserHome)
   const { t } = useLocaleTranslator(settingsState.settings.locale)
+  const notifyTurnComplete = useStableCallback(({ sessionFile, visible }: TurnCompletionNotice) => {
+    const notifications = bridge?.notifications
+    if (!notifications) return
+    void notifications.turnComplete({
+      sessionFile,
+      title: t('notifications.turnComplete.title'),
+      body: t('notifications.turnComplete.body'),
+      visible,
+    }).then((result) => {
+      if (result?.alert) playCompletionChime()
+    }).catch(() => undefined)
+  })
   const appUpdates = useAppUpdates(bridge, reportError, settingsState.settings.locale)
   const activeHarness = settingsState.settings.activeHarness
   const { schedules, setSchedules, scheduleError, setScheduleError, scheduleFocusId, setScheduleFocusId, refreshSchedules } = useAutomations({ bridge, harness: activeHarness, initialSchedules: demo?.SAMPLE_SCHEDULES ?? [], reportError })
@@ -316,6 +329,7 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
     showExtensionUi: extension.showExtensionUi, clearExtensionUi: extension.clearExtensionUi,
     refreshGit, refreshGitOnTerminalEvent: Boolean(activeCwd),
     activeSessionVisible: view === 'session',
+    onTurnComplete: notifyTurnComplete,
   })
 
   const { checkoutCatalog, checkoutsLoading } = useCheckoutCatalog({ bridge, project: activeProject, checkoutStrategy: settingsState.settings.checkoutStrategy, reportError })
@@ -393,6 +407,26 @@ export function WorkspaceApp({ bridge, demo }: { bridge: PiRigApi | null; demo?:
       navigate('settings')
     })
   }, [bridge, navigate])
+  const openCompletedSession = useStableCallback((sessionFile: string) => {
+    const session = sessions.find((candidate) => candidate.filePath === sessionFile)
+    if (session) void selectSession(session)
+    else if (workspace.workspaceRef.current.sessionFile === sessionFile) navigate('session')
+  })
+  useEffect(() => {
+    const onOpenSession = bridge?.notifications?.onOpenSession
+    if (!onOpenSession) return
+    return onOpenSession(({ sessionFile }) => { openCompletedSession(sessionFile) })
+  }, [bridge, openCompletedSession])
+  const shownSessionFile = activeSession?.filePath ?? workspace.runtime?.sessionFile ?? null
+  useEffect(() => {
+    const acknowledgeVisibleSession = () => {
+      if (view !== 'session' || !shownSessionFile) return
+      void bridge?.notifications?.acknowledge(shownSessionFile).catch(() => undefined)
+    }
+    acknowledgeVisibleSession()
+    window.addEventListener('focus', acknowledgeVisibleSession)
+    return () => window.removeEventListener('focus', acknowledgeVisibleSession)
+  }, [bridge, shownSessionFile, view])
   const addOrReplaceProject = useCallback((project: ProjectRecord) => {
     setProjects((current) => {
       const absorbed = new Set([project.path, project.primaryFolder, ...project.folders])
