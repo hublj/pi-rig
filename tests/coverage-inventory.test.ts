@@ -135,6 +135,7 @@ describe('safety-critical coverage inventory', () => {
       'assets/extensions/omp-work-ask-user.ts',
       'assets/extensions/omp-work-browser.ts',
       'assets/extensions/omp-work-collaboration.ts',
+      'assets/extensions/omp-work-compaction.ts',
       'assets/extensions/omp-work-context-prefix.ts',
       'assets/extensions/omp-work-image.ts',
       'assets/extensions/omp-work-schedules.ts',
