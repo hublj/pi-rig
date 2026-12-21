@@ -667,7 +667,8 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     if (settings.activeHarness !== previous.activeHarness && settings.releaseInactiveHarness) {
       await (settings.activeHarness === 'omp' ? services.pi.agents : services.omp.agents).stopIdleRuntimes()
     }
-    if (settings.askUserEnabled !== previous.askUserEnabled || settings.browserEnabled !== previous.browserEnabled || settings.computerUseEnabled !== previous.computerUseEnabled) {
+    if (settings.askUserEnabled !== previous.askUserEnabled || settings.browserEnabled !== previous.browserEnabled
+      || settings.computerUseEnabled !== previous.computerUseEnabled || settings.compactKeepTurns !== previous.compactKeepTurns) {
       await Promise.all([
         services.omp.agents.requestRuntimeEnvironmentRefresh(),
         services.pi.agents.requestRuntimeEnvironmentRefresh(),
@@ -721,15 +722,6 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
       // replaced for the new policy to take effect on its next launch.
       || settings.ompSubagentMinimalPrompt !== previous.ompSubagentMinimalPrompt) {
       await services.omp.agents.stopAllRuntimes()
-    }
-    // Compaction retention rides in the runtime environment for kernel-triggered
-    // compactions (PiRig's own /compact instruction carries the count directly).
-    // Retire idle children so the next compaction in a live session sees the new value.
-    if (settings.compactKeepTurns !== previous.compactKeepTurns) {
-      await Promise.all([
-        services.omp.agents.requestRuntimeEnvironmentRefresh(),
-        services.pi.agents.requestRuntimeEnvironmentRefresh(),
-      ])
     }
     // A new command shell only reaches the harness through its next process.
     if (settings.agentShellPath !== previous.agentShellPath) {

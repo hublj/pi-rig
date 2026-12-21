@@ -170,6 +170,26 @@ describe('registerIpc verify gate', () => {
     registration.dispose()
   })
 
+  it('recycles all harness runtimes when compaction retained turns change', async () => {
+    const event = fakeEvent()
+    const refreshOmp = vi.fn(async () => undefined)
+    const refreshPi = vi.fn(async () => undefined)
+    const current = { ...BASE_SETTINGS, askUserEnabled: true, browserEnabled: true, computerUseEnabled: true, compactKeepTurns: 2 }
+    stubs.settings = {
+      get: () => current,
+      update: vi.fn(async () => ({ ...current, compactKeepTurns: 1 })),
+    }
+    ;(stubs.omp as { agents: unknown }).agents = { ...serviceStub(), requestRuntimeEnvironmentRefresh: refreshOmp }
+    ;(stubs.pi as { agents: unknown }).agents = { ...serviceStub(), requestRuntimeEnvironmentRefresh: refreshPi }
+    registration.authorize(event.sender as never)
+
+    await handlers.get('settings:update')!(event, { compactKeepTurns: 1 })
+
+    expect(refreshOmp).toHaveBeenCalledOnce()
+    expect(refreshPi).toHaveBeenCalledOnce()
+    registration.dispose()
+  })
+
   it('rejects a sub-frame sender even when its URL is trusted', async () => {
     const event = fakeEvent({ subFrame: true })
     registration.authorize(event.sender as never)
