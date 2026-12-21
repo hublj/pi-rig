@@ -1318,7 +1318,7 @@ describe('GitHub Release publication', () => {
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }
-  }, 20_000)
+  })
 
   test('requires the tag and both package manifests to agree exactly', () => {
     expect(assertReleaseTag('v0.2.0', '0.2.0', '0.2.0')).toEqual({ tag: 'v0.2.0', version: '0.2.0' })
@@ -1558,7 +1558,9 @@ describe('post-package verification helpers', () => {
     }
     // The previous checked-in ICNS silently contained legacy artwork. Anchor
     // its full-size layer to PiRig's canonical PNG and retain small layers.
-    expect(macIconChunks.get('ic10')).toEqual(readFileSync('assets/icon.png'))
+    // Compare bytes directly: a deep equality diff on the full-size buffer is
+    // slow enough to trip the default test timeout on busy CI runners.
+    expect(macIconChunks.get('ic10')?.equals(readFileSync('assets/icon.png'))).toBe(true)
     expect(macIconChunks.has('ic04')).toBe(true)
     expect(macIconChunks.has('ic11')).toBe(true)
     expect(packageJson.build.asarUnpack).toBeUndefined()
