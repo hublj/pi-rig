@@ -4,6 +4,7 @@ import {
   type AppSettings,
   CHECKOUT_STRATEGIES,
   CHILD_CARD_SHAPES,
+  COMPACT_TOKEN_CAP_OPTIONS,
   HARNESS_IDS,
   type HarnessId,
   INSPECTOR_TABS,
@@ -140,6 +141,7 @@ export function parseSettings(value: unknown, legacyState = false): AppSettings 
       typeof value.compactKeepTurns === 'number' && Number.isInteger(value.compactKeepTurns) && value.compactKeepTurns >= 0 && value.compactKeepTurns <= 10
         ? value.compactKeepTurns
         : defaults.compactKeepTurns,
+    compactTokenCap: isOneOf(COMPACT_TOKEN_CAP_OPTIONS, value.compactTokenCap) ? value.compactTokenCap : defaults.compactTokenCap,
   }
 }
 

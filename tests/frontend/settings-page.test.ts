@@ -199,6 +199,7 @@ describe('settings field ownership', () => {
       releaseInactiveHarness: 'general',
       compactThreshold: 'general',
       compactKeepTurns: 'general',
+      compactTokenCap: 'general',
       warmedHarnesses: 'general',
     })
   })

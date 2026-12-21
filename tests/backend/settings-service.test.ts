@@ -42,6 +42,14 @@ describe('SettingsService.update', () => {
     }
   })
 
+  it('validates the compaction token cap', async () => {
+    const service = makeService()
+    for (const compactTokenCap of [10_000, 20_000, 30_000]) {
+      await expect(service.update({ compactTokenCap })).resolves.toMatchObject({ compactTokenCap })
+    }
+    await expect(service.update({ compactTokenCap: 15_000 })).rejects.toThrow('compactTokenCap')
+  })
+
   it('applies every field of a full valid patch', async () => {
     const service = makeService()
     const next = await service.update({

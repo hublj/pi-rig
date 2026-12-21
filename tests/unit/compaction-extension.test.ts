@@ -10,8 +10,10 @@ import {
   handleContext,
   KEEP_TURNS_ENV,
   parseKeepTurns,
+  parseTokenCap,
   RETAINED_TOKEN_CAP,
   serializeMessages,
+  TOKEN_CAP_ENV,
   trimRetainedContext,
 } from '../../assets/extensions/omp-work-compaction'
 
@@ -39,6 +41,17 @@ describe('compaction turn directive', () => {
     expect(parseKeepTurns('abc')).toBeUndefined()
     expect(parseKeepTurns('11')).toBeUndefined()
     expect(parseKeepTurns(-1)).toBeUndefined()
+  })
+
+  it('validates the configurable retained token cap', () => {
+    expect(parseTokenCap('10000')).toBe(10_000)
+    expect(parseTokenCap('20000')).toBe(20_000)
+    expect(parseTokenCap(30_000)).toBe(30_000)
+    expect(parseTokenCap('')).toBeUndefined()
+    expect(parseTokenCap('abc')).toBeUndefined()
+    expect(parseTokenCap(999)).toBeUndefined()
+    expect(parseTokenCap(200_001)).toBeUndefined()
+    expect(parseTokenCap(15_000.5)).toBeUndefined()
   })
 })
 
@@ -151,6 +164,15 @@ describe('context tail trimming', () => {
     expect(trimmed![1]!.content as string).toContain('NEW-TAIL')
     expect(trimmed![1]!.content as string).not.toContain('OLD-HEAD-')
     expect(tokensOf(trimmed!.slice(1))).toBeLessThanOrEqual(RETAINED_TOKEN_CAP)
+  })
+
+  it('honours a custom token cap when trimming', () => {
+    const huge = `OLD-HEAD-${'y'.repeat(160_000)}-NEW-TAIL`
+    const messages = [summary(), { role: 'user', content: huge }]
+    const trimmed = trimRetainedContext(messages, 1, 10_000) as Array<{ content: unknown }> | undefined
+    expect(trimmed).toBeDefined()
+    expect(trimmed![1]!.content as string).toContain('NEW-TAIL')
+    expect(tokensOf(trimmed!.slice(1))).toBeLessThanOrEqual(10_000)
   })
 
   it('shortens an oversized tool result while keeping its tool call paired', () => {
@@ -287,6 +309,39 @@ describe('session_before_compact handler', () => {
       deps({ env: { [KEEP_TURNS_ENV]: '1' }, completeSimple: complete }),
     )
     expect(result?.compaction.firstKeptEntryId).toBe('tu1')
+  })
+
+  it('uses the configured token cap for planning and records it', async () => {
+    const huge = 'x'.repeat(Math.round(15_000 * 3.5))
+    const result = await handleBeforeCompact(
+      {
+        preparation: { tokensBefore: 50_000 },
+        branchEntries: [compaction('c0'), user('u1', huge), assistant('a1', 'done')],
+      },
+      context(),
+      deps({ env: { [KEEP_TURNS_ENV]: '1', [TOKEN_CAP_ENV]: '10000' } }),
+    )
+    expect(result?.compaction.firstKeptEntryId).toBe('u1')
+    expect(result?.compaction.details?.piRigCompactionRetention).toEqual({ version: 1, retainedMessages: 2, tokenCap: 10_000 })
+  })
+
+  it('keeps only the summary for 0 turns even when a custom cap is configured', async () => {
+    const result = await handleBeforeCompact(
+      { preparation: { tokensBefore: 100 }, branchEntries: [compaction('c0'), ...twoTurns('t')] },
+      context(),
+      deps({ env: { [KEEP_TURNS_ENV]: '0', [TOKEN_CAP_ENV]: '30000' } }),
+    )
+    expect(result?.compaction.firstKeptEntryId).toBe('')
+    expect(result?.compaction.details?.piRigCompactionRetention).toEqual({ version: 1, retainedMessages: 0, tokenCap: 30_000 })
+  })
+
+  it('falls back to the default cap when the configured value is invalid', async () => {
+    const result = await handleBeforeCompact(
+      { preparation: { tokensBefore: 100 }, branchEntries: [compaction('c0'), ...twoTurns('t')] },
+      context(),
+      deps({ env: { [KEEP_TURNS_ENV]: '1', [TOKEN_CAP_ENV]: 'bogus' } }),
+    )
+    expect(result?.compaction.details?.piRigCompactionRetention).toEqual({ version: 1, retainedMessages: 2, tokenCap: RETAINED_TOKEN_CAP })
   })
 
   it('falls back to the kernel when unconfigured, unauthorised, invalid or failed', async () => {

@@ -2,8 +2,8 @@
  * PiRig compaction policy.
  *
  * Replaces the kernel's token-only retention cut with PiRig's own rule:
- *   - keep the last N user turns verbatim when their total fits
- *     RETAINED_TOKEN_CAP (20,000 tokens)
+ *   - keep the last N user turns verbatim when their total fits the
+ *     configured token cap (`PIRIG_COMPACT_TOKEN_CAP`, default 20,000)
  *   - when those N turns exceed the cap, keep the newest suffix that fits;
  *     the boundary message is cut by tokens (tail kept), and a huge
  *     tool-call/result group is shortened inside the result while keeping the
@@ -114,7 +114,11 @@ type CompleteSimple = (model: unknown, context: unknown, options: Record<string,
 
 export const RETAINED_TOKEN_CAP = 20_000
 export const KEEP_TURNS_ENV = 'PIRIG_COMPACT_KEEP_TURNS'
+export const TOKEN_CAP_ENV = 'PIRIG_COMPACT_TOKEN_CAP'
+const MIN_KEEP_TURNS = 0
 const MAX_KEEP_TURNS = 10
+const MIN_TOKEN_CAP = 1_000
+const MAX_TOKEN_CAP = 200_000
 const CHARS_PER_TOKEN = 3.5
 const ESTIMATED_IMAGE_CHARS = 4800
 const TOOL_RESULT_MAX_CHARS = 2000
@@ -202,7 +206,12 @@ Keep each section concise. Preserve exact file paths, function names, and error 
 
 export function parseKeepTurns(value: unknown): number | undefined {
   const parsed = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN
-  return Number.isInteger(parsed) && parsed >= 0 && parsed <= MAX_KEEP_TURNS ? parsed : undefined
+  return Number.isInteger(parsed) && parsed >= MIN_KEEP_TURNS && parsed <= MAX_KEEP_TURNS ? parsed : undefined
+}
+
+export function parseTokenCap(value: unknown): number | undefined {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN
+  return Number.isInteger(parsed) && parsed >= MIN_TOKEN_CAP && parsed <= MAX_TOKEN_CAP ? parsed : undefined
 }
 
 /** PiRig's fixed turn instruction, plus any other focus text the user typed. */
@@ -761,7 +770,8 @@ export async function handleBeforeCompact(
     if (keepTurns === undefined) return undefined
 
     const entries = event?.branchEntries
-    const plan = buildCompactionPlan(entries, keepTurns)
+    const tokenCap = parseTokenCap(env[TOKEN_CAP_ENV]) ?? RETAINED_TOKEN_CAP
+    const plan = buildCompactionPlan(entries, keepTurns, tokenCap)
     if (plan.messagesToSummarize.length === 0) return undefined
 
     const model = resolveModel(context, entries)

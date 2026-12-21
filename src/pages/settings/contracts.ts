@@ -70,4 +70,5 @@ export const SETTINGS_FIELD_SECTIONS = {
   warmedHarnesses: 'general',
   compactThreshold: 'general',
   compactKeepTurns: 'general',
+  compactTokenCap: 'general',
 } as const satisfies Record<keyof AppSettings, SettingsSection>

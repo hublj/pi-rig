@@ -6,6 +6,7 @@ import {
   BROWSER_PARTITION,
   CHECKOUT_STRATEGIES,
   CHILD_CARD_SHAPES,
+  COMPACT_TOKEN_CAP_OPTIONS,
   HARNESS_IDS,
   INSPECTOR_TABS,
   INTERFACE_FONT_SCALES,
@@ -173,6 +174,10 @@ export class SettingsService {
       },
       compactKeepTurns: (value) => {
         if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 10) throw new TypeError('compactKeepTurns must be an integer between 0 and 10')
+        return value
+      },
+      compactTokenCap: (value) => {
+        if (!isOneOf(COMPACT_TOKEN_CAP_OPTIONS, value)) throw new TypeError('compactTokenCap must be 10000, 20000 or 30000')
         return value
       },
       disabledProviders: (value) => this.disabledProviders(value, 'disabledProviders'),

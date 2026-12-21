@@ -21,6 +21,7 @@ function savedSettings(path: string) {
     residentSessions: raw.settings.residentSessions,
     compactThreshold: raw.settings.compactThreshold,
     compactKeepTurns: raw.settings.compactKeepTurns,
+    compactTokenCap: raw.settings.compactTokenCap,
   }
 }
 
@@ -36,18 +37,19 @@ describe('settings snapshot', () => {
       state.settings.residentSessions = 1
       state.settings.compactThreshold = 90
       state.settings.compactKeepTurns = 3
+      state.settings.compactTokenCap = 30_000
     })
 
     expect(existsSync(snapshotPath)).toBe(true)
     const snapshot = readSettingsBackup(snapshotPath)
-    expect(snapshot).toMatchObject({ inspectorOpen: true, residentSessions: 1, compactThreshold: 90, compactKeepTurns: 3 })
+    expect(snapshot).toMatchObject({ inspectorOpen: true, residentSessions: 1, compactThreshold: 90, compactKeepTurns: 3, compactTokenCap: 30_000 })
 
     // Simulates a wipe, a quarantine reset, or a future schema break that drops state.
     rmSync(statePath)
     const recovered = new JsonStateStore(statePath)
     await recovered.ready()
-    expect(recovered.getSettings()).toMatchObject({ inspectorOpen: true, residentSessions: 1, compactThreshold: 90, compactKeepTurns: 3 })
-    expect(savedSettings(statePath)).toEqual({ inspectorOpen: true, residentSessions: 1, compactThreshold: 90, compactKeepTurns: 3 })
+    expect(recovered.getSettings()).toMatchObject({ inspectorOpen: true, residentSessions: 1, compactThreshold: 90, compactKeepTurns: 3, compactTokenCap: 30_000 })
+    expect(savedSettings(statePath)).toEqual({ inspectorOpen: true, residentSessions: 1, compactThreshold: 90, compactKeepTurns: 3, compactTokenCap: 30_000 })
   })
 
   it('never lets an unreadable snapshot override or block a readable state file', async () => {

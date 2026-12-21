@@ -133,4 +133,5 @@ askUserTimeoutMs: 120_000,
   warmedHarnesses: [],
   compactThreshold: 80,
   compactKeepTurns: 2,
+  compactTokenCap: 20_000,
 }

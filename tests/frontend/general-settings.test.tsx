@@ -63,4 +63,25 @@ describe('GeneralSettings macOS background controls', () => {
     })
     expect(update).toHaveBeenCalledWith({ checkoutStrategy: 'branch' })
   })
+
+  it('lets the user choose the retained token cap and disables it when no turns are kept', () => {
+    const update = vi.fn()
+    act(() => root.render(<GeneralSettings settings={DEFAULT_SETTINGS} onUpdate={update} platform="linux" />))
+
+    const capSelect = [...container.querySelectorAll('select')].find((candidate) => candidate.value === '20000')
+    expect(capSelect).toBeDefined()
+    expect([...(capSelect?.querySelectorAll('option') ?? [])].map((option) => option.textContent)).toEqual(['10K', '20K', '30K'])
+    expect(capSelect?.disabled).toBe(false)
+
+    act(() => {
+      if (!capSelect) return
+      capSelect.value = '30000'
+      capSelect.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(update).toHaveBeenCalledWith({ compactTokenCap: 30_000 })
+
+    act(() => root.render(<GeneralSettings settings={{ ...DEFAULT_SETTINGS, compactKeepTurns: 0 }} onUpdate={update} platform="linux" />))
+    const disabledCapSelect = [...container.querySelectorAll('select')].find((candidate) => candidate.value === '20000')
+    expect(disabledCapSelect?.disabled).toBe(true)
+  })
 })

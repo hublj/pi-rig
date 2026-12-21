@@ -7,7 +7,7 @@ function fixture() {
     revoke: vi.fn(() => true),
   })
   return {
-    settings: { browserEnabled: true, askUserEnabled: true, computerUseEnabled: true, ompSubagentsEnabled: true, ompSubagentMinimalPrompt: false, mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' }, compactKeepTurns: 2 },
+    settings: { browserEnabled: true, askUserEnabled: true, computerUseEnabled: true, ompSubagentsEnabled: true, ompSubagentMinimalPrompt: false, mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' }, compactKeepTurns: 2, compactTokenCap: 10_000 },
     scheduleBridge: bridge('PIRIG_SCHEDULE_TOKEN', 'schedule'),
     browserBridge: bridge('PIRIG_BROWSER_TOKEN', 'browser'),
     collaborationBridge: bridge('PIRIG_COLLABORATION_TOKEN', 'collaboration'),
@@ -51,6 +51,7 @@ describe('extension harness capability construction', () => {
     expect(environment.PIRIG_MEDIA_EXTENSION_PATH).toBe('/image.ts')
     expect(environment.PIRIG_COMPACTION_EXTENSION_PATH).toBe('/compaction.ts')
     expect(environment.PIRIG_COMPACT_KEEP_TURNS).toBe('2')
+    expect(environment.PIRIG_COMPACT_TOKEN_CAP).toBe('10000')
     expect(environment.PIRIG_PI_FAST_MODE_EXTENSION_PATH).toBe(harness === 'pi' ? '/pi-fast.ts' : undefined)
     expect(environment.PIRIG_OMP_SUBAGENTS_ENABLED).toBe(harness === 'omp' ? '1' : undefined)
     expect(environment.PIRIG_OMP_SUBAGENT_MODEL).toBe(harness === 'omp' ? 'openai/gpt-5.6-luna' : undefined)

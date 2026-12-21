@@ -24,6 +24,17 @@ describe('settings schema surface opacity', () => {
   })
 })
 
+describe('settings schema compaction token cap', () => {
+  it('accepts the offered caps and falls back to 20K otherwise', () => {
+    expect(parseSettings({ compactTokenCap: 10_000 }).compactTokenCap).toBe(10_000)
+    expect(parseSettings({ compactTokenCap: 20_000 }).compactTokenCap).toBe(20_000)
+    expect(parseSettings({ compactTokenCap: 30_000 }).compactTokenCap).toBe(30_000)
+    expect(parseSettings({ compactTokenCap: 15_000 }).compactTokenCap).toBe(DEFAULT_SETTINGS.compactTokenCap)
+    expect(parseSettings({ compactTokenCap: '20000' }).compactTokenCap).toBe(DEFAULT_SETTINGS.compactTokenCap)
+    expect(parseSettings({}).compactTokenCap).toBe(20_000)
+  })
+})
+
 describe('settings schema model routing', () => {
   it('keeps valid model keys and resets malformed routes per harness', () => {
     const settings = parseSettings({

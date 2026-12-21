@@ -1,5 +1,5 @@
 import { useI18n, type MessageKey } from '@/lib/i18n'
-import type { AppSettings } from '@/types/api'
+import { COMPACT_TOKEN_CAP_OPTIONS, type AppSettings } from '@/types/api'
 import type { SettingsSectionProps } from './contracts'
 import { SettingsToggle } from './SettingsToggle'
 
@@ -65,6 +65,18 @@ export function GeneralSettings({ settings, onUpdate, platform }: SettingsSectio
           <select value={String(settings.compactKeepTurns)} onChange={(event) => { void onUpdate({ compactKeepTurns: Number(event.target.value) }) }}>
             {compactKeepTurnOptions.map((value) => (
               <option key={value} value={value}>{value === 0 ? t('settings.general.compact.keep.none') : t('settings.general.compact.keep.turns', { count: value })}</option>
+            ))}
+          </select>
+        </label>
+        <label className="settings-row">
+          <span><strong>{t('settings.general.compact.cap.label')}</strong><small>{t('settings.general.compact.cap.description')}</small></span>
+          <select
+            value={String(settings.compactTokenCap)}
+            disabled={settings.compactKeepTurns === 0}
+            onChange={(event) => { void onUpdate({ compactTokenCap: Number(event.target.value) }) }}
+          >
+            {COMPACT_TOKEN_CAP_OPTIONS.map((value) => (
+              <option key={value} value={value}>{value / 1000}K</option>
             ))}
           </select>
         </label>

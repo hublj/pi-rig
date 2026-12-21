@@ -60,6 +60,8 @@ export const LOCALE_PREFERENCES = ['system', 'en', 'zh-CN', 'ja'] as const
 export type LocalePreference = typeof LOCALE_PREFERENCES[number]
 export const PROJECT_SORT_MODES = ['recent', 'alphabetical'] as const
 export type ProjectSortMode = typeof PROJECT_SORT_MODES[number]
+export const COMPACT_TOKEN_CAP_OPTIONS = [10_000, 20_000, 30_000] as const
+
 export interface AppSettings {
   theme: ThemeMode
   /** Absolute image path for the custom skin; blank keeps the native theme. */
@@ -160,4 +162,6 @@ export interface AppSettings {
   compactThreshold: number
   /** Recent turns requested verbatim when compacting. The harness is instructed, not forced. */
   compactKeepTurns: number
+  /** Hard token cap for raw context retained after compaction. Ignored when compactKeepTurns is 0. */
+  compactTokenCap: number
 }

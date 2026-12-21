@@ -668,7 +668,8 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
       await (settings.activeHarness === 'omp' ? services.pi.agents : services.omp.agents).stopIdleRuntimes()
     }
     if (settings.askUserEnabled !== previous.askUserEnabled || settings.browserEnabled !== previous.browserEnabled
-      || settings.computerUseEnabled !== previous.computerUseEnabled || settings.compactKeepTurns !== previous.compactKeepTurns) {
+      || settings.computerUseEnabled !== previous.computerUseEnabled || settings.compactKeepTurns !== previous.compactKeepTurns
+      || settings.compactTokenCap !== previous.compactTokenCap) {
       await Promise.all([
         services.omp.agents.requestRuntimeEnvironmentRefresh(),
         services.pi.agents.requestRuntimeEnvironmentRefresh(),
