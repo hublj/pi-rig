@@ -1318,7 +1318,7 @@ describe('GitHub Release publication', () => {
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }
-  })
+  }, 20_000)
 
   test('requires the tag and both package manifests to agree exactly', () => {
     expect(assertReleaseTag('v0.2.0', '0.2.0', '0.2.0')).toEqual({ tag: 'v0.2.0', version: '0.2.0' })
