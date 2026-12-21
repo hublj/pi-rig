@@ -2,10 +2,14 @@
  * PiRig compaction policy.
  *
  * Replaces the kernel's token-only retention cut with PiRig's own rule:
- *   - keep the last N user turns verbatim (N comes from the `/compact`
- *     instruction PiRig sends, otherwise from PIRIG_COMPACT_KEEP_TURNS)
- *   - hard-cap the retained raw context at RETAINED_TOKEN_CAP (20,000 tokens);
- *     whole oldest turns are dropped until the kept suffix fits
+ *   - keep the last N user turns verbatim when their total fits
+ *     RETAINED_TOKEN_CAP (20,000 tokens)
+ *   - when those N turns exceed the cap, keep the newest suffix that fits;
+ *     the boundary message is cut by tokens (tail kept), and a huge
+ *     tool-call/result group is shortened inside the result while keeping the
+ *     call/result pair valid
+ *   - the cut is applied in the standalone compaction hook at entry boundaries
+ *     and, for the one boundary message, in the non-destructive `context` hook
  *   - N = 0 keeps only the summary
  *   - the summary covers the whole segment after the last compaction, retained
  *     tail included, and is written by one standalone request on the session
@@ -41,6 +45,13 @@ interface EntryLike {
   content?: unknown
   provider?: unknown
   modelId?: unknown
+  details?: unknown
+}
+
+interface CompactionRetentionDetails {
+  version: 1
+  retainedMessages: number
+  tokenCap: number
 }
 
 export interface CompactionPlan {
@@ -54,10 +65,20 @@ export interface CompactionPlan {
   messagesToSummarize: MessageLike[]
   keptEntryIds: string[]
   tokensKept: number
+  tokenCap: number
+  /** True when the retained entries exceed the cap and the boundary needs a tail trim. */
+  needsTailTrim: boolean
 }
 
 export interface CompactionExtensionApi {
-  on(event: 'session_before_compact', handler: (event: unknown, context: unknown) => unknown): void
+  on(
+    event: 'session_before_compact' | 'context',
+    handler: (event: unknown, context: unknown) => unknown,
+  ): void
+}
+
+export interface CompactionContextHandlerContextLike {
+  sessionManager?: { getBranch?(): unknown }
 }
 
 export interface CompactionContextLike {
@@ -98,6 +119,10 @@ const CHARS_PER_TOKEN = 3.5
 const ESTIMATED_IMAGE_CHARS = 4800
 const TOOL_RESULT_MAX_CHARS = 2000
 const SUMMARY_MAX_TOKENS = 8192
+const TRIM_MARKER = '[... earlier content omitted to fit the context budget ...]\n'
+const TOOL_RESULT_OMITTED = '[... tool result omitted to fit the context budget ...]'
+const MIN_PARTIAL_GROUP_TOKENS = 64
+const RETENTION_DETAILS_KEY = 'piRigCompactionRetention'
 
 const SUMMARIZATION_SYSTEM_PROMPT = `You are a context summarization assistant. Your task is to read a conversation between a user and an AI assistant, then produce a structured summary following the exact format specified.
 
@@ -296,10 +321,19 @@ function entryIdOf(entry: unknown): string {
   return typeof id === 'string' ? id : ''
 }
 
+function isValidCutEntry(entry: unknown): boolean {
+  const message = contextMessagesOf(entry)[0]
+  return message !== undefined && message.role !== 'toolResult'
+}
+
 /**
  * Pick the retained suffix from the entries after the latest compaction:
- * last N user turns, then trimmed by whole oldest turns until the estimated
- * tokens fit `tokenCap`.
+ * start with the last N user turns, then cap the retained raw context at
+ * `tokenCap` tokens, walking backward from the newest message. One earlier
+ * valid cut boundary is included as a partial boundary (the context hook keeps
+ * its tail, or trims an oversized tool-call/result group). The newest valid
+ * cut boundary is always kept even when it alone exceeds the cap, so the
+ * context hook can trim it instead of dropping everything.
  */
 export function buildCompactionPlan(branchEntries: unknown, keepTurns: number, tokenCap = RETAINED_TOKEN_CAP): CompactionPlan {
   const entries = Array.isArray(branchEntries) ? branchEntries : []
@@ -328,16 +362,34 @@ export function buildCompactionPlan(branchEntries: unknown, keepTurns: number, t
     return tokens
   }
   let tokensKept = keepStart < segment.length ? tokensBetween(keepStart, segment.length) : 0
-  while (keepStart < segment.length && tokensKept > tokenCap) {
-    let nextTurn = -1
-    for (let index = keepStart + 1; index < segment.length; index += 1) {
-      if (isUserEntry(segment[index])) {
-        nextTurn = index
-        break
+  if (tokensKept > tokenCap && keepStart < segment.length) {
+    const firstPos = contextIndexes.indexOf(keepStart)
+    let accumulated = 0
+    let fittingStart = -1
+    let newestValid = -1
+    for (let position = contextIndexes.length - 1; position >= firstPos; position -= 1) {
+      const index = contextIndexes[position]
+      const entry = segment[index]
+      const entryTokens = estimateEntryTokens(entry)
+      if (isValidCutEntry(entry)) {
+        if (newestValid < 0) newestValid = index
+        if (accumulated + entryTokens <= tokenCap) fittingStart = index
       }
+      accumulated += entryTokens
     }
-    // The oldest kept turn alone exceeds the cap: drop it whole.
-    keepStart = nextTurn >= 0 ? nextTurn : segment.length
+    if (fittingStart >= 0) {
+      keepStart = fittingStart
+      const position = contextIndexes.indexOf(keepStart)
+      for (let previousPos = position - 1; previousPos >= firstPos; previousPos -= 1) {
+        const previous = contextIndexes[previousPos]
+        if (isValidCutEntry(segment[previous])) {
+          keepStart = previous
+          break
+        }
+      }
+    } else if (newestValid >= 0) {
+      keepStart = newestValid
+    }
     tokensKept = keepStart < segment.length ? tokensBetween(keepStart, segment.length) : 0
   }
 
@@ -353,6 +405,237 @@ export function buildCompactionPlan(branchEntries: unknown, keepTurns: number, t
     messagesToSummarize,
     keptEntryIds,
     tokensKept,
+    tokenCap,
+    needsTailTrim: tokensKept > tokenCap,
+  }
+}
+
+function blockChars(part: unknown): number {
+  if (!part || typeof part !== 'object') return 0
+  const typed = part as MessagePartLike
+  if (typed.type === 'text' && typeof typed.text === 'string') return typed.text.length
+  if (typed.type === 'thinking' && typeof typed.thinking === 'string') return typed.thinking.length
+  if (typed.type === 'image') return ESTIMATED_IMAGE_CHARS
+  if (typed.type === 'toolCall') {
+    return (typeof typed.name === 'string' ? typed.name.length : 0) + safeJson(typed.arguments).length
+  }
+  return 0
+}
+
+function trimContentTail(content: unknown, maxChars: number): unknown {
+  if (contentChars(content) <= maxChars) return content
+  const markerBudget = Math.min(TRIM_MARKER.length, maxChars)
+  if (typeof content === 'string') {
+    const take = Math.max(0, maxChars - markerBudget)
+    return `${TRIM_MARKER.slice(0, markerBudget)}${take > 0 ? content.slice(-take) : ''}`
+  }
+  if (!Array.isArray(content)) return content
+  let remaining = maxChars - TRIM_MARKER.length
+  if (remaining < 0) return [{ type: 'text', text: TRIM_MARKER.slice(0, maxChars) }]
+  const kept: unknown[] = []
+  for (let index = content.length - 1; index >= 0; index -= 1) {
+    const block = content[index]
+    const chars = blockChars(block)
+    if (chars <= remaining) {
+      kept.unshift(block)
+      remaining -= chars
+      continue
+    }
+    if (
+      remaining > 0 &&
+      block &&
+      typeof block === 'object' &&
+      (block as MessagePartLike).type === 'text' &&
+      typeof (block as MessagePartLike).text === 'string'
+    ) {
+      const text = (block as { text: string }).text
+      kept.unshift({ ...(block as Record<string, unknown>), text: text.slice(-remaining) })
+    }
+    break
+  }
+  return [{ type: 'text', text: TRIM_MARKER }, ...kept]
+}
+
+function trimMessageTailToTokens(message: MessageLike, maxTokens: number): MessageLike {
+  const maxChars = Math.max(1, Math.floor(maxTokens * CHARS_PER_TOKEN))
+  return { ...message, content: trimContentTail(message.content, maxChars) }
+}
+
+function hasToolCalls(message: MessageLike): boolean {
+  return (
+    message.role === 'assistant' &&
+    Array.isArray(message.content) &&
+    message.content.some((part) => Boolean(part) && typeof part === 'object' && (part as MessagePartLike).type === 'toolCall')
+  )
+}
+
+function groupMessagesForTrim(messages: readonly MessageLike[]): MessageLike[][] {
+  const groups: MessageLike[][] = []
+  let index = 0
+  while (index < messages.length) {
+    const message = messages[index]!
+    if (hasToolCalls(message)) {
+      const group = [message]
+      let cursor = index + 1
+      while (cursor < messages.length && messages[cursor]?.role === 'toolResult') {
+        group.push(messages[cursor]!)
+        cursor += 1
+      }
+      groups.push(group)
+      index = cursor
+      continue
+    }
+    groups.push([message])
+    index += 1
+  }
+  return groups
+}
+
+function sumMessageTokens(messages: readonly MessageLike[]): number {
+  let total = 0
+  for (const message of messages) total += estimateMessageTokens(message)
+  return total
+}
+
+/** Fit one atomic assistant-toolCall/result group into `budget` tokens without orphaning results. */
+function fitGroupToBudget(group: readonly MessageLike[], budget: number): MessageLike[] | undefined {
+  if (sumMessageTokens(group) <= budget) return [...group]
+  if (group.length === 1) {
+    const message = group[0]!
+    if (hasToolCalls(message)) return undefined
+    if (budget < 1) return undefined
+    return [trimMessageTailToTokens(message, budget)]
+  }
+  const assistant = group[0]!
+  const results = group.slice(1)
+  if (sumMessageTokens([assistant]) + results.length * Math.ceil(TOOL_RESULT_OMITTED.length / CHARS_PER_TOKEN) > budget) {
+    return undefined
+  }
+  const markerTokens = Math.ceil(TOOL_RESULT_OMITTED.length / CHARS_PER_TOKEN)
+  let remaining = budget - sumMessageTokens([assistant]) - results.length * markerTokens
+  const output: MessageLike[] = results.map((result) => ({
+    ...result,
+    content: [{ type: 'text', text: TOOL_RESULT_OMITTED }],
+  }))
+  for (let index = results.length - 1; index >= 0; index -= 1) {
+    const original = results[index]!
+    const originalTokens = estimateMessageTokens(original)
+    const extra = Math.max(0, originalTokens - markerTokens)
+    if (extra <= remaining) {
+      output[index] = original
+      remaining -= extra
+      continue
+    }
+    if (remaining >= Math.ceil(TRIM_MARKER.length / CHARS_PER_TOKEN) + 1) {
+      output[index] = trimMessageTailToTokens(original, markerTokens + remaining)
+    }
+    break
+  }
+  return [assistant, ...output]
+}
+
+/**
+ * Trim the fixed raw-message slice that followed our compaction summary to
+ * `tokenCap`: newest messages stay whole, the boundary message/group keeps its
+ * tail (oldest content is shortened), and everything after that slice is left
+ * untouched so later turns can grow normally.
+ */
+export function trimRetainedContext(messages: unknown, retainedCount: number, tokenCap = RETAINED_TOKEN_CAP): unknown[] | undefined {
+  if (!Array.isArray(messages) || !Number.isInteger(retainedCount) || retainedCount <= 0) return undefined
+  const typed = messages as MessageLike[]
+  let summaryIndex = -1
+  for (let index = typed.length - 1; index >= 0; index -= 1) {
+    if (typed[index]?.role === 'compactionSummary') {
+      summaryIndex = index
+      break
+    }
+  }
+  if (summaryIndex < 0) return undefined
+  const rawStart = summaryIndex + 1
+  const rawEnd = Math.min(messages.length, rawStart + retainedCount)
+  if (rawEnd <= rawStart) return undefined
+  const retained = typed.slice(rawStart, rawEnd)
+  if (sumMessageTokens(retained) <= tokenCap) return undefined
+
+  const groups = groupMessagesForTrim(retained)
+  const tokenCounts = groups.map((group) => sumMessageTokens(group))
+  let startGroup = groups.length
+  let budget = tokenCap
+  for (let index = groups.length - 1; index >= 0; index -= 1) {
+    const tokens = tokenCounts[index]!
+    if (tokens > budget) break
+    startGroup = index
+    budget -= tokens
+  }
+
+  let kept: MessageLike[]
+  if (startGroup === groups.length) {
+    const fitted = fitGroupToBudget(groups[groups.length - 1]!, tokenCap)
+    kept = fitted ?? []
+  } else {
+    let partial: MessageLike[] | undefined
+    if (startGroup > 0 && budget >= MIN_PARTIAL_GROUP_TOKENS) {
+      partial = fitGroupToBudget(groups[startGroup - 1]!, budget)
+    }
+    kept = [...(partial ?? []), ...groups.slice(startGroup).flat()]
+  }
+  return [...messages.slice(0, rawStart), ...kept, ...messages.slice(rawEnd)]
+}
+
+function parseRetentionDetails(value: unknown): CompactionRetentionDetails | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const typed = value as Record<string, unknown>
+  if (typed.version !== 1) return undefined
+  if (typeof typed.retainedMessages !== 'number' || !Number.isInteger(typed.retainedMessages) || typed.retainedMessages < 0) return undefined
+  if (typeof typed.tokenCap !== 'number' || !Number.isFinite(typed.tokenCap) || typed.tokenCap <= 0) return undefined
+  return { version: 1, retainedMessages: typed.retainedMessages, tokenCap: typed.tokenCap }
+}
+
+const recentRetentionBySummary = new Map<string, CompactionRetentionDetails>()
+
+function rememberRetention(summary: string, details: CompactionRetentionDetails): void {
+  recentRetentionBySummary.delete(summary)
+  recentRetentionBySummary.set(summary, details)
+  while (recentRetentionBySummary.size > 16) {
+    const oldest = recentRetentionBySummary.keys().next().value
+    if (typeof oldest !== 'string') break
+    recentRetentionBySummary.delete(oldest)
+  }
+}
+
+function latestRetentionDetails(context: unknown, messages: readonly MessageLike[]): CompactionRetentionDetails | undefined {
+  const branch = (context as CompactionContextHandlerContextLike | undefined)?.sessionManager?.getBranch?.()
+  if (Array.isArray(branch)) {
+    for (let index = branch.length - 1; index >= 0; index -= 1) {
+      const entry = branch[index] as EntryLike | undefined
+      if (entry?.type !== 'compaction') continue
+      const details = entry.details && typeof entry.details === 'object' ? (entry.details as Record<string, unknown>)[RETENTION_DETAILS_KEY] : undefined
+      return parseRetentionDetails(details)
+    }
+  }
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index] as (MessageLike & { summary?: unknown }) | undefined
+    if (message?.role !== 'compactionSummary' || typeof message.summary !== 'string') continue
+    return recentRetentionBySummary.get(message.summary)
+  }
+  return undefined
+}
+
+export interface ContextEventLike {
+  messages?: unknown
+}
+
+export function handleContext(event: ContextEventLike | undefined, context?: unknown): { messages: unknown[] } | undefined {
+  try {
+    const messages = event?.messages
+    if (!Array.isArray(messages)) return undefined
+    if (!(messages as MessageLike[]).some((message) => message?.role === 'compactionSummary')) return undefined
+    const retention = latestRetentionDetails(context, messages as MessageLike[])
+    if (!retention || retention.retainedMessages <= 0) return undefined
+    const trimmed = trimRetainedContext(messages, retention.retainedMessages, retention.tokenCap)
+    return trimmed ? { messages: trimmed } : undefined
+  } catch {
+    return undefined
   }
 }
 
@@ -470,7 +753,7 @@ export async function handleBeforeCompact(
   event: BeforeCompactEventLike | undefined,
   context: CompactionContextLike | undefined,
   deps: CompactionHandlerDeps = {},
-): Promise<{ compaction: { summary: string; firstKeptEntryId: string; tokensBefore: number } } | undefined> {
+): Promise<{ compaction: { summary: string; firstKeptEntryId: string; tokensBefore: number; details: Record<string, CompactionRetentionDetails> } } | undefined> {
   try {
     const directive = extractTurnDirective(event?.customInstructions)
     const env = deps.env ?? (typeof process !== 'undefined' && process.env ? process.env : {})
@@ -524,11 +807,18 @@ export async function handleBeforeCompact(
     if (event?.signal?.aborted) return undefined
 
     const prepared = event?.preparation?.tokensBefore
+    const retention: CompactionRetentionDetails = {
+      version: 1,
+      retainedMessages: plan.keptEntryIds.length,
+      tokenCap: plan.tokenCap,
+    }
+    rememberRetention(summary, retention)
     return {
       compaction: {
         summary,
         firstKeptEntryId: plan.firstKeptEntryId,
         tokensBefore: typeof prepared === 'number' && Number.isFinite(prepared) ? prepared : plan.tokensKept,
+        details: { [RETENTION_DETAILS_KEY]: retention },
       },
     }
   } catch {
@@ -538,4 +828,5 @@ export async function handleBeforeCompact(
 
 export default function ompWorkCompaction(pi: CompactionExtensionApi): void {
   pi.on('session_before_compact', (event, context) => handleBeforeCompact(event as BeforeCompactEventLike | undefined, context as CompactionContextLike | undefined))
+  pi.on('context', (event, context) => handleContext(event as ContextEventLike | undefined, context))
 }

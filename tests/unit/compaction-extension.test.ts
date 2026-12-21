@@ -4,12 +4,15 @@ import {
   buildSummaryPrompt,
   type CompactionContextLike,
   type CompactionHandlerDeps,
+  estimateMessageTokens,
   extractTurnDirective,
   handleBeforeCompact,
+  handleContext,
   KEEP_TURNS_ENV,
   parseKeepTurns,
   RETAINED_TOKEN_CAP,
   serializeMessages,
+  trimRetainedContext,
 } from '../../assets/extensions/omp-work-compaction'
 
 const user = (id: string, text: string) => ({ id, type: 'message', message: { role: 'user', content: [{ type: 'text', text }] } })
@@ -64,22 +67,40 @@ describe('compaction plan', () => {
     expect(plan.messagesToSummarize).toHaveLength(4)
   })
 
-  it('drops whole oldest turns until the retained text fits the 20,000 token cap', () => {
+  it('keeps the newest turns up to the 20,000 token cap instead of dropping whole turns', () => {
     const huge = 'x'.repeat(Math.round(10_000 * 3.5))
     const entries = [user('u1', huge), assistant('a1', huge), user('u2', 'small question'), assistant('a2', 'small answer')]
     const plan = buildCompactionPlan(entries, 2)
-    expect(plan.firstKeptEntryId).toBe('u2')
-    expect(plan.keptEntryIds).toEqual(['u2', 'a2'])
-    expect(plan.tokensKept).toBeLessThanOrEqual(RETAINED_TOKEN_CAP)
+    expect(plan.firstKeptEntryId).toBe('u1')
+    expect(plan.keptEntryIds).toEqual(['u1', 'a1', 'u2', 'a2'])
+    expect(plan.tokensKept).toBeGreaterThan(RETAINED_TOKEN_CAP)
+    expect(plan.needsTailTrim).toBe(true)
     expect(plan.messagesToSummarize).toHaveLength(4)
   })
 
-  it('drops a single turn that alone exceeds the cap instead of exceeding it', () => {
+  it('keeps a single oversized turn so the context hook can trim its tail to 20,000 tokens', () => {
     const entries = [user('u1', 'x'.repeat(100_000)), assistant('a1', 'ok')]
     const plan = buildCompactionPlan(entries, 1)
-    expect(plan.firstKeptEntryId).toBe('')
-    expect(plan.keptEntryIds).toEqual([])
+    expect(plan.firstKeptEntryId).toBe('u1')
+    expect(plan.keptEntryIds).toEqual(['u1', 'a1'])
+    expect(plan.needsTailTrim).toBe(true)
     expect(plan.messagesToSummarize).toHaveLength(2)
+  })
+
+  it('skips cutting at tool results and keeps earlier plain turns only as a partial boundary', () => {
+    const huge = 'x'.repeat(120_000)
+    const entries = [
+      user('u1', huge),
+      assistant('a1', 'old answer'),
+      user('u2', 'run it'),
+      { id: 'call2', type: 'message', message: { role: 'assistant', content: [{ type: 'toolCall', name: 'bash', arguments: { command: 'ls' } }] } },
+      toolResult('r2', huge),
+      assistant('a2', 'done'),
+    ]
+    const plan = buildCompactionPlan(entries, 2)
+    expect(plan.firstKeptEntryId).toBe('call2')
+    expect(plan.keptEntryIds).toEqual(['call2', 'r2', 'a2'])
+    expect(plan.needsTailTrim).toBe(true)
   })
 
   it('counts tool result entries as part of their turn', () => {
@@ -94,6 +115,75 @@ describe('compaction plan', () => {
     const plan = buildCompactionPlan(entries, 1)
     expect(plan.firstKeptEntryId).toBe('u2')
     expect(plan.keptEntryIds).toEqual(['u2', 'call2', 'r2', 'a2'])
+  })
+})
+
+describe('context tail trimming', () => {
+  const summary = () => ({ role: 'compactionSummary', summary: 'summary text', tokensBefore: 999, timestamp: 1 })
+  const tokensOf = (messages: unknown[]) =>
+    messages.reduce<number>((sum, message) => sum + estimateMessageTokens(message as never), 0)
+
+  it('leaves retained messages untouched when they already fit the cap', () => {
+    const messages = [summary(), { role: 'user', content: 'short' }, { role: 'assistant', content: 'answer' }]
+    expect(trimRetainedContext(messages, 2)).toBeUndefined()
+  })
+
+  it('keeps the tail of an oversized oldest message and fills the remaining budget with newer messages', () => {
+    const huge = `BEGINNING-${'x'.repeat(160_000)}-RECENT-TAIL`
+    const messages = [summary(), { role: 'user', content: huge }, { role: 'assistant', content: 'recent answer' }]
+    const trimmed = trimRetainedContext(messages, 2) as Array<{ role: string; content: unknown }> | undefined
+    expect(trimmed).toBeDefined()
+    expect(trimmed![2]).toEqual({ role: 'assistant', content: 'recent answer' })
+    expect(typeof trimmed![1]!.content).toBe('string')
+    expect(trimmed![1]!.content as string).toContain('RECENT-TAIL')
+    expect(trimmed![1]!.content as string).not.toContain('BEGINNING-')
+    expect(trimmed![1]!.content as string).toContain('earlier content omitted')
+    expect(tokensOf(trimmed!.slice(1))).toBeLessThanOrEqual(RETAINED_TOKEN_CAP)
+  })
+
+  it('keeps the tail of a single oversized newest message', () => {
+    const huge = `OLD-HEAD-${'y'.repeat(160_000)}-NEW-TAIL`
+    const messages = [summary(), { role: 'user', content: 'question' }, { role: 'assistant', content: huge }]
+    const trimmed = trimRetainedContext(messages, 2) as Array<{ role: string; content: unknown }> | undefined
+    expect(trimmed).toBeDefined()
+    expect(trimmed).toHaveLength(2)
+    expect(trimmed![1]!.role).toBe('assistant')
+    expect(trimmed![1]!.content as string).toContain('NEW-TAIL')
+    expect(trimmed![1]!.content as string).not.toContain('OLD-HEAD-')
+    expect(tokensOf(trimmed!.slice(1))).toBeLessThanOrEqual(RETAINED_TOKEN_CAP)
+  })
+
+  it('shortens an oversized tool result while keeping its tool call paired', () => {
+    const huge = `TOOL-OLD-${'z'.repeat(150_000)}-TOOL-TAIL`
+    const messages = [
+      summary(),
+      { role: 'user', content: 'run the command' },
+      { role: 'assistant', content: [{ type: 'toolCall', id: 'call-1', name: 'bash', arguments: { command: 'ls' } }] },
+      { role: 'toolResult', toolCallId: 'call-1', content: [{ type: 'text', text: huge }] },
+    ]
+    const trimmed = trimRetainedContext(messages, 3) as Array<{ role: string; toolCallId?: string; content: unknown }> | undefined
+    expect(trimmed).toBeDefined()
+    const assistant = trimmed!.find((message) => message.role === 'assistant')
+    const result = trimmed!.find((message) => message.role === 'toolResult')
+    expect(assistant?.content).toEqual([{ type: 'toolCall', id: 'call-1', name: 'bash', arguments: { command: 'ls' } }])
+    expect(result?.toolCallId).toBe('call-1')
+    expect(JSON.stringify(result?.content)).toContain('TOOL-TAIL')
+    expect(JSON.stringify(result?.content)).not.toContain('TOOL-OLD-')
+    expect(tokensOf(trimmed!.slice(1))).toBeLessThanOrEqual(RETAINED_TOKEN_CAP)
+  })
+
+  it('applies the recorded retention to the context hook and ignores unrelated compactions', () => {
+    const huge = 'q'.repeat(160_000)
+    const messages = [summary(), { role: 'user', content: huge }, { role: 'assistant', content: 'ok' }]
+    const noDetails = handleContext({ messages }, { sessionManager: { getBranch: () => [{ type: 'compaction', details: null }] } })
+    expect(noDetails).toBeUndefined()
+    const branch = [{
+      type: 'compaction',
+      details: { piRigCompactionRetention: { version: 1, retainedMessages: 2, tokenCap: RETAINED_TOKEN_CAP } },
+    }]
+    const result = handleContext({ messages }, { sessionManager: { getBranch: () => branch } })
+    expect(result?.messages).toBeDefined()
+    expect(tokensOf((result!.messages as unknown[]).slice(1))).toBeLessThanOrEqual(RETAINED_TOKEN_CAP)
   })
 })
 
@@ -164,7 +254,12 @@ describe('session_before_compact handler', () => {
     )
 
     expect(result).toEqual({
-      compaction: { summary: '## Goal\nship it', firstKeptEntryId: 'tu2', tokensBefore: 1234 },
+      compaction: {
+        summary: '## Goal\nship it',
+        firstKeptEntryId: 'tu2',
+        tokensBefore: 1234,
+        details: { piRigCompactionRetention: { version: 1, retainedMessages: 2, tokenCap: RETAINED_TOKEN_CAP } },
+      },
     })
     expect(complete).toHaveBeenCalledTimes(1)
     const [calledModel, request, options] = complete.mock.calls[0] as unknown as [unknown, { systemPrompt: string; messages: Array<{ content: Array<{ text: string }> }> }, Record<string, unknown>]
