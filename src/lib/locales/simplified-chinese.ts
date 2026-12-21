@@ -1110,7 +1110,7 @@ export const simplifiedChineseCatalog: Record<MessageKey, Message> = {
   'settings.general.compact.threshold.description': '会话占用达到这个比例时，PiRig 主动压缩一次，而不是等内核自己溢出。对 OMP 和 Pi 都生效。',
   'settings.general.compact.threshold.off': '关闭',
   'settings.general.compact.keep.label': '保留最近轮数',
-  'settings.general.compact.keep.description': '通过压缩指令告诉内核，内核不保证严格按这个轮数保留。',
+  'settings.general.compact.keep.description': '由 PiRig 压缩扩展硬性保留：按最近 N 轮选原文，保留上限 20,000 个令牌；选「不保留」时只留摘要。',
   'settings.general.compact.keep.none': '不保留',
   'settings.general.compact.keep.turns': '最近 {count} 轮',
   'settings.agent.description': '运行时发现、模型服务商和工作区权限。',

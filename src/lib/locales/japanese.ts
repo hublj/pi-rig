@@ -1131,7 +1131,7 @@ export const japaneseCatalog: Record<MessageKey, Message> = {
   'settings.general.compact.threshold.description': 'セッションがコンテキストウィンドウのこの割合に達したら、ハーネスのオーバーフローを待たずに一度圧縮します。OMP と Pi の両方に適用されます。',
   'settings.general.compact.threshold.off': 'オフ',
   'settings.general.compact.keep.label': '直近のターン数',
-  'settings.general.compact.keep.description': '圧縮指示としてハーネスに伝えます。ターン数を厳密に保証するものではありません。',
+  'settings.general.compact.keep.description': 'PiRig の圧縮拡張が直近 N ターンをコードで選んで保持します（保持する原文は 20,000 トークンまで）。「保持しない」は要約のみを残します。',
   'settings.general.compact.keep.none': '保持しない',
   'settings.general.compact.keep.turns': '直近 {count} ターン',
   'settings.agent.description': 'ランタイムの検出とモデルプロバイダー、ワークスペースの権限を設定します。',

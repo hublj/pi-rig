@@ -722,6 +722,15 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
       || settings.ompSubagentMinimalPrompt !== previous.ompSubagentMinimalPrompt) {
       await services.omp.agents.stopAllRuntimes()
     }
+    // Compaction retention rides in the runtime environment for kernel-triggered
+    // compactions (PiRig's own /compact instruction carries the count directly).
+    // Retire idle children so the next compaction in a live session sees the new value.
+    if (settings.compactKeepTurns !== previous.compactKeepTurns) {
+      await Promise.all([
+        services.omp.agents.requestRuntimeEnvironmentRefresh(),
+        services.pi.agents.requestRuntimeEnvironmentRefresh(),
+      ])
+    }
     // A new command shell only reaches the harness through its next process.
     if (settings.agentShellPath !== previous.agentShellPath) {
       await services.pi.agents.requestRuntimeEnvironmentRefresh()

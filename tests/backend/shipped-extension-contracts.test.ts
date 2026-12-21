@@ -95,6 +95,7 @@ const expectedRegistrations: Record<string, Registration[]> = {
   'omp-work-subagent-prompt.ts': [{ kind: 'event', name: 'before_agent_start' }],
   'omp-work-subagent-route.ts': [{ kind: 'event', name: 'before_subagent_spawn' }],
   'omp-work-image.ts': [{ kind: 'tool', name: 'pirig_image_generate' }],
+  'omp-work-compaction.ts': [{ kind: 'event', name: 'session_before_compact' }],
   // Deliberately shadows the built-in tool: the extension re-registers `bash`
   // so command output is decoded with the OEM code page on Windows.
   'omp-work-shell-output.ts': [{ kind: 'tool', name: 'bash' }],

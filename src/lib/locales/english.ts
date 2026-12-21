@@ -1157,7 +1157,7 @@ export const englishCatalog = {
   'settings.general.compact.threshold.description': 'When a session fills this share of its context window, PiRig compacts it once instead of waiting for the harness to overflow. Applies to OMP and Pi alike.',
   'settings.general.compact.threshold.off': 'Off',
   'settings.general.compact.keep.label': 'Keep recent turns',
-  'settings.general.compact.keep.description': 'Asked of the harness through the compaction instruction. Harnesses do not guarantee the exact count.',
+  'settings.general.compact.keep.description': 'Kept by PiRig’s compaction extension: the last N turns are code-selected, with the retained text capped at 20,000 tokens. None keeps only the summary.',
   'settings.general.compact.keep.none': 'None',
   'settings.general.compact.keep.turns': 'Last {count}',
   'settings.agent.description': 'Runtime discovery, model providers, and workspace permissions.',

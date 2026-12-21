@@ -452,6 +452,7 @@ const gitAdvanced = new GitAdvancedService(git)
   const subagentRouteExtensionPath = extensionPathFor('omp', 'subagentRoute')
   const subagentPromptExtensionPath = extensionPathFor('omp', 'subagentPrompt')
   const mediaExtensionPath = extensionPathFor('omp', 'image')
+  const compactionExtensionPath = extensionPathFor('omp', 'compaction')
   const piFastModeExtensionPath = extensionPathFor('pi', 'piFastMode')
   const shellOutputExtensionPath = extensionPathFor('pi', 'shellOutput')
   // Extensions are handed to external harness processes by absolute path, so a
@@ -576,6 +577,7 @@ const gitAdvanced = new GitAdvancedService(git)
     subagentRoute: subagentRouteExtensionPath,
     subagentPrompt: subagentPromptExtensionPath,
     image: mediaExtensionPath,
+    compaction: compactionExtensionPath,
   }
   ompManager.setRuntimeEnvironmentProvider((scope) => extensionHarnessRuntimeEnvironment(scope, {
     harness: 'omp', settings: stateStore.getSettings(), extensionPaths: capabilityExtensionPaths,

@@ -7,13 +7,13 @@ function fixture() {
     revoke: vi.fn(() => true),
   })
   return {
-    settings: { browserEnabled: true, askUserEnabled: true, computerUseEnabled: true, ompSubagentsEnabled: true, ompSubagentMinimalPrompt: false, mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' } },
+    settings: { browserEnabled: true, askUserEnabled: true, computerUseEnabled: true, ompSubagentsEnabled: true, ompSubagentMinimalPrompt: false, mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' }, compactKeepTurns: 2 },
     scheduleBridge: bridge('PIRIG_SCHEDULE_TOKEN', 'schedule'),
     browserBridge: bridge('PIRIG_BROWSER_TOKEN', 'browser'),
     collaborationBridge: bridge('PIRIG_COLLABORATION_TOKEN', 'collaboration'),
     shellJobs: bridge('PIRIG_SHELL_JOB_TOKEN', 'shell-jobs'),
     mediaBridge: { environmentFor: vi.fn(() => ({ PIRIG_MEDIA_TOKEN: 'media', PIRIG_MEDIA_URL: 'http://127.0.0.1:9/v1/call' })), revoke: vi.fn(() => true) },
-    extensionPaths: { schedule: '/schedule.ts', browser: '/browser.ts', askUser: '/ask.ts', subagentGuard: '/subagent-guard.ts', subagentRoute: '/subagent-route.ts', subagentPrompt: '/subagent-prompt.ts', image: '/image.ts' },
+    extensionPaths: { schedule: '/schedule.ts', browser: '/browser.ts', askUser: '/ask.ts', subagentGuard: '/subagent-guard.ts', subagentRoute: '/subagent-route.ts', subagentPrompt: '/subagent-prompt.ts', image: '/image.ts', compaction: '/compaction.ts' },
     cuaDriver: { executable: vi.fn(() => '/cua') },
     computerUseSkillPath: '/computer-use/SKILL.md',
     piFastModeExtensionPath: '/pi-fast.ts',
@@ -49,6 +49,8 @@ describe('extension harness capability construction', () => {
     const environment = extensionHarnessRuntimeEnvironment({ cwd: '/work', interactive: true }, { ...deps, harness })
     expect(environment).toMatchObject({ PIRIG_SCHEDULE_TOKEN: 'schedule', PIRIG_BROWSER_TOKEN: 'browser', PIRIG_COLLABORATION_TOKEN: 'collaboration', PIRIG_MEDIA_TOKEN: 'media', PIRIG_SHELL_JOB_TOKEN: 'shell-jobs', PIRIG_CUA_DRIVER_PATH: '/cua', PIRIG_COMPUTER_USE_SKILL_PATH: deps.computerUseSkillPath })
     expect(environment.PIRIG_MEDIA_EXTENSION_PATH).toBe('/image.ts')
+    expect(environment.PIRIG_COMPACTION_EXTENSION_PATH).toBe('/compaction.ts')
+    expect(environment.PIRIG_COMPACT_KEEP_TURNS).toBe('2')
     expect(environment.PIRIG_PI_FAST_MODE_EXTENSION_PATH).toBe(harness === 'pi' ? '/pi-fast.ts' : undefined)
     expect(environment.PIRIG_OMP_SUBAGENTS_ENABLED).toBe(harness === 'omp' ? '1' : undefined)
     expect(environment.PIRIG_OMP_SUBAGENT_MODEL).toBe(harness === 'omp' ? 'openai/gpt-5.6-luna' : undefined)

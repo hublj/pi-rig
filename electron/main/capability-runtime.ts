@@ -58,6 +58,7 @@ export interface CapabilityExtensionPaths {
   /** Rewrites a task child's inherited system prompt; loaded only when trimming is on. */
   subagentPrompt: string
   image: string
+  compaction: string
 }
 
 /**
@@ -89,13 +90,14 @@ export function extensionRuntimeEnvironment(
     // No broker claim means image generation is off: the extension stays unloaded
     // rather than registering a tool that can only fail.
     PIRIG_MEDIA_EXTENSION_PATH: mediaEnvironment.PIRIG_MEDIA_URL ? extensionPaths.image : undefined,
+    PIRIG_COMPACTION_EXTENSION_PATH: extensionPaths.compaction,
     PIRIG_MANAGES_ASK_USER: '1',
   }
 }
 
 export interface ExtensionHarnessEnvironmentDependencies extends RuntimeCapabilityBridges {
   harness: 'omp' | 'pi'
-  settings: Pick<AppSettings, 'browserEnabled' | 'askUserEnabled' | 'computerUseEnabled' | 'ompSubagentsEnabled' | 'ompSubagentMinimalPrompt' | 'mediaImage'>
+  settings: Pick<AppSettings, 'browserEnabled' | 'askUserEnabled' | 'computerUseEnabled' | 'ompSubagentsEnabled' | 'ompSubagentMinimalPrompt' | 'mediaImage' | 'compactKeepTurns'>
   extensionPaths: CapabilityExtensionPaths
   cuaDriver: { executable(): string | null }
   computerUseSkillPath: string
@@ -133,6 +135,9 @@ export function extensionHarnessRuntimeEnvironment(scope: RuntimeEnvironmentScop
       PIRIG_OMP_SUBAGENT_PROMPT_FILE: settings.ompSubagentMinimalPrompt ? dependencies.ompSubagentPromptFile : undefined,
     } : {}),
     PIRIG_SHELL_OUTPUT_EXTENSION_PATH: dependencies.shellOutputExtensionPath,
+    // The compaction extension reads this when a kernel-triggered compaction
+    // has no PiRig /compact instruction carrying the turn count.
+    PIRIG_COMPACT_KEEP_TURNS: String(settings.compactKeepTurns),
     PIRIG_CUA_DRIVER_PATH: cuaDriverPath ?? undefined,
     PIRIG_COMPUTER_USE_SKILL_PATH: cuaDriverPath ? dependencies.computerUseSkillPath : undefined,
     PIRIG_CONTEXT_PREFIX_EXTENSION_PATH: dependencies.contextPrefixExtensionPath,
