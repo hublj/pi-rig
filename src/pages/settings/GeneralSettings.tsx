@@ -15,6 +15,7 @@ const inspectorTabs: Array<{ value: AppSettings['defaultInspectorTab']; label: M
   { value: 'changes', label: 'settings.general.inspectorTab.changes' },
   { value: 'browser', label: 'settings.general.inspectorTab.browser' },
   { value: 'files', label: 'settings.general.inspectorTab.files' },
+  { value: 'images', label: 'settings.general.inspectorTab.images' },
 ]
 
 const residentSessionOptions = [0, 1, 2, 3, 4, 6, 8] as const

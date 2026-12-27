@@ -91,6 +91,23 @@ describe('MediaService', () => {
     expect(readdirSync(join(directory, 'pirig-images'))).toEqual(['fox.png'])
   })
 
+  it('returns every saved path when one request draws several variants', async () => {
+    const directory = tempDir()
+    const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))
+    await credentials.set('sensenova', 'sk-secret')
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      data: [{ b64_json: PNG.toString('base64') }, { b64_json: PNG.toString('base64') }],
+    }), { status: 200 }))
+    const service = new MediaService({ credentials, settings: () => settings(), fetchImpl: fetchImpl as unknown as typeof fetch })
+
+    const result = await service.generate({ prompt: 'a red fox', count: 2, filename: 'fox' }, directory)
+
+    expect(result.path.endsWith('fox.png')).toBe(true)
+    expect(result.paths).toHaveLength(2)
+    expect(result.paths?.[1].endsWith('fox-2.png')).toBe(true)
+    expect(readdirSync(join(directory, 'pirig-images'))).toEqual(['fox-2.png', 'fox.png'])
+  })
+
   it('passes a provider-specific canvas through and decodes a data URL payload', async () => {
     const directory = tempDir()
     const credentials = new MediaCredentials(join(directory, 'keys.json'), cipher(true))

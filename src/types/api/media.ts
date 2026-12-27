@@ -38,6 +38,14 @@ export interface MediaTestResult {
   elapsedMs: number
 }
 
+/** A generated image read back for the inspector gallery; stays renderer-safe as a data URL. */
+export interface MediaImagePreview {
+  name: string
+  dataUrl: string
+  width: number
+  height: number
+}
+
 /** A directory entry offered in Settings; adding one copies its fields into a MediaEndpoint. */
 export interface MediaPreset {
   id: string

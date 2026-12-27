@@ -10,6 +10,7 @@ import type { AgentSlotRect } from './AgentBrowserLayer'
 import { BrowserPanel } from './inspector/BrowserPanel'
 import { ChangesPanel } from './inspector/ChangesPanel'
 import { FilesPanel } from './inspector/FilesPanel'
+import { GalleryPanel } from './inspector/GalleryPanel'
 import { SummaryPanel } from './inspector/SummaryPanel'
 import { TasksPanel } from './inspector/TasksPanel'
 import { IconButton, useFocusTrap } from './ui'
@@ -29,6 +30,8 @@ export interface InspectorProps {
   /** Latest task list, passed outside runtime so the tab badge stays current when another tab is open. */
   todos?: AgentTodoPhase[]
   messages: TranscriptMessage[]
+  /** Changes when the active session changes so per-session panels reset their view. */
+  workspaceKey?: string
   git: GitStatus
   automations: AutomationScheduleRecord[]
   onOpenAutomation(id: string): void
@@ -55,10 +58,10 @@ export interface InspectorProps {
   overlay?: boolean
 }
 
-const tabs: Array<{ id: InspectorTab; label: MessageKey }> = [{ id: 'summary', label: 'inspector.tab.summary' }, { id: 'tasks', label: 'inspector.tab.tasks' }, { id: 'changes', label: 'inspector.tab.changes' }, { id: 'browser', label: 'inspector.tab.browser' }, { id: 'files', label: 'inspector.tab.files' }]
+const tabs: Array<{ id: InspectorTab; label: MessageKey }> = [{ id: 'summary', label: 'inspector.tab.summary' }, { id: 'tasks', label: 'inspector.tab.tasks' }, { id: 'changes', label: 'inspector.tab.changes' }, { id: 'browser', label: 'inspector.tab.browser' }, { id: 'files', label: 'inspector.tab.files' }, { id: 'images', label: 'inspector.tab.images' }]
 
 /** Memoized so streaming transcript updates (which this component no longer consumes outside the Summary tab) do not re-render the inspector shell. */
-export const Inspector = memo(function Inspector({ activeTab, onTabChange, onClose, agentName, shortName, project, cwd, runtime, todos, messages, git, automations, onOpenAutomation, previewLocation, browserHome, browserNavigationRequest, onBrowserNavigationRequestHandled, browserAnnotations, agentBrowserTabs, activeAgentTabId, agentPreviewSelected, onSelectAgentTab, onCloseAgentTab, onShowBrowserPreview, onAgentSlotRect, agentSessionKey, onPreviewContext, previewPointerEvent, onNavigateAgentTab, onRefreshGit, onOpenExternal, onRevealPath, onGrantProject, overlay = false, platform = 'darwin' }: InspectorProps) {
+export const Inspector = memo(function Inspector({ activeTab, onTabChange, onClose, agentName, shortName, project, cwd, runtime, todos, messages, workspaceKey, git, automations, onOpenAutomation, previewLocation, browserHome, browserNavigationRequest, onBrowserNavigationRequestHandled, browserAnnotations, agentBrowserTabs, activeAgentTabId, agentPreviewSelected, onSelectAgentTab, onCloseAgentTab, onShowBrowserPreview, onAgentSlotRect, agentSessionKey, onPreviewContext, previewPointerEvent, onNavigateAgentTab, onRefreshGit, onOpenExternal, onRevealPath, onGrantProject, overlay = false, platform = 'darwin' }: InspectorProps) {
   const { t } = useI18n()
   const inspectorRef = useFocusTrap<HTMLElement>(overlay, onClose)
   const todoSummary = summarizeAgentTodos(todos)
@@ -85,6 +88,7 @@ export const Inspector = memo(function Inspector({ activeTab, onTabChange, onClo
       {activeTab === 'changes' ? <ChangesPanel key={cwd ?? 'no-workspace'} cwd={cwd} git={git} readOnly={project?.readOnly === true} onGrantProject={onGrantProject} onRefreshGit={onRefreshGit}/> : null}
       {activeTab === 'browser' ? <BrowserPanel previewLocation={previewLocation} platform={platform} home={browserHome} navigationRequest={browserNavigationRequest} onNavigationRequestHandled={onBrowserNavigationRequestHandled} onOpenExternal={onOpenExternal} annotations={browserAnnotations} agentTabs={agentBrowserTabs} activeAgentTabId={activeAgentTabId} previewSelected={agentPreviewSelected} onSelectAgentTab={onSelectAgentTab} onCloseAgentTab={onCloseAgentTab} onShowPreview={onShowBrowserPreview} onAgentSlotRect={onAgentSlotRect} agentSessionKey={agentSessionKey} onPreviewContext={onPreviewContext} previewPointerEvent={previewPointerEvent} onNavigateAgentTab={onNavigateAgentTab}/> : null}
       {activeTab === 'files' ? <FilesPanel project={project} git={git} onReveal={onRevealPath}/> : null}
+      {activeTab === 'images' ? <GalleryPanel key={workspaceKey ?? cwd ?? 'images'} messages={messages} onRevealPath={onRevealPath}/> : null}
     </div>
   </aside>
 })

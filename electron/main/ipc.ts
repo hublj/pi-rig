@@ -603,6 +603,26 @@ handle('projects:clone', (_event, url, harness) => projectsFor(requireHarness(ha
     await services.media.credentials.set(endpointId, key)
     return { hasKey: Boolean(key) }
   })
+  handle('media:read-image', async (_event, path) => {
+    let requested: string
+    try { requested = await requireExistingPath(path) } catch { return null }
+    const authorizations: Array<() => Promise<string> | string> = [
+      () => services.omp.projects.authorizePath(requested),
+      () => services.omp.sessions.requireSessionPath(requested),
+      () => services.omp.plugins.authorizeReveal(requested),
+      () => services.pi.projects.authorizePath(requested),
+      () => services.pi.sessions.requireSessionPath(requested),
+      () => services.pi.plugins.authorizeReveal(requested),
+    ]
+    let authorized: string
+    try { authorized = await firstAccepted(authorizations) } catch { return null }
+    try {
+      const image = await readCustomSkinFile(authorized)
+      return { name: image.name, dataUrl: image.dataUrl, width: image.width, height: image.height }
+    } catch {
+      return null
+    }
+  })
   handle('media:test', async (_event, raw) => {
     const input = requireRecord(raw, 'test request')
     rejectUnknownKeys(input, ['endpointId', 'model'], 'test request')

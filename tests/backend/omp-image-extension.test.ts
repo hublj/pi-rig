@@ -58,6 +58,28 @@ describe('OMP image generation tool', () => {
     expect(result.details).toMatchObject({ path: 'D:\\work\\pirig-images\\fox.png', model: 'sensenova-u1-fast' })
   })
 
+  it('lists every saved path when the broker returns several variants', async () => {
+    const tool = register()!
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      ok: true,
+      result: {
+        path: 'D:\\work\\pirig-images\\fox.png',
+        paths: ['D:\\work\\pirig-images\\fox.png', 'D:\\work\\pirig-images\\fox-2.png'],
+        model: 'sensenova-u1-fast',
+        endpoint: '日日新',
+        bytes: 2048,
+        size: '1024x1024',
+      },
+    }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await tool.execute('call-many', { prompt: 'a red fox', count: 2 })
+
+    expect(result.content[0].text).toContain('D:\\work\\pirig-images\\fox.png')
+    expect(result.content[0].text).toContain('D:\\work\\pirig-images\\fox-2.png')
+    expect(result.details.paths).toEqual(['D:\\work\\pirig-images\\fox.png', 'D:\\work\\pirig-images\\fox-2.png'])
+  })
+
   it('forwards provider-specific extra fields to the broker', async () => {
     const tool = register()!
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({

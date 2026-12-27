@@ -168,6 +168,7 @@ const api: PiRigApi = {
     keys: () => invoke('media:key-presence'),
     setKey: (endpointId, key) => invoke('media:set-key', { endpointId, key }),
     test: (endpointId, model) => invoke('media:test', { endpointId, model }),
+    readImage: (path) => invoke('media:read-image', path),
   },
   tts: {
     speak: (text) => invoke('tts:speak', text),

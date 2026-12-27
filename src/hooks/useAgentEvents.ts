@@ -4,6 +4,7 @@ import { applySessionLifecycleEvent, sessionLifecycleChange } from '@/app/sessio
 import { fallbackModelFromRecord } from '@/lib/events/model-fallback'
 import { parseSessionActionSnapshot } from '@/lib/session-actions'
 import { parseAgentTodoPhases } from '@/lib/agent-todos'
+import { eventGeneratedImagePaths } from '@/lib/generated-images'
 import type { WorkspaceSnapshot } from '@/app/workspace'
 import type { PiRigApi, RuntimeInfo, SessionActionSnapshot, SessionRecord } from '@/types/api'
 
@@ -36,6 +37,8 @@ interface UseAgentEventsOptions {
   refreshGitOnTerminalEvent: boolean
   activeSessionVisible: boolean
   onTurnComplete?(notice: TurnCompletionNotice): void
+  /** Called when the active runtime finishes an image-generation tool with saved files. */
+  onImageGenerated?(): void
 }
 
 export function useAgentEvents({
@@ -57,11 +60,14 @@ export function useAgentEvents({
   refreshGitOnTerminalEvent,
   activeSessionVisible,
   onTurnComplete,
+  onImageGenerated,
 }: UseAgentEventsOptions) {
   const activeSessionVisibleRef = useRef(activeSessionVisible)
   useLayoutEffect(() => { activeSessionVisibleRef.current = activeSessionVisible }, [activeSessionVisible])
   const onTurnCompleteRef = useRef(onTurnComplete)
   useLayoutEffect(() => { onTurnCompleteRef.current = onTurnComplete }, [onTurnComplete])
+  const onImageGeneratedRef = useRef(onImageGenerated)
+  useLayoutEffect(() => { onImageGeneratedRef.current = onImageGenerated }, [onImageGenerated])
   useEffect(() => {
     if (!bridge) return
     let gitRefreshTimer: number | null = null
@@ -144,6 +150,7 @@ export function useAgentEvents({
         return
       }
 
+      if (type === 'tool_execution_end' && eventGeneratedImagePaths(event).length) onImageGeneratedRef.current?.()
       queueAgentEvent(event)
       reconcileTranscriptForEvent(runtimeId, event)
       if (type === 'agent_start') {

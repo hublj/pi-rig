@@ -53,6 +53,7 @@ export interface OmpExtensionApi {
 
 interface ImageResult {
   path: string
+  paths?: string[]
   model: string
   endpoint: string
   bytes: number
@@ -162,13 +163,14 @@ function registerTool(pi: OmpExtensionApi, Type: OmpTypebox): void {
         return failure(record.error ? `Image generation failed: ${record.error}` : 'Image generation returned no file')
       }
       const image = record.result
+      const paths = image.paths?.length ? image.paths : [image.path]
       const kilobytes = `${Math.round(image.bytes / 1024)} KB`
+      const summary = paths.length > 1
+        ? `Saved ${paths.length} ${image.size} images (${kilobytes} each) with ${image.model} from ${image.endpoint}:\n${paths.join('\n')}`
+        : `Saved ${image.size} image (${kilobytes}) with ${image.model} from ${image.endpoint}:\n${image.path}`
       return {
-        content: [{
-          type: 'text',
-          text: `Saved ${image.size} image (${kilobytes}) with ${image.model} from ${image.endpoint}:\n${image.path}`,
-        }],
-        details: { path: image.path, model: image.model, endpoint: image.endpoint, size: image.size, bytes: image.bytes },
+        content: [{ type: 'text', text: summary }],
+        details: { path: image.path, paths, model: image.model, endpoint: image.endpoint, size: image.size, bytes: image.bytes },
       }
     },
   })

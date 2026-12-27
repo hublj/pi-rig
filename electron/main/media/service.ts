@@ -19,6 +19,8 @@ export interface ImageRequest {
 
 export interface ImageResult {
   path: string
+  /** Every saved file when one request drew several variants; `path` stays the first. */
+  paths?: string[]
   model: string
   endpoint: string
   bytes: number
@@ -97,7 +99,7 @@ export class MediaService {
       saved.push({ path: file, model: target.model, endpoint: target.endpoint.label, bytes: bytes.byteLength, size })
     }
     if (!saved.length) throw new Error('The provider returned no image data')
-    return saved[0]
+    return { ...saved[0], paths: saved.map((image) => image.path) }
   }
 
   /**

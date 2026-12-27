@@ -12,7 +12,7 @@ import type { PluginCatalog, ExtensionInstallInput, McpConnectionInput, McpState
 import type { AgentBrowserState, AgentBrowserPointerEvent, AgentBrowserActivityEvent } from './api/browser'
 import type { AutomationScheduleRecord, ScheduleTiming, SchedulePreview, ScheduleInput, SchedulePatch, ScheduleRunRecord, ScheduleChangeEvent } from './api/schedules'
 import type { ChildRoster, ChildHistoryOptions, ChildHistoryPage } from './subagents'
-import type { MediaTestResult } from './api/media'
+import type { MediaImagePreview, MediaTestResult } from './api/media'
 import type { TtsKeyPresence, TtsSpeechResult, TtsVoiceOption } from './api/tts'
 import type { TurnCompleteNotificationInput, TurnCompleteNotificationResult, TurnSessionOpenEvent } from './api/notifications'
 import type { SaveComposerImageInput, SavedComposerImage } from './api/attachments'
@@ -31,7 +31,7 @@ export type {
 } from './api/custom-providers'
 export { CUSTOM_PROVIDER_APIS } from './api/custom-providers'
 export { MEDIA_PROTOCOLS } from './api/media'
-export type { MediaEndpoint, MediaPreset, MediaProtocol, MediaRouting, MediaTestResult } from './api/media'
+export type { MediaEndpoint, MediaImagePreview, MediaPreset, MediaProtocol, MediaRouting, MediaTestResult } from './api/media'
 
 export interface AppMeta {
   version: string
@@ -256,6 +256,7 @@ export interface PiRigApi {
     keys(): Promise<Record<string, boolean>>
     setKey(endpointId: string, key: string): Promise<{ hasKey: boolean }>
     test(endpointId: string, model?: string): Promise<MediaTestResult>
+    readImage(path: string): Promise<MediaImagePreview | null>
   }
   /** Read-aloud: text in, MP3 bytes out; engine details never leave the main process. */
   tts: {

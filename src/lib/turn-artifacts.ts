@@ -131,6 +131,30 @@ function extractTextPaths(text: string): string[] {
   return [...text.matchAll(TEXT_PATH)].map((match) => match[0])
 }
 
+/** Pull only image file paths out of free-form tool output text. */
+export function extractImagePaths(text: string): string[] {
+  const found: string[] = []
+  const seen = new Set<string>()
+  const addCandidate = (value: string): boolean => {
+    const path = localPathFromValue(cleanPath(value))
+    if (!path || path.length > 2048 || /[\r\n]/.test(path)) return false
+    const extension = artifactExtension(path)
+    if (!extension || !IMAGE_EXTENSIONS.has(extension)) return false
+    const key = normalizedPath(path)
+    if (seen.has(key)) return false
+    seen.add(key)
+    found.push(path)
+    return true
+  }
+  // A tool prints one path per line, and a Windows user folder can contain
+  // spaces, so try the full line first and only fall back to path-shaped tokens.
+  for (const line of text.split(/\r?\n/)) {
+    if (addCandidate(line)) continue
+    for (const path of extractTextPaths(line)) addCandidate(path)
+  }
+  return found
+}
+
 function normalizedPath(path: string): string {
   return path.replace(/\//g, '\\').replace(/\\+/g, '\\').toLowerCase()
 }
