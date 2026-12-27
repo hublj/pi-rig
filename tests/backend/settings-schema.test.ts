@@ -73,6 +73,17 @@ describe('settings schema image endpoints', () => {
     expect(settings.mediaEndpoints).toEqual([{ ...good, models: ['sensenova-u1-fast'] }])
   })
 
+  it('keeps custom protocol templates whose base URL is still blank', () => {
+    const settings = parseSettings({
+      mediaEndpoints: [
+        good,
+        { id: 'custom-openai', label: '自定义', protocol: 'openai-images', baseUrl: '', models: [] },
+        { id: 'custom-gemini', label: '自定义', protocol: 'gemini', baseUrl: '', models: [] },
+      ],
+    })
+    expect(settings.mediaEndpoints.map((entry) => entry.id)).toEqual(['sensenova', 'custom-openai', 'custom-gemini'])
+  })
+
   it('clears a target that no longer matches the surviving endpoint', () => {
     expect(parseSettings({ mediaEndpoints: [good], mediaImage: { endpointId: 'sensenova', model: 'sensenova-u1-fast' } }).mediaImage)
       .toEqual({ endpointId: 'sensenova', model: 'sensenova-u1-fast' })

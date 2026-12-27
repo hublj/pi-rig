@@ -315,7 +315,9 @@ export class SettingsService {
       ids.add(id)
       if (!isOneOf(MEDIA_PROTOCOLS, entry.protocol)) throw new TypeError(`mediaEndpoints[${index}].protocol is not supported`)
       const label = requireString(entry.label, `mediaEndpoints[${index}].label`, { max: 60, trim: true }) || id
-      const baseUrl = requireWebUrl(entry.baseUrl, { max: 2_048 })
+      // Blank is legal here: a custom template is added before its URL is known.
+      const rawUrl = requireString(entry.baseUrl, `mediaEndpoints[${index}].baseUrl`, { max: 2_048, trim: true })
+      const baseUrl = rawUrl ? requireWebUrl(rawUrl, { max: 2_048 }) : ''
       if (!Array.isArray(entry.models) || entry.models.length > 24) throw new TypeError(`mediaEndpoints[${index}].models must be a bounded array`)
       const models = [...new Set(entry.models.map((model, modelIndex) => requireString(model, `mediaEndpoints[${index}].models[${modelIndex}]`, { min: 1, max: 120, trim: true })))]
       return { id, label, protocol: entry.protocol, baseUrl, models }

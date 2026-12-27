@@ -181,12 +181,14 @@ function parseMediaEndpoints(value: unknown, fallback: MediaEndpoint[]): MediaEn
     if (!MEDIA_ENDPOINT_ID.test(id) || seen.has(id)) continue
     if (!isOneOf(MEDIA_PROTOCOLS, entry.protocol)) continue
     const baseUrl = typeof entry.baseUrl === 'string' ? entry.baseUrl.trim() : ''
-    if (!baseUrl || baseUrl.length > 2_048) continue
-    try {
-      const url = new URL(baseUrl)
-      if (url.protocol !== 'http:' && url.protocol !== 'https:') continue
-    } catch {
-      continue
+    if (baseUrl.length > 2_048) continue
+    if (baseUrl) {
+      try {
+        const url = new URL(baseUrl)
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') continue
+      } catch {
+        continue
+      }
     }
     const label = typeof entry.label === 'string' && entry.label.trim() ? entry.label.trim().slice(0, 60) : id
     const models = Array.isArray(entry.models)

@@ -262,4 +262,11 @@ it('validates image endpoints and the chosen image target together', async () =>
   await expect(service.update({ mediaImage: { endpointId: 'sensenova', model: 'gpt-image-1' } })).rejects.toThrow(/not offered/)
   await expect(service.update({ mediaEndpoints: [{ ...endpoint, id: 'Bad Id' }] })).rejects.toThrow(/lowercase slug/)
   await expect(service.update({ mediaEndpoints: [{ ...endpoint, protocol: 'midjourney' }] })).rejects.toThrow(/protocol/)
+  // Custom templates are added before their URL is known; they must save and stay visible.
+  const custom = [
+    { id: 'custom-openai', label: '自定义 · OpenAI 兼容', protocol: 'openai-images' as const, baseUrl: '', models: [] },
+    { id: 'custom-gemini', label: '自定义 · Gemini 原生', protocol: 'gemini' as const, baseUrl: '', models: [] },
+  ]
+  await expect(service.update({ mediaEndpoints: [endpoint, ...custom] })).resolves.toMatchObject({ mediaEndpoints: [endpoint, ...custom] })
+  await expect(service.update({ mediaEndpoints: [{ ...endpoint, baseUrl: 'not a url' }] })).rejects.toThrow(/URL/)
 })
